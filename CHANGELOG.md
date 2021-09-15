@@ -8,5 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.0 - 2021-09-15(07:25:16 +0000)
 
+### New
+
+- Creation of amx plugin
 
