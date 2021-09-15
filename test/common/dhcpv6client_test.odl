@@ -1,0 +1,29 @@
+%config {
+    import-dirs = [
+         ".",
+         "/usr/lib/amx/modules"
+    ];
+
+    include-dirs = [
+        ".",
+        "../../odl"
+    ];
+}
+
+// importing of this module is disabled until test dependencies are corrected
+// import "mod-dmext.so";
+
+include "../../odl/tr181-dhcpv6client_definition.odl";
+
+%populate {
+    object DHCPv6 {
+        object 'Client' {
+            instance add(1, 'cpe-Client-1', 'Alias' = "cpe-Client-1") {
+                parameter 'Enable' = true;
+                parameter 'Interface' = "wan6";
+            }
+        }
+    }
+}
+
+

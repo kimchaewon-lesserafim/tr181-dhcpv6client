@@ -1,0 +1,5 @@
+.vscode/*
+openwrt/*
+**/output/*
+**/run_test
+
