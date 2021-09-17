@@ -1,6 +1,5 @@
 variables:
-  BUILD_DEPS: libamxb libamxc libamxp libamxd libamxo sah-lib-sahtrace-dev
-  TEST_DEPS: libamxj
+  BUILD_DEPS: libamxb libamxc libamxp libamxd libamxj libamxo libamxm sah-lib-sahtrace-dev
   BUILD_TARGET: tr181-dhcpv6client
 
 include:
