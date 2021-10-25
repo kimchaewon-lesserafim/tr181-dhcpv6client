@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.2.0 - 2021-10-25(15:53:20 +0000)
+
+### New
+
+- [TR181-DHCPv6 Client] use common datamodel with DHCPv6 server
+
 ## Release v0.1.1 - 2021-09-17(10:04:58 +0000)
 
 ### Other
