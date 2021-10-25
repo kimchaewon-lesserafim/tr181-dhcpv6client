@@ -61,52 +61,61 @@
 ****************************************************************************/
 
 %config {
-    name = "tr181-dhcpv6client";
-    import-dbg = true;
+    name = "tr181-dhcpv6";
+    name_c = "tr181-dhcpv6client";
+    name_s = "dhcpv6s-manager";
 
-    // main files
-    definition_file = "${name}_definition.odl";
-    defaults_file = "${name}_defaults.odl";
+    import-dbg = true;
+    import-dirs = [
+       ".",
+        "${prefix}${plugin-dir}/modules",
+        "${prefix}/usr/local/lib/amx/modules",
+        "${prefix}/usr/lib/amx/${name_s}",
+        "${prefix}/usr/lib/amx/${name_s}/modules",
+        "${prefix}/usr/lib/amx/${name_c}",
+        "${prefix}/usr/lib/amx/${name_c}/modules"
+    ];
+    include-dirs = [
+        ".",
+        "${prefix}${cfg-dir}/${name}",
+        "${prefix}${cfg-dir}/${name_c}",
+        "${prefix}${cfg-dir}/${name_s}",
+        "${prefix}${cfg-dir}/modules"
+    ];
 
     // persistent storage location
     storage-path = "${rw_data_path}/${name}";
     odl = {
-        dm-defaults = "${defaults_file}",
+        load-dm-events = true,
+        dm-load = true,
         dm-save = true,
         dm-save-on-changed = true,
         dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
         directory = "${storage-path}/odl"
     };
 
-    // Other options
-    // SAHTRACE
     sahtrace = {
         type = "syslog",
         level = 200
     };
-    trace-zones = {dhcpv6c = 200, uci = 200, firewall = 200};
+    trace-zones = {
+        "dmmngr" = 200,
+        "dm" = 200,
+        "main" = 200,
+        "firewall" = 200,
+        "odhcpd" = 200,
+        "dhcpv6c" = 200,
+        "m-dhcp6c" = 200
+    };
 
     define-behavior = {
         existing-object = "update"
     };
-
 }
 
-import "mod-dmext.so" as "dmext";
+requires "IP.Interface.";
 
-import "${name}.so" as "dhcpv6c";
-
-#include "mod_sahtrace.odl";
-
-include "${definition_file}";
-#include "${defaults_file}";
-
-%define {
-    entry-point dhcpv6c.dhcpv6client_main;
-    entry-point dmext.dmext_main;
-}
-
-%populate {
-    // uncomment following line for debugging
-    //on event "*" call print_event;
-}
+include "dhcpv6c.odl";
+// If installed add DHCPv6 server
+#include "dhcpv6s.odl";

@@ -2,4 +2,4 @@
 openwrt/*
 **/output/*
 **/run_test
-
+**/modules_under_test/*

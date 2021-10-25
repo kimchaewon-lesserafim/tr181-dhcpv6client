@@ -60,15 +60,28 @@
 **
 ****************************************************************************/
 
-%populate {
-    object DHCPv6 {
-        object 'Client' {
-            instance add(1, 'cpe-Client-1', 'Alias' = "cpe-Client-1") {
-                parameter 'Enable' = true;
-                parameter 'Interface' = "wan6";
-                parameter 'RequestAddresses' = false;
-                parameter 'RequestPrefixes' = true;
-            }
-        }
-    }
+#if !defined(__DM_IP_GET_H__)
+#define __DM_IP_GET_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <stdint.h>
+#include <string.h>
+
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
+
+char* dm_ip_get_interface_path(const char* ifname);
+char* dm_ip_get_ifname(const char* interface);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __DM_IP_GET_H__

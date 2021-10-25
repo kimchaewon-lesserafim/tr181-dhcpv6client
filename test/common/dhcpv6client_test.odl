@@ -8,19 +8,20 @@
         ".",
         "../../odl"
     ];
+    module-client-dir = "../../output/x86_64-linux-gnu";
 }
 
 // importing of this module is disabled until test dependencies are corrected
 // import "mod-dmext.so";
 
-include "../../odl/tr181-dhcpv6client_definition.odl";
+include "../../odl/dhcpv6c_definition.odl";
 
 %populate {
     object DHCPv6 {
         object 'Client' {
             instance add(1, 'cpe-Client-1', 'Alias' = "cpe-Client-1") {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "wan6";
+                parameter 'Interface' = "IP.Interface.2.";
             }
         }
     }

@@ -1,6 +1,5 @@
 %config {
     func-return = {
-        uci_get_network_interface = "",
         Firewall_setService = "",
         Firewall_deleteService = ""
     };
@@ -10,8 +9,5 @@
     object Firewall {
         htable setService();
         htable deleteService();
-    }
-    object uci {
-        list get();
     }
 }

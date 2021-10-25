@@ -1,0 +1,334 @@
+/****************************************************************************
+**
+** SPDX-License-Identifier: BSD-2-Clause-Patent
+**
+** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+**
+** Redistribution and use in source and binary forms, with or
+** without modification, are permitted provided that the following
+** conditions are met:
+**
+** 1. Redistributions of source code must retain the above copyright
+** notice, this list of conditions and the following disclaimer.
+**
+** 2. Redistributions in binary form must reproduce the above
+** copyright notice, this list of conditions and the following
+** disclaimer in the documentation and/or other materials provided
+** with the distribution.
+**
+** Subject to the terms and conditions of this license, each
+** copyright holder and contributor hereby grants to those receiving
+** rights under this license a perpetual, worldwide, non-exclusive,
+** no-charge, royalty-free, irrevocable (except for failure to
+** satisfy the conditions of this license) patent license to make,
+** have made, use, offer to sell, sell, import, and otherwise
+** transfer this software, where such license applies only to those
+** patent claims, already acquired or hereafter acquired, licensable
+** by such copyright holder or contributor that are necessarily
+** infringed by:
+**
+** (a) their Contribution(s) (the licensed copyrights of copyright
+** holders and non-copyrightable additions of contributors, in
+** source or binary form) alone; or
+**
+** (b) combination of their Contribution(s) with the work of
+** authorship to which such Contribution(s) was added by such
+** copyright holder or contributor, if, at the time the Contribution
+** is added, such addition causes such combination to be necessarily
+** infringed. The patent license shall not apply to any other
+** combinations which include the Contribution.
+**
+** Except as expressly stated above, no rights or licenses from any
+** copyright holder or contributor is granted under this license,
+** whether expressly, by implication, estoppel or otherwise.
+**
+** DISCLAIMER
+**
+** THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+** CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+** INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+** MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+** DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR
+** CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+** SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+** LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+** USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
+** AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+** LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
+** ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+** POSSIBILITY OF SUCH DAMAGE.
+**
+****************************************************************************/
+
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <setjmp.h>
+#include <stdarg.h>
+#include <cmocka.h>
+#include <errno.h>
+#include <fcntl.h>
+
+#include <yajl/yajl_gen.h>
+
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxj/amxj_variant.h>
+
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+
+#include <amxb/amxb_types.h>
+
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
+
+#include "test_module.h"
+
+#define SCRIPT_DATA_STARTED     "../common/data/script_data_started.json"
+#define SCRIPT_DATA_RA_UPDATED  "../common/data/script_data_updated.json"
+
+static amxd_dm_t dm;
+static amxo_parser_t parser;
+
+amxc_var_t* dummy_read_json_from_file(const char* fname);
+
+int __wrap_amxp_subproc_vstart(amxp_subproc_t* const subproc,
+                               char** argv);
+int __wrap_amxp_subproc_kill(const amxp_subproc_t* const subproc,
+                             const int sig);
+int __wrap_amxp_subproc_wait(const amxp_subproc_t* const subproc,
+                             int timeout_msec);
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+int __real_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+
+amxc_var_t* dummy_read_json_from_file(const char* fname) {
+    int fd = -1;
+    variant_json_t* reader = NULL;
+    amxc_var_t* data = NULL;
+    // create a json reader
+    if(amxj_reader_new(&reader) != 0) {
+        printf("Failed to create json file reader");
+        goto exit;
+    }
+
+    // open the json file
+    fd = open(fname, O_RDONLY);
+    if(fd == -1) {
+        printf("File open file %s - error 0x%8.8X", fname, errno);
+        goto exit;
+    }
+
+    // read the json file and parse the json text
+    amxj_read(reader, fd);
+
+    // get the variant
+    data = amxj_reader_result(reader);
+
+    if(data == NULL) {
+        printf("Invalid JSON in file %s", fname);
+    }
+
+    close(fd);
+exit:
+    // delete the reader and close the file
+    if(reader) {
+        amxj_reader_delete(&reader);
+    }
+
+    return data;
+}
+
+int __wrap_amxp_subproc_vstart(UNUSED amxp_subproc_t* const subproc,
+                               char** argv) {
+    int cnt = 1;
+    const char* exp_cmd = "odhcp6c -v -f -s /etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh" \
+        " -P0 -t120 eth0";
+    amxc_string_t* cmd = NULL;
+    amxc_string_new(&cmd, 0);
+    amxc_string_set(cmd, argv[0]);
+    while(argv[cnt] != NULL) {
+        amxc_string_appendf(cmd, " %s", argv[cnt]);
+        cnt++;
+    }
+    assert_string_equal(exp_cmd, amxc_string_get(cmd, 0));
+    amxc_string_delete(&cmd);
+    return 0;
+}
+
+int __wrap_amxp_subproc_kill(UNUSED const amxp_subproc_t* const subproc,
+                             UNUSED const int sig) {
+    return 0;
+}
+int __wrap_amxp_subproc_wait(UNUSED const amxp_subproc_t* const subproc,
+                             UNUSED int timeout_msec) {
+    return 0;
+}
+
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    return 0;
+}
+
+static void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
+}
+
+int test_setup(UNUSED void** state) {
+    amxd_object_t* root_obj = NULL;
+
+    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
+    assert_int_equal(amxo_parser_init(&parser), 0);
+
+    root_obj = amxd_dm_get_root(&dm);
+    assert_non_null(root_obj);
+
+    handle_events();
+    return 0;
+}
+
+int test_teardown(UNUSED void** state) {
+    amxm_close_all();
+
+    amxo_resolver_import_close_all();
+    amxo_parser_clean(&parser);
+    amxd_dm_clean(&dm);
+
+    return 0;
+}
+
+void test_can_load_module(UNUSED void** state) {
+    amxm_shared_object_t* so = NULL;
+
+    assert_int_equal(amxm_so_open(&so, "target_module",
+                                  "../modules_under_test/target_module.so"), 0);
+    handle_events();
+}
+
+void test_stop_error_dhcpv6(UNUSED void** state) {
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
+                                                  "stop-dhcpv6c", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), -2);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&data);
+
+    handle_events();
+}
+
+static void test_start_dhcpv6client(int retval) {
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "ifname", "eth0");
+    assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
+                                                  "start-dhcpv6c", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), retval);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    handle_events();
+}
+
+void test_start_dhcpv6(UNUSED void** state) {
+    test_start_dhcpv6client(0);
+}
+
+void test_2nd_start_dhcpv6(UNUSED void** state) {
+    test_start_dhcpv6client(-1);
+}
+
+static void test_user_script_dhcpv6(const char* phys_interf,
+                                    const char* action,
+                                    const char* data_args,
+                                    int retval) {
+    amxc_var_t* data = NULL;
+    amxc_var_t ret;
+
+    amxc_var_init(&ret);
+
+
+    if(data_args != NULL) {
+        data = dummy_read_json_from_file(data_args);
+    }
+    if(data == NULL) {
+        amxc_var_new(&data);
+        amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
+    }
+
+    if(phys_interf != NULL) {
+        amxc_var_add_key(cstring_t, data, "phys_interf", phys_interf);
+    }
+    if(action != NULL) {
+        amxc_var_add_key(cstring_t, data, "action", action);
+    }
+    assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
+                                                  "odhcp6c-script", data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), retval);
+
+    amxc_var_delete(&data);
+    amxc_var_clean(&ret);
+    handle_events();
+}
+
+void test_user_script_started_dhcpv6_1(UNUSED void** state) {
+    test_user_script_dhcpv6(NULL, "started", SCRIPT_DATA_STARTED, -1);
+}
+
+void test_user_script_started_dhcpv6_2(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", "started", SCRIPT_DATA_STARTED, 0);
+}
+
+void test_user_script_no_action_dhcpv6(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", NULL, SCRIPT_DATA_STARTED, -1);
+}
+
+void test_user_script_invalid_action_dhcpv6(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", "invalid-action", SCRIPT_DATA_STARTED, -1);
+}
+
+void test_user_script_stopped_dhcpv6(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", "stopped", SCRIPT_DATA_STARTED, 0);
+}
+
+void test_stop_dhcpv6(UNUSED void** state) {
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
+                                                  "stop-dhcpv6c", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    handle_events();
+}

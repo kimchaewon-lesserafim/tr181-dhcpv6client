@@ -70,6 +70,54 @@ extern "C"
 
 #include "dhcpv6client.h"
 
+#define _client_renew    _Client_Renew
+
+// utility functions
+//
+void dm_dhcpv6c_start_stop_client(const char* interface,
+                                  const char* mod_name,
+                                  bool start);
+void dm_dhcpv6c_start(amxd_dm_t* dm);
+
+// Action handlers
+amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
+                                            amxd_param_t* param,
+                                            amxd_action_t reason,
+                                            const amxc_var_t* const args,
+                                            amxc_var_t* const retval,
+                                            void* priv);
+amxd_status_t _object_delete(amxd_object_t* object,
+                             amxd_param_t* param,
+                             amxd_action_t reason,
+                             const amxc_var_t* const args,
+                             amxc_var_t* const retval,
+                             void* priv);
+
+// Datamodel events
+void _dhcpv6c_enable_changed(const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             void* const priv);
+
+// Datamodel methods
+amxd_status_t _client_renew(amxd_object_t* object,
+                            amxd_function_t* func,
+                            amxc_var_t* args,
+                            amxc_var_t* ret);
+amxd_status_t _update(amxd_object_t* object,
+                      amxd_function_t* func,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+int dm_update_client(const char* function_name,
+                     amxc_var_t* args,
+                     amxc_var_t* ret);
+int dm_client_stopped(const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
+int dm_client_started(const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
+
 #ifdef __cplusplus
 }
 #endif

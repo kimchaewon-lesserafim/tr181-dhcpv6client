@@ -88,6 +88,22 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret);
+
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    printf("mocking amxm_execute_function: %s %s %s\n",
+           shared_object_name, module_name, func_name);
+    return 0;
+}
+
 static void handle_events(void) {
     printf("Handling events ");
     while(amxp_signal_read() == 0) {
@@ -103,7 +119,6 @@ int test_setup(UNUSED void** state) {
     assert_int_equal(amxo_parser_init(&parser), 0);
     assert_int_equal(test_register_dummy_be(), 0);
 
-    amxo_resolver_ftab_add(&parser, "get", AMXO_FUNC(dummy_function_get));
     amxo_resolver_ftab_add(&parser, "setService", AMXO_FUNC(dummy_function_get));
     amxo_resolver_ftab_add(&parser, "deleteService", AMXO_FUNC(dummy_function_get));
 
@@ -121,7 +136,6 @@ int test_setup(UNUSED void** state) {
 
     _dummy_main(0, &dm, &parser);
 
-    dummy_set_file(UCI_GET, "../common/data/uci_get_network_interface.json", "network_interface");
     dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
     dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
@@ -143,29 +157,38 @@ int test_teardown(UNUSED void** state) {
 
 void test_can_start_plugin(UNUSED void** state) {
     amxd_object_t* client = NULL;
+    amxd_object_t* server = NULL;
     char* str_interface = NULL;
 
     assert_int_equal(_dhcpv6client_main(0, &dm, &parser), 0);
 
     handle_events();
 
-    assert_non_null(dhcpv6client_get_dm());
-    assert_ptr_equal(dhcpv6client_get_dm(), &dm);
+    assert_non_null(dhcpv6c_get_dm());
+    assert_ptr_equal(dhcpv6c_get_dm(), &dm);
 
-    assert_non_null(dhcpv6client_get_parser());
-    assert_ptr_equal(dhcpv6client_get_parser(), &parser);
+    assert_non_null(dhcpv6c_get_parser());
+    assert_ptr_equal(dhcpv6c_get_parser(), &parser);
 
-    assert_non_null(dhcpv6client_get_config());
-    assert_ptr_equal(dhcpv6client_get_config(), &parser.config);
+    assert_non_null(dhcpv6c_get_config());
+    assert_ptr_equal(dhcpv6c_get_config(), &parser.config);
 
     client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
     assert_non_null(client);
 
+    server = amxd_dm_findf(&dm, "DHCPv6.Client.1.Server");
+    assert_non_null(server);
+
     str_interface = amxd_object_get_value(cstring_t, client, "Interface", NULL);
-    assert_string_equal(str_interface, "wan6");
+    assert_string_equal(str_interface, "IP.Interface.2.");
     free(str_interface);
+
+    handle_events();
 }
 
 void test_can_stop_plugin(UNUSED void** state) {
     assert_int_equal(_dhcpv6client_main(1, &dm, &parser), 0);
+    handle_events();
+    assert_int_equal(_dhcpv6client_main(3, &dm, &parser), -1);
+    handle_events();
 }

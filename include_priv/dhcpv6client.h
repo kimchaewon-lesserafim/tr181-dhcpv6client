@@ -72,6 +72,7 @@ extern "C"
 #include <stdlib.h>
 
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -79,6 +80,7 @@ extern "C"
 #include <amxd/amxd_dm.h>
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 #include <amxm/amxm.h>
@@ -86,18 +88,16 @@ extern "C"
 // sahtrace
 #define ME          "dhcpv6c"
 
-// module
-#define MOD_PATH    "/usr/lib/amx/tr181-dhcpv6client/modules/"
-
-#define str_empty(x) ((x == NULL) || (*x == 0))
+// plugin registered name
+#define MOD_CORE    "dm-dhcpv6c"
 
 // entry-point(s)
 int _dhcpv6client_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
 
 // common helper functions
-amxd_dm_t* PRIVATE dhcpv6client_get_dm(void);
-amxc_var_t* PRIVATE dhcpv6client_get_config(void);
-amxo_parser_t* PRIVATE dhcpv6client_get_parser(void);
+amxd_dm_t* PRIVATE dhcpv6c_get_dm(void);
+amxc_var_t* PRIVATE dhcpv6c_get_config(void);
+amxo_parser_t* PRIVATE dhcpv6c_get_parser(void);
 
 #ifdef __cplusplus
 }

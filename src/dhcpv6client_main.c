@@ -74,6 +74,8 @@
 #include <errno.h>
 
 #include "dm_dhcpv6client.h"
+#include "dm_server.h"
+#include "firewall.h"
 
 typedef struct _dhcpv6_client {
     amxd_dm_t* dm;
@@ -82,41 +84,120 @@ typedef struct _dhcpv6_client {
 
 static _dhcpv6_client_t app;
 
-amxd_dm_t* dhcpv6client_get_dm(void) {
+amxd_dm_t* dhcpv6c_get_dm(void) {
     return app.dm;
 }
 
-amxc_var_t* dhcpv6client_get_config(void) {
+amxc_var_t* dhcpv6c_get_config(void) {
     return &app.parser->config;
 }
 
-amxo_parser_t* dhcpv6client_get_parser(void) {
+amxo_parser_t* dhcpv6c_get_parser(void) {
     return app.parser;
 }
 
-static void dhcpv6c_clean (void) {
+static int dhcpv6c_load_controllers(void) {
+    int retval = -1;
+    amxd_object_t* dhcpv6_obj = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6");
+    const char* module_dir = GET_CHAR(dhcpv6c_get_config(), "module-client-dir");
+    const amxc_var_t* controllers =
+        amxd_object_get_param_value(dhcpv6_obj, "ClientSupportedControllers");
+    amxc_var_t lcontrollers;
+    amxm_shared_object_t* so = NULL;
+    amxc_string_t mod_path;
+
+    amxc_var_init(&lcontrollers);
+    amxc_string_init(&mod_path, 0);
+
+    amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
+    amxc_var_for_each(controller, &lcontrollers) {
+        const char* name = GET_CHAR(controller, NULL);
+        amxc_string_setf(&mod_path, "%s/%s.so", module_dir, name);
+        SAH_TRACEZ_INFO(ME, "Loading controller '%s' (file = %s)",
+                        name, amxc_string_get(&mod_path, 0));
+        retval = amxm_so_open(&so, name, amxc_string_get(&mod_path, 0));
+        when_failed_trace(retval, exit, WARNING,
+                          "Loading controller '%s' failed", name);
+    }
+
+exit:
+    amxc_string_clean(&mod_path);
+    amxc_var_clean(&lcontrollers);
+    return retval;
+}
+
+/**
+   @brief
+   Register function(s) for use in modules specified in parameter
+   Controller
+
+   @return
+   0 success.
+   3 failure
+ */
+static int dhcpv6c_register_func(void) {
+    int retval = 3;
+    amxm_shared_object_t* so = amxm_get_so("self");
+    amxm_module_t* mod = NULL;
+    when_null(so, exit);
+
+    when_failed(amxm_module_register(&mod, so, MOD_CORE), exit);
+
+    retval = amxm_module_add_function(mod, "update-client", dm_update_client);
+    retval |= amxm_module_add_function(mod, "client-stopped", dm_client_stopped);
+    retval |= amxm_module_add_function(mod, "client-started", dm_client_started);
+    retval |= amxm_module_add_function(mod, "server-add", dm_server_add);
+    retval |= amxm_module_add_function(mod, "server-remove", dm_server_remove);
+    SAH_TRACEZ_INFO(ME, "Registering functions returned %d", retval);
+    retval = (retval != 0) ? 3 : 0;
+exit:
+    return retval;
+}
+
+static int dhcpv6c_init (amxd_dm_t* dm,
+                         amxo_parser_t* parser) {
+    int retval = -1;
+    app.dm = dm;
+    app.parser = parser;
+
+    retval = dhcpv6c_register_func();
+    when_failed_trace(retval, exit, ERROR, "failed to register " \
+                      "exported functions (%d)", retval);
+
+    retval = dhcpv6c_load_controllers();
+    when_failed_trace(retval, exit, ERROR, "failed to load 1 or " \
+                      "more controllers (%d)", retval);
+    dm_dhcpv6c_start(dm);
+exit:
+    return retval;
+}
+
+static int dhcpv6c_clean (void) {
+    firewall_cleanup();
     app.dm = NULL;
     app.parser = NULL;
     amxm_close_all();
+
+    return 0;
 }
 
 int _dhcpv6client_main(int reason,
                        amxd_dm_t* dm,
                        amxo_parser_t* parser) {
-    int retval = 0;
+    int retval = -1;
 
-    SAH_TRACEZ_INFO(ME, "dhcpv6client_main, reason: %d", reason);
+    SAH_TRACEZ_INFO(ME, "DHCPv6 client plugin, reason: %d", reason);
     switch(reason) {
     case 0:
         // START
-        app.dm = dm;
-        app.parser = parser;
+        retval = dhcpv6c_init(dm, parser);
         break;
     case 1:
         // STOP
-        dhcpv6c_clean();
+        retval = dhcpv6c_clean();
         break;
     }
+    SAH_TRACEZ_INFO(ME, "DHCPv6 client plugin, retval: %d", retval);
 
     return retval;
 }

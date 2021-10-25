@@ -8,7 +8,7 @@ doc: xml html confluence
 
 xml:
 	mkdir -p $(DOC_DIR)/xml
-	amxo-cg -Gxml,$(DOC_DIR)/xml ../odl/tr181-dhcpv6client_definition.odl
+	amxo-cg -Gxml,$(DOC_DIR)/xml ../odl/dhcpv6c_definition.odl
 
 html: xml
 	mkdir -p $(DOC_DIR)/html

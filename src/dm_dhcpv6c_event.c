@@ -60,61 +60,45 @@
 **
 ****************************************************************************/
 
-%config {
-    name = "tr181-dhcpv6";
-    name_c = "tr181-dhcpv6client";
-    name_s = "dhcpv6s-manager";
-    import-dbg = true;
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-    import-dirs = [
-       ".",
-        "${prefix}${plugin-dir}/${name}",
-        "${prefix}${plugin-dir}/modules",
-        "${prefix}/usr/local/lib/amx/${name}",
-        "${prefix}/usr/local/lib/amx/modules",
-        "${prefix}/usr/lib/amx/${name_s}",
-        "${prefix}/usr/lib/amx/${name_c}"
-    ];
-    include-dirs = [
-        ".",
-        "${prefix}${cfg-dir}/${name_c}",
-        "${prefix}${cfg-dir}/${name_s}",
-        "${prefix}${cfg-dir}/modules"
-    ];
+#include <debug/sahtrace.h>
 
-    // persistent storage location
-    storage-path = "${rw_data_path}/${name}";
-    odl = {
-        dm-defaults = "${name}_defaults.odl",
-        dm-save = true,
-        dm-save-on-changed = true,
-        dm-save-delay = 1000,
-        directory = "${storage-path}/odl"
-    };
+#include "dm_dhcpv6client.h"
+#include "firewall.h"
 
-    // Other options
-    // SAHTRACE
-    sahtrace = {
-        type = "syslog",
-        level = 500
-    };
-    trace-zones = {
-        dhcpv6c = 500,
-        firewall = 500,
-        uci = 500
-    };
+void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             UNUSED void* const priv) {
+    const char* datapath = NULL;
+    char* interface = NULL;
+    char* module = NULL;
+    amxd_object_t* dm_client = NULL;
+    bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
 
-    define-behavior = {
-        existing-object = "update"
-    };
+    datapath = GETP_CHAR(event_data, "path");
+    SAH_TRACEZ_INFO(ME, "<%s> enabled: %s", datapath,
+                    (client_is_enabled ? "true" : "false"));
 
-    ubus = {
-        watch-ubus-events = true
-    };
+    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", datapath);
+    SAH_TRACEZ_INFO(ME, "select object %s", (dm_client == NULL) ? "not ok" : "ok");
+    when_null(dm_client, exit);
+    interface = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
+    module = amxd_object_get_value(cstring_t, dm_client, "Controller", NULL);
+
+    // Firewall; Enable = 1 enable port before receiving DHCP messages
+    //           Enable = 0 disable when function ... TODO complete comment
+    if(client_is_enabled) {
+        firewall_open_dhcp_port(interface);
+        dm_dhcpv6c_start_stop_client(interface, module, true);
+    } else {
+        dm_dhcpv6c_start_stop_client(interface, module, false);
+    }
+    free(interface);
+    free(module);
+
+exit:
+    return;
 }
-
-include "${name_c}.odl";
-/*
-Enable this later on to include dhcpv6 server implementaion
-include "${name_s}.odl";
-*/

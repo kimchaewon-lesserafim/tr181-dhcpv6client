@@ -70,6 +70,28 @@
      */
     %persistent object DHCPv6 {
         /**
+        * Only modules that are added to this comma seperated list can be configured
+        * in the Controller parameter under the Client.
+        * The name used should be the name of the so file without the extension.
+        *
+        * @version 1.0
+        */
+        %protected %read-only csv_string ClientSupportedControllers = "mod-odhcp6c";
+
+        /**
+          update is generic function to facilitate calling a function of the specified module.
+          @param mod_name Module name
+          @param fnc name of function to call
+          @param data specific to the calling function
+          @error error_invalid_function : invalid function name
+          @error error_invalid_module : invalid module
+          @error error_invalid_parameter : data error
+          @error != 0 : error return value of function 
+          @version V1.0
+         */
+        %protected void update(%in %strict string mod_name, %in string fnc, %strict htable data);
+
+        /**
          * This object contains DHCPv6 client settings for an associated IP Interface indicated by Interface.
          *
          * For enabled table entries, if Interface is not a valid reference
@@ -91,6 +113,19 @@
              * type unsignedInt
              */
             counted with ClientNumberOfEntries;
+
+            // Minimum number of instances of object Client is 1
+            on action del-inst call object_delete;
+
+            /**
+            * Configures the module that should be used to apply this Client configuration 
+            * can only be one of the supported controllers configured in DHCPv6.ClientSupportedControllers
+            *
+            * @version 1.0
+            */
+            %persistent %private string Controller = "mod-odhcp6c" {
+                on action validate call dhcpv6c_check_is_empty_or_in "DHCPv6.ClientSupportedControllers";
+            }
 
             /**
              * Enables or disables the DHCP Client entry.
@@ -416,10 +451,11 @@
 }
 
 %populate {
-    on event "dm:instance-added" call dhcpv6client_added
+/**
+    on event "dm:instance-added" call dhcpv6c_added
         filter 'path == "DHCPv6.Client."';
-
-    on event "dm:object-changed" call dhcpv6client_enable_changed
+*/
+    on event "dm:object-changed" call dhcpv6c_enable_changed
         filter 'path matches "DHCPv6\.Client\.[0-9]+\." &&
                 contains("parameters.Enable")';
 }

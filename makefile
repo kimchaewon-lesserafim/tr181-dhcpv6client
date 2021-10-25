@@ -8,12 +8,14 @@ PKGDIR = ./output/$(MACHINE)/pkg/
 # helper functions - used in multiple targets
 define install_to
 	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 odl/tr181-dhcpv6.odl $(1)/etc/amx/tr181-dhcpv6/tr181-dhcpv6.odl
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_definition.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_definition.odl
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c.odl $(1)/etc/amx/$(COMPONENT)/dhcpv6c.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(1)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
+	$(INSTALL) -d -m 0755 $(1)//etc/amx/tr181-dhcpv6/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(1)/etc/amx/tr181-dhcpv6/defaults.d/
 	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
-	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(1)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
 endef
 
@@ -33,14 +35,15 @@ endef
 # targets
 all:
 	$(MAKE) -C src all
+	$(MAKE) -C mod-odhcp6c/src all
 
 clean:
 	$(MAKE) -C src clean
+	$(MAKE) -C mod-odhcp6c/src clean
 	$(MAKE) -C test clean
 
 install: all
 	$(call install_to,$(DEST))
-	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/tr181-dhcpv6
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
@@ -55,7 +58,20 @@ changelog:
 doc:
 	$(MAKE) -C doc doc
 
+	$(eval ODLFILES += odl/$(COMPONENT).odl)
+	$(eval ODLFILES += odl/dhcpv6c.odl)
+	$(eval ODLFILES += odl/dhcpv6c_definition.odl)
+	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
+	$(eval ODLFILES += $(wildcard odl/defaults.d/*.odl))
+
+	mkdir -p output/xml
+	mkdir -p output/html
+	amxo-cg -Gxml,output/xml/$(COMPONENT).xml $(or $(ODLFILES), "")
+	amxo-xml-to -x html -o output-dir=output/html -o title="$(COMPONENT)" -o version=$(VERSION) -o sub-title="Datamodel reference" output/xml/*.xml
+
 test:
+	$(MAKE) -C mod-odhcp6c/test run
+	$(MAKE) -C mod-odhcp6c/src all
 	$(MAKE) -C test run
 	$(MAKE) -C test coverage
 
