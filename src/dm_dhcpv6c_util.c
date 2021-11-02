@@ -72,8 +72,8 @@
 #include "dm_ip_get.h"
 #include "firewall.h"
 
-int duid_get(amxc_string_t* str_duid,
-             const char* if_name);
+extern int duid_get(amxc_string_t* str_duid,
+                    const char* if_name);
 
 void dm_dhcpv6c_start_stop_client(const char* interface,
                                   const char* mod_name,

@@ -313,7 +313,6 @@
                     on action validate call is_valid_ipv6;
                 }
 
-
                 /**
                 * The server's DHCP Unique Identifier (DUID) [Section 9/RFC3315]
                 * as received via OPTION_SERVERID.

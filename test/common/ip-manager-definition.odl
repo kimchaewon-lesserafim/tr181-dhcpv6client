@@ -1,0 +1,99 @@
+/**
+ * Device.IP from TR-181 datamodel 2.12
+ *
+ * @version 1.0
+ */
+
+%define {
+    %persistent object IP {
+      /**
+       * IP object that contains the Interface, ActivePort, and
+       * Diagnostics objects.
+       *
+       * @version 1.0
+       */
+
+      /**
+       * Indicates whether the device is IPv4 capable.
+       *
+       * @version 1.0
+       */
+       %read-only bool IPv4Capable;
+
+      /**
+       * Enables or disables the IPv4 stack, and so the use of IPv4 on the
+       * device. This affects only layer 3 and above.
+       * When false, IP interfaces that had been operationally up and
+       * passing IPv4 packets will now no longer be able to do so, and will
+       * be operationally down (unless also attached to an enabled IPv6 stack).
+       *
+       * @version 1.0
+       */
+      %persistent bool IPv4Enable;
+
+      /**
+       * Indicates the status of the IPv4 stack. Enumeration of:
+       *
+       * - Disabled
+       * - Enabled
+       * - Error (OPTIONAL)
+       *
+       * The Error value MAY be used by the CPE to indicate a locally
+       * defined error condition.
+       *
+       * @version 1.0
+       */
+      string IPv4Status {
+          on action validate call check_enum ["Disabled", "Enabled", "Error"];
+          default "Disabled";
+      }
+
+      /**
+       * Indicates whether the device is IPv6 capable.
+       *
+       * Note: If false, it is expected that IPv6-related parameters,
+       * enumeration values, etc will not be implemented by the device.
+       *
+       * @version 1.0
+       */
+      %read-only bool IPv6Capable;
+
+      /**
+       *
+       * Enables or disables the IPv6 stack, and so the use of IPv6 on the
+       * device. This affects only layer 3 and above.
+       *
+       * When false, IP interfaces that had been operationally up and
+       * passing IPv6 packets will now no longer be able to do so, and will
+       * be operationally down (unless also attached to an enabled IPv4 stack).
+       *
+       * @version 1.0
+       */
+      %persistent bool IPv6Enable;
+
+      /**
+       * Indicates the status of the IPv6 stack. Enumeration of:
+       *
+       * - Disabled
+       * - Enabled
+       * - Error (OPTIONAL)
+       *
+       * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+       *
+       * @version 1.0
+       */
+      string IPv6Status {
+          on action validate call check_enum ["Disabled", "Enabled", "Error"];
+          default "Disabled";
+      }
+
+      /**
+       * The ULA /48 prefix [Section 3/RFC4193]
+       *
+       * @version 1.0
+       */
+      %persistent string ULAPrefix;
+    }
+}
+
+include "ip-manager-interface.odl";

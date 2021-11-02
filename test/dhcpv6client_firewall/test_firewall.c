@@ -75,6 +75,7 @@
 #include <amxo/amxo.h>
 
 #include "../common/mock.h"
+#include "../common/common_functions.h"
 
 #include "dhcpv6client.h"
 #include "test_firewall.h"
@@ -88,6 +89,50 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
+static bool fail_amxc_var_new = false;
+static bool fail_amxb_call = false;
+
+int __wrap_amxc_var_new(amxc_var_t** var);
+int __real_amxc_var_new(amxc_var_t** var);
+
+int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
+int __real_amxb_call(amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     int timeout);
+
+int __wrap_amxc_var_new(amxc_var_t** var) {
+    int rv = -1;
+    if(fail_amxc_var_new == true) {
+        fail_amxc_var_new = false;
+    } else {
+        rv = __real_amxc_var_new(var);
+    }
+    return rv;
+}
+
+int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
+                     const char* object,
+                     const char* method,
+                     amxc_var_t* args,
+                     amxc_var_t* ret,
+                     UNUSED int timeout) {
+    assert_string_equal(object, "Firewall.");
+    int rv = -1;
+    if(fail_amxb_call == true) {
+        fail_amxb_call = false;
+    } else {
+        rv = __real_amxb_call(bus_ctx, object, method, args, ret, timeout);
+    }
+    return rv;
+}
 
 static void handle_events(void) {
     printf("Handling events ");
@@ -110,6 +155,8 @@ int test_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
+    resolver_add_all_functions(&parser);
+
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6_TEST, root_obj), 0);
     assert_int_equal(amxo_parser_parse_file(&parser, DUMMY_TEST_ODL, root_obj), 0);
 
@@ -121,8 +168,8 @@ int test_setup(UNUSED void** state) {
 
     _dummy_main(0, &dm, &parser);
 
-    dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
-    dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
+    dummy_set_file("Firewall_setService", "../common/data/Firewall_setService-2.json", NULL);
+    dummy_set_file("Firewall_deleteService", "../common/data/none.json", NULL);
 
     handle_events();
     return 0;
@@ -141,10 +188,18 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_firewall(UNUSED void** state) {
+    fail_amxc_var_new = true;
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2."), -1);
+    fail_amxb_call = true;
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2."), -1);
     assert_int_equal(firewall_open_dhcp_port("IP.Interface.2."), 0);
     assert_int_equal(firewall_open_dhcp_port("IP.Interface.2."), 0);
+
+    dummy_set_file("Firewall_setService", "../common/data/Firewall_setService-3.json", NULL);
     assert_int_equal(firewall_open_dhcp_port("IP.Interface.3."), 0);
     assert_int_equal(firewall_close_dhcp_port("IP.Interface.1."), -1);
+    fail_amxb_call = true;
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.2."), -1);
     assert_int_equal(firewall_close_dhcp_port("IP.Interface.2."), 0);
     assert_int_equal(firewall_close_dhcp_port("IP.Interface.3."), 0);
 

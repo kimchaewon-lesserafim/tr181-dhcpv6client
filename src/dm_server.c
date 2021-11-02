@@ -95,31 +95,35 @@ int dm_server_add(UNUSED const char* function_name,
     int retval = -1;
     const char* src_addr = GET_CHAR(args, "SourceAddress");
     const char* server_duid = GET_CHAR(args, "DUID");
+    const char* time = GET_CHAR(args, "InformationRefreshTime");
     amxd_object_t* client = dm_get_client(args);
     amxd_object_t* server = NULL;
+    amxd_trans_t trans;
 
     SAH_TRACEZ_INFO(ME, "dm_server_add, server \"%s\", DUID %s", src_addr, server_duid);
     when_str_empty(src_addr, exit);
     when_str_empty(server_duid, exit);
     when_null(client, exit);
 
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     server = dm_get_server(client, server_duid);
-    if(server != NULL) {
-        // Update current server instance
-        amxd_object_set_value(cstring_t, server, "SourceAddress", src_addr);
-        amxd_object_set_value(cstring_t, server, "DUID", server_duid);
-    } else {
-        amxd_trans_t trans;
-        amxd_trans_init(&trans);
+    if(server == NULL) {
         amxd_trans_select_object(&trans, amxd_object_get(client, "Server"));
-        amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
         amxd_trans_add_inst(&trans, 0, NULL);
-        amxd_trans_set_value(cstring_t, &trans, "SourceAddress", src_addr);
         amxd_trans_set_value(cstring_t, &trans, "DUID", server_duid);
-        retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
-        SAH_TRACEZ_INFO(ME, "amxd_trans_apply returned %d", retval);
-        amxd_trans_clean(&trans);
+    } else {
+        amxd_trans_select_object(&trans, server);
     }
+    amxd_trans_set_value(cstring_t, &trans, "SourceAddress", src_addr);
+    // Optional parameter
+    if((time != NULL) && (*time != '\0')) {
+        amxd_trans_set_value(cstring_t, &trans, "InformationRefreshTime", time);
+    }
+    retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    amxd_trans_clean(&trans);
+    when_failed_trace(retval, exit, ERROR, "failed to create/update " \
+                      "server (%d)", retval);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);

@@ -1,0 +1,12 @@
+{
+    "Action": "Accept",
+    "Alias": "cpe-dhcpv6c-2",
+    "DestinationPort": "546",
+    "Enable": 1,
+    "ICMPType": -1,
+    "IPVersion": 6,
+    "Interface": "eth0",
+    "Protocol": "UDP",
+    "SourcePrefix": "",
+    "Status": "Enabled"
+}

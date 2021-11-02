@@ -76,28 +76,22 @@ int duid_get(amxc_string_t* str_duid,
 int duid_get(amxc_string_t* str_duid,
              const char* name) {
     int retval = -1;
-    uint8_t duid[14];
+    uint8_t duid[10];
     int fd = -1;
     struct ifreq ifr;
     size_t if_name_len = 0;
     // Lookup IP.Interface.x to interface name
     char* if_name = dm_ip_get_ifname(name);
-
-    when_str_empty(if_name, exit);
+    when_null_trace(str_duid, exit, ERROR, "string parameter missing");
+    when_str_empty_trace(if_name, exit, ERROR, "%s to ifname lookup", name);
     if_name_len = strlen(if_name);
-
-    if(if_name_len < sizeof(ifr.ifr_name)) {
-        strcpy(ifr.ifr_name, if_name);
-    } else {
-        SAH_TRACEZ_ERROR(ME, "interface name \'%s\' is too long", if_name);
-        goto exit;
-    }
+    when_failed_trace((if_name_len >= sizeof(ifr.ifr_name)), exit, ERROR,
+                      "interface name \'%s\' is too long", if_name);
+    strcpy(ifr.ifr_name, if_name);
 
     fd = socket(AF_UNIX, SOCK_DGRAM, 0);
-    if(fd == -1) {
-        SAH_TRACEZ_ERROR(ME, "%s, get socket error: %s", __func__, strerror(errno));
-        goto exit;
-    }
+    when_failed_trace((fd == -1), exit, ERROR, "Get socket error: %s",
+                      strerror(errno));
 
     if(ioctl(fd, SIOCGIFHWADDR, &ifr) == -1) {
         int temp_errno = errno;
@@ -107,10 +101,8 @@ int duid_get(amxc_string_t* str_duid,
     }
     close(fd);
 
-    if(ifr.ifr_hwaddr.sa_family != ARPHRD_ETHER) {
-        SAH_TRACEZ_ERROR(ME, "not an Ethernet interface \'%s\'", if_name);
-        goto exit;
-    }
+    when_failed_trace((ifr.ifr_hwaddr.sa_family != ARPHRD_ETHER), exit, ERROR,
+                      "not an Ethernet interface \'%s\'", if_name);
     // Set duid type to DUID-LL
     duid[0] = 0;
     duid[1] = 3;

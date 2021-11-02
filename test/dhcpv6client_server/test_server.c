@@ -75,6 +75,7 @@
 #include <amxo/amxo.h>
 
 #include "../common/mock.h"
+#include "../common/common_functions.h"
 
 #include "dhcpv6client.h"
 #include "dm_client.h"
@@ -89,7 +90,10 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
-static const char* expected_duid = "00030001d8fb5e5ce090";
+static const char* expected_duid = "00030001f200bced2299";
+static const char* expected_duid_2 = "00030001f2bced112233";
+static const char* expected_src_addr = "fe80::dafb:5eff:fe5c:e090";
+static const char* expected_src_addr_2 = "fe80::dafb:5eff:fe5c:e091";
 
 int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
@@ -139,6 +143,8 @@ int test_setup(UNUSED void** state) {
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
 
+    resolver_add_all_functions(&parser);
+
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6_TEST, root_obj), 0);
     assert_int_equal(amxo_parser_parse_file(&parser, DUMMY_TEST_ODL, root_obj), 0);
 
@@ -176,6 +182,7 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_server_add(UNUSED void** state) {
+    char* duid = NULL;
     amxc_var_t data;
     amxc_var_t ret;
 
@@ -187,7 +194,7 @@ void test_server_add(UNUSED void** state) {
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
     amxc_var_add_key(cstring_t, &data, "DUID", expected_duid);
-    amxc_var_add_key(cstring_t, &data, "SourceAddress", "fe80::dafb:5eff:fe5c:e090");
+    amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr);
 
     assert_int_equal(dm_server_add("dm_server_add", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
@@ -196,13 +203,26 @@ void test_server_add(UNUSED void** state) {
 
     amxd_object_t* server = amxd_dm_findf(&dm, "DHCPv6.Client.1.Server.1.");
     assert_non_null(server);
-    char* duid = amxd_object_get_value(cstring_t, server, "DUID", NULL);
+    duid = amxd_object_get_value(cstring_t, server, "DUID", NULL);
     assert_string_equal(duid, expected_duid);
     free(duid);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "DUID", expected_duid_2);
+    amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr_2);
+    amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", "2021-10-27T12:34:56Z");
+
+    assert_int_equal(dm_server_add("dm_server_add", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
 }
 
 void test_get_server(UNUSED void** state) {
+    char* address = NULL;
     amxd_object_t* client = NULL;
+    amxd_object_t* server = NULL;
     amxc_var_t data;
 
     amxc_var_init(&data);
@@ -212,8 +232,33 @@ void test_get_server(UNUSED void** state) {
     client = dm_get_client(&data);
     assert_null(dm_get_server(NULL, expected_duid));
     assert_null(dm_get_server(client, "007"));
+    server = dm_get_server(client, expected_duid_2);
+    assert_non_null(server);
+
+    address = amxd_object_get_value(cstring_t, server, "SourceAddress", NULL);
+    assert_string_equal(address, expected_src_addr_2);
+    free(address);
 
     amxc_var_clean(&data);
+}
+
+void test_server_change(UNUSED void** state) {
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "DUID", expected_duid);
+    amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr);
+    amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", "2021-10-27T23:45:01Z");
+
+    assert_int_equal(dm_server_add("dm_server_add", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
 }
 
 void test_server_remove(UNUSED void** state) {

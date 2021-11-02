@@ -75,10 +75,18 @@ const char* str_status[] = {
 };
 
 void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status) {
+    amxd_trans_t trans;
+    amxd_status_t retval = amxd_status_unknown_error;
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     when_false(status < dhcpv6c_status_last, exit);
-    amxd_object_set_value(cstring_t, client, "Status", str_status[status]);
+
+    amxd_trans_select_object(&trans, client);
+    amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
+    retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)", retval);
 exit:
-    return;
+    amxd_trans_clean(&trans);
 }
 
 amxd_object_t* dm_get_client(amxc_var_t* args) {

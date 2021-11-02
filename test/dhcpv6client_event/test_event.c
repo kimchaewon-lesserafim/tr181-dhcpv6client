@@ -75,6 +75,7 @@
 #include <amxo/amxo.h>
 
 #include "../common/mock.h"
+#include "../common/common_functions.h"
 
 #include "dhcpv6client.h"
 #include "dm_dhcpv6client.h"
@@ -144,6 +145,8 @@ int test_setup(UNUSED void** state) {
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
+
+    resolver_add_all_functions(&parser);
 
     assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6_TEST, root_obj), 0);
     assert_int_equal(amxo_parser_parse_file(&parser, DUMMY_TEST_ODL, root_obj), 0);

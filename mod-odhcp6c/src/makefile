@@ -36,8 +36,6 @@ endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -lamxc -lamxd -lamxb -lamxo -lamxm -lsahtrace
 
-CFLAGS += -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
-
 # targets
 all: $(TARGET_SO)
 

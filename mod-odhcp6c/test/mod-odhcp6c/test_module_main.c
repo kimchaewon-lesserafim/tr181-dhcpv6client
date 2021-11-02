@@ -85,6 +85,7 @@ int main(void) {
         cmocka_unit_test(test_2nd_start_dhcpv6),
         cmocka_unit_test(test_user_script_started_dhcpv6_1),
         cmocka_unit_test(test_user_script_started_dhcpv6_2),
+        cmocka_unit_test(test_user_script_bound_dhcpv6),
         cmocka_unit_test(test_user_script_no_action_dhcpv6),
         cmocka_unit_test(test_user_script_invalid_action_dhcpv6),
         cmocka_unit_test(test_user_script_stopped_dhcpv6),

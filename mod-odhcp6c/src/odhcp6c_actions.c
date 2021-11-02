@@ -100,6 +100,20 @@ odhcp6c_action_t action_handlers[] = {
 
 static int actions_started(UNUSED const char* interface,
                            UNUSED amxc_var_t* args) {
+    int retval = -1;
+    amxc_var_t data;
+    amxc_var_t ret;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", interface);
+
+    retval = amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
+    SAH_TRACEZ_INFO(ME, "Fnc \"client-started\" returned %d", retval);
+
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
     return 0;
 }
 

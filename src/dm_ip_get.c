@@ -66,6 +66,7 @@ char* dm_ip_get_interface_path(const char* ifname) {
     amxc_var_t ret;
     amxc_string_t path;
     amxb_bus_ctx_t* ctx = amxb_be_who_has("IP.");
+    const char* interface = NULL;
     char* result = NULL;
 
     when_str_empty(ifname, exit);
@@ -73,9 +74,9 @@ char* dm_ip_get_interface_path(const char* ifname) {
     amxc_string_init(&path, 0);
     amxc_string_setf(&path, "IP.Interface.[Name=='%s'].", ifname);
     amxb_get(ctx, amxc_string_get(&path, 0), 0, &ret, 3);
-    result = (char*) amxc_var_key(amxc_var_get_first(GET_ARG(&ret, "0")));
-    if(result != NULL) {
-        result = strdup(result);
+    interface = amxc_var_key(amxc_var_get_first(GET_ARG(&ret, "0")));
+    if(interface != NULL) {
+        result = strdup(interface);
     }
 
     amxc_var_clean(&ret);
@@ -87,14 +88,15 @@ exit:
 char* dm_ip_get_ifname(const char* interface) {
     amxc_var_t ret;
     amxb_bus_ctx_t* ctx = amxb_be_who_has("IP.");
+    const char* ifname = NULL;
     char* result = NULL;
 
     when_str_empty(interface, exit);
     amxc_var_init(&ret);
     amxb_get(ctx, interface, 0, &ret, 3);
-    result = (char*) GET_CHAR(amxc_var_get_first(GET_ARG(&ret, "0")), "Name");
-    if(result != NULL) {
-        result = strdup(result);
+    ifname = GET_CHAR(amxc_var_get_first(GET_ARG(&ret, "0")), "Name");
+    if(ifname != NULL) {
+        result = strdup(ifname);
     }
 
     amxc_var_clean(&ret);

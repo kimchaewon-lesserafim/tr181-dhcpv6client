@@ -1,0 +1,38 @@
+include "ip-manager-definition.odl";
+
+%populate {
+    object IP.Interface {
+        instance add("loopback") {
+            parameter Enable = true;
+            parameter IPv4Enable = true;
+            parameter IPv6Enable =  true;
+            parameter ULAEnable = false;
+            parameter Name = "lo";
+            parameter MaxMTUSize = 65535;
+            parameter Type = "Loopback";
+            parameter Loopback = true;
+        }
+
+        instance add("wan") {
+            parameter Enable = true;
+            parameter IPv4Enable = true;
+            parameter IPv6Enable =  true;
+            parameter ULAEnable = false;
+            parameter Name = "eth0";
+            parameter MaxMTUSize = 1500;
+            parameter Type = "Normal";
+            parameter Loopback = false;
+        }
+
+        instance add("lan") {
+            parameter Enable = true;
+            parameter IPv4Enable = true;
+            parameter IPv6Enable =  true;
+            parameter ULAEnable = false;
+            parameter Name = "br-lan";
+            parameter MaxMTUSize = 1500;
+            parameter Type = "Normal";
+            parameter Loopback = false;
+        }
+    }
+}

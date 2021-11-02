@@ -88,7 +88,8 @@
 #include "test_module.h"
 
 #define SCRIPT_DATA_STARTED     "../common/data/script_data_started.json"
-#define SCRIPT_DATA_RA_UPDATED  "../common/data/script_data_updated.json"
+#define SCRIPT_DATA_RA_UPDATED  "../common/data/script_data_ra_updated.json"
+#define SCRIPT_DATA_BOUND       "../common/data/script_data_bound.json"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
@@ -175,11 +176,45 @@ int __wrap_amxp_subproc_wait(UNUSED const amxp_subproc_t* const subproc,
     return 0;
 }
 
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
+    const char* exp_mod_name = "dm-dhcpv6c";
+
+    assert_string_equal(exp_mod_name, module_name);
+    if(strcmp(func_name, "server-add") == 0) {
+        // Check presence of parameters, Interface, DUID, SourceAddress
+        const char* interface = GET_CHAR(args, "Interface");
+        const char* duid = GET_CHAR(args, "DUID");
+        const char* server = GET_CHAR(args, "SourceAddress");
+
+        assert_non_null(interface);
+        assert_non_null(duid);
+        assert_non_null(server);
+
+        assert_string_equal(interface, "IP.Interface.2.");
+        assert_string_equal(duid, "00030001d8fb5e5ce090");
+        assert_string_equal(server, "fe80::dafb:5eff:fe5c:e090");
+
+        amxc_var_set(int32_t, ret, 0);
+    } else if((strcmp(func_name, "server-remove") == 0) ||
+              (strcmp(func_name, "client-stopped") == 0) ||
+              (strcmp(func_name, "client-started") == 0)) {
+        // Check presence of parameter, Interface
+        const char* interface = GET_CHAR(args, "Interface");
+        assert_non_null(interface);
+        assert_string_equal(interface, "IP.Interface.2.");
+        amxc_var_set(int32_t, ret, 0);
+    } else {
+        printf("mocking amxm_execute_function: %s %s %s\n",
+               shared_object_name, module_name, func_name);
+        fflush(stdout);
+        amxc_var_dump(args, STDOUT_FILENO);
+        // Assert here
+        assert_string_equal(func_name, " unknown-function ");
+    }
     return 0;
 }
 
@@ -301,6 +336,10 @@ void test_user_script_started_dhcpv6_1(UNUSED void** state) {
 
 void test_user_script_started_dhcpv6_2(UNUSED void** state) {
     test_user_script_dhcpv6("eth0", "started", SCRIPT_DATA_STARTED, 0);
+}
+
+void test_user_script_bound_dhcpv6(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", "bound", SCRIPT_DATA_BOUND, 0);
 }
 
 void test_user_script_no_action_dhcpv6(UNUSED void** state) {

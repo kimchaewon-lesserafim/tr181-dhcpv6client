@@ -60,14 +60,15 @@
 **
 ****************************************************************************/
 
-#ifndef __TEST_START_STOP_H__
-#define __TEST_START_STOP_H__
+#ifndef __TEST_SERVER_H__
+#define __TEST_SERVER_H__
 
 int test_setup(void** state);
 int test_teardown(void** state);
 
 void test_server_add(void** state);
 void test_get_server(void** state);
+void test_server_change(void** state);
 void test_server_remove(void** state);
 
-#endif // __TEST_START_STOP_H__
+#endif // __TEST_SERVER_H__

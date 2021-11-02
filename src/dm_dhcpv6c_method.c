@@ -224,23 +224,21 @@ exit:
 /*
    example
    arg = {
-      Interface = "wanIP.Interface.2."
+      Interface = "IP.Interface.2."
    }
  */
-int dm_client_started(const char* function_name,
+int dm_client_started(UNUSED const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret) {
     int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
     amxd_object_t* dm_dhcp_client =
-        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
-                      GET_CHAR(args, "Interface"));
+        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']", interface);
 
-    SAH_TRACEZ_INFO(ME, "Function called - %s", function_name);
-    when_null(dm_dhcp_client, exit);
+    when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
+                    "for %s not found", interface);
     dm_client_status(dm_dhcp_client, dhcpv6c_status_enabled);
-
     retval = 0;
-
 exit:
     amxc_var_set(int32_t, ret, retval);
 
