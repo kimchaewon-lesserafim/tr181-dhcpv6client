@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.0 - 2021-11-02(11:30:03 +0000)
+
+### New
+
+- Generate event when updating Status, SourceAddress of server in datamodel
+
 ## Release v0.2.0 - 2021-10-25(15:53:20 +0000)
 
 ### New
