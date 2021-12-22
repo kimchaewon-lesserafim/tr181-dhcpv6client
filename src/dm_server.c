@@ -100,7 +100,7 @@ int dm_server_add(UNUSED const char* function_name,
     amxd_object_t* server = NULL;
     amxd_trans_t trans;
 
-    SAH_TRACEZ_INFO(ME, "dm_server_add, server \"%s\", DUID %s", src_addr, server_duid);
+    SAH_TRACEZ_INFO(ME, "Server \"%s\", DUID %s", src_addr, server_duid);
     when_str_empty(src_addr, exit);
     when_str_empty(server_duid, exit);
     when_null(client, exit);
@@ -143,7 +143,6 @@ int dm_server_remove(UNUSED const char* function_name,
     amxd_object_t* client = dm_get_client(args);
     amxd_object_t* servers = NULL;
 
-    amxc_var_log(args);
     when_null(client, exit);
     servers = amxd_object_findf(client, ".Server.");
     when_null(servers, exit);

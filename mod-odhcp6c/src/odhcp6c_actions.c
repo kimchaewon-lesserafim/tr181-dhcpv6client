@@ -67,6 +67,7 @@
 
 #include "mod_odhcp6c.h"
 #include "odhcp6c_actions.h"
+#include "odhcp6c_list.h"
 
 typedef struct {
     int (* func)(const char* interface, amxc_var_t* args);
@@ -179,6 +180,12 @@ static int actions_unbound(const char* interface,
     amxc_var_t data;
     amxc_var_t ret;
 
+    /* In case the odhcp6c component received SIGTERM signal, action 'unbound'
+     * is received after action 'stopped'.
+     * In this case, no update of the datamodel is needed anymore
+     */
+    when_false_trace((odhcp6c_list_find(interface) != NULL), exit, INFO,
+                     "Already received stopped action");
     amxc_var_init(&data);
     amxc_var_init(&ret);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
@@ -189,6 +196,7 @@ static int actions_unbound(const char* interface,
 
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+exit:
     return 0;
 }
 
@@ -198,7 +206,8 @@ static int actions_stopped(const char* interface,
     amxc_var_t data;
     amxc_var_t ret;
 
-    /* Sometimes, we don't get the unbound message from odhcp6c
+    /* Action 'stopped' is received before we get the 'unbound' action message
+     * Sometimes, we even don't get the unbound message from odhcp6c
      * remove server(s) on this interface
      */
     actions_unbound(interface, args);
@@ -213,6 +222,9 @@ static int actions_stopped(const char* interface,
 
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+
+    odhcp6c_list_delete(interface);
+
     return retval;
 }
 
@@ -227,7 +239,6 @@ int actions_handler(const char* interface,
     int retval = -1;
     odhcp6c_action_t* handler = action_handlers;
     SAH_TRACEZ_INFO(ME, "Interface %s, action %s", interface, action);
-
     while((handler->action != NULL) && (strcmp(handler->action, action) != 0)) {
         handler++;
     }

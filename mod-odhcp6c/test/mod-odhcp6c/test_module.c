@@ -87,6 +87,7 @@
 
 #include "test_module.h"
 
+#define DATA_START_CLIENT       "../common/data/data_start_dhcpv6c-1.json"
 #define SCRIPT_DATA_STARTED     "../common/data/script_data_started.json"
 #define SCRIPT_DATA_RA_UPDATED  "../common/data/script_data_ra_updated.json"
 #define SCRIPT_DATA_BOUND       "../common/data/script_data_bound.json"
@@ -96,8 +97,8 @@ static amxo_parser_t parser;
 
 amxc_var_t* dummy_read_json_from_file(const char* fname);
 
-int __wrap_amxp_subproc_vstart(amxp_subproc_t* const subproc,
-                               char** argv);
+int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
+                               amxc_array_t* cmd);
 int __wrap_amxp_subproc_kill(const amxp_subproc_t* const subproc,
                              const int sig);
 int __wrap_amxp_subproc_wait(const amxp_subproc_t* const subproc,
@@ -150,20 +151,37 @@ exit:
     return data;
 }
 
-int __wrap_amxp_subproc_vstart(UNUSED amxp_subproc_t* const subproc,
-                               char** argv) {
-    int cnt = 1;
-    const char* exp_cmd = "odhcp6c -v -f -s /etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh" \
-        " -P0 -t120 eth0";
-    amxc_string_t* cmd = NULL;
-    amxc_string_new(&cmd, 0);
-    amxc_string_set(cmd, argv[0]);
-    while(argv[cnt] != NULL) {
-        amxc_string_appendf(cmd, " %s", argv[cnt]);
-        cnt++;
+int __wrap_amxp_subproc_astart(UNUSED amxp_subproc_t* const subproc,
+                               amxc_array_t* array) {
+    int index = 0;
+    char* arg = "";
+    const char* cmd[] = {
+        "odhcp6c",
+        "-d",
+        "-v",
+        "-f",
+        "-s",
+        "/etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh",
+        "-P0",
+        "-t120",
+        "eth0",
+        "-R",
+        "-r",
+        "31",
+        "-x",
+        "23:2a02:1802:94:37f0:dafb:5eff:fe5c:e090",
+        "-x",
+        "500:00020001",
+        NULL
+    };
+    while(arg != NULL) {
+        arg = (char*) amxc_array_get_data_at(array, index);
+        if((arg == NULL) || (cmd[index] == NULL)) {
+            break;
+        }
+        assert_string_equal(cmd[index], arg);
+        index++;
     }
-    assert_string_equal(exp_cmd, amxc_string_get(cmd, 0));
-    amxc_string_delete(&cmd);
     return 0;
 }
 
@@ -273,17 +291,19 @@ void test_stop_error_dhcpv6(UNUSED void** state) {
 static void test_start_dhcpv6client(int retval) {
     amxc_var_t data;
     amxc_var_t ret;
+    amxc_var_t* change = NULL;
 
     amxc_var_init(&data);
     amxc_var_init(&ret);
 
+    change = dummy_read_json_from_file(DATA_START_CLIENT);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
-    amxc_var_add_key(cstring_t, &data, "ifname", "eth0");
+    amxc_var_move(&data, change);
+    amxc_var_delete(&change);
+
     assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
                                                   "start-dhcpv6c", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), retval);
-
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
     handle_events();
@@ -305,7 +325,6 @@ static void test_user_script_dhcpv6(const char* phys_interf,
     amxc_var_t ret;
 
     amxc_var_init(&ret);
-
 
     if(data_args != NULL) {
         data = dummy_read_json_from_file(data_args);
@@ -365,7 +384,7 @@ void test_stop_dhcpv6(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
     assert_int_equal(__real_amxm_execute_function("target_module", "mod-odhcp6c",
                                                   "stop-dhcpv6c", &data, &ret), 0);
-    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), -3);
 
     amxc_var_clean(&data);
     amxc_var_clean(&ret);

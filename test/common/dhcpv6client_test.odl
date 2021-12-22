@@ -22,6 +22,19 @@ include "../../odl/dhcpv6c_definition.odl";
             instance add(1, 'cpe-Client-1', 'Alias' = "cpe-Client-1") {
                 parameter 'Enable' = true;
                 parameter 'Interface' = "IP.Interface.2.";
+                parameter 'RequestedOptions' = "23,31";
+                object 'SentOption' {
+                    instance add(1, 'cpe-SentOption-1', 'Alias' = "cpe-SentOption-1") {
+                        parameter 'Enable' = true;
+                        parameter 'Tag' = 61;
+                        parameter 'Value' = "00020001";
+                    }
+                    instance add(2, 'cpe-SentOption-2', 'Alias' = "cpe-SentOption-2") {
+                        parameter 'Enable' = false;
+                        parameter 'Tag' = 62;
+                        parameter 'Value' = "0003010314";
+                    }
+                }
             }
         }
     }

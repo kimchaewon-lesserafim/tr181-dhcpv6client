@@ -247,7 +247,7 @@
              * @version V1.0
              * type string
              */
-            %read-only csv_string SupportedOptions = "";
+            %read-only csv_string SupportedOptions = "23,31";
 
             /**
              * Comma-separated list of unsigned integers. An ordered list of the top-level
@@ -273,7 +273,7 @@
              * @version V1.0
              * type string
              */
-            %persistent csv_string RequestedOptions = "";
+            %persistent csv_string RequestedOptions = "23,31,32,64,65";
 
             /**
              * The Client will renew its DHCPv6-supplied information

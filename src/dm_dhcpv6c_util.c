@@ -75,34 +75,67 @@
 extern int duid_get(amxc_string_t* str_duid,
                     const char* if_name);
 
-void dm_dhcpv6c_start_stop_client(const char* interface,
-                                  const char* mod_name,
+static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
+                                        amxc_var_t* data) {
+
+    amxc_var_t* var_opts = amxc_var_add_key(amxc_llist_t, data, "SentOption", NULL);
+    amxc_llist_t options;
+    amxc_llist_init(&options);
+
+    amxd_object_resolve_pathf(client, &options, ".SentOption.*");
+    amxc_llist_for_each(it, (&options)) {
+        const char* path = amxc_string_get(amxc_string_from_llist_it(it), 0);
+        amxd_object_t* obj = amxd_dm_findf(dhcpv6c_get_dm(), "%s", path);
+        if(amxd_object_get_value(bool, obj, "Enable", NULL)) {
+            amxc_var_t* option = amxc_var_add(amxc_htable_t, var_opts, NULL);
+            char* value = amxd_object_get_value(cstring_t, obj, "Value", NULL);
+            amxc_var_add_key(cstring_t, option, "Value", value);
+            amxc_var_add_key(uint16_t, option, "Tag",
+                             amxd_object_get_value(uint16_t, obj, "Tag", NULL));
+            free(value);
+        }
+    }
+    amxc_llist_clean(&options, amxc_string_list_it_free);
+}
+
+void dm_dhcpv6c_start_stop_client(amxd_object_t* client,
+                                  const char* interface,
                                   bool start) {
     const char* func = start ? "start-dhcpv6c" : "stop-dhcpv6c";
     char* ifname = NULL;
+    char* module = NULL;
     int retval = -1;
     amxc_var_t result;
     amxc_var_t data;
 
     amxc_var_init(&result);
     amxc_var_init(&data);
-
+    when_null(client, exit);
+    module = amxd_object_get_value(cstring_t, client, "Controller", NULL);
+    when_str_empty(module, exit);
     ifname = dm_ip_get_ifname(interface);
     when_str_empty(ifname, exit);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
     amxc_var_add_key(cstring_t, &data, "ifname", ifname);
-    free(ifname);
+    if(start == true) {
+        char* reqopts = amxd_object_get_value(cstring_t, client, "RequestedOptions", NULL);
+        amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
+        free(reqopts);
+        dm_dhcpv6c_add_sent_options(client, &data);
+    }
 
-    retval = amxm_execute_function(mod_name, mod_name, func, &data, &result);
+    retval = amxm_execute_function(module, module, func, &data, &result);
     if(retval != 0) {
         // if module exists, function should be implemented
         SAH_TRACEZ_WARNING(ME, "Mod %s, func '%s', returned %d",
-                           mod_name, func, retval);
+                           module, func, retval);
     }
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);
+    free(ifname);
+    free(module);
 }
 
 void dm_dhcpv6c_start(amxd_dm_t* dm) {
@@ -118,11 +151,8 @@ void dm_dhcpv6c_start(amxd_dm_t* dm) {
                                   "DUID", amxc_string_get(&duid, 0));
         }
         if(amxd_object_get_value(bool, client, "Enable", NULL) == true) {
-            char* module = amxd_object_get_value(cstring_t, client,
-                                                 "Controller", NULL);
             firewall_open_dhcp_port(interface);
-            dm_dhcpv6c_start_stop_client(interface, module, true);
-            free(module);
+            dm_dhcpv6c_start_stop_client(client, interface, true);
         }
         free(interface);
         amxc_string_clean(&duid);

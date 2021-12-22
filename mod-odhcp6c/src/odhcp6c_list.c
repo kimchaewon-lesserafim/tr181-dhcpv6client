@@ -68,9 +68,9 @@
 #include "odhcp6c_list.h"
 
 static amxc_llist_t* if_list = NULL;
-static odhcp6c_delete_fnc_t odhcp6c_cb_fnc;
+static odhcp6c_cb_fnc_t odhcp6c_cb_fnc;
 
-void odhcp6c_list_init(odhcp6c_delete_fnc_t func) {
+void odhcp6c_list_init(odhcp6c_cb_fnc_t func) {
     odhcp6c_cb_fnc = func;
     amxc_llist_new(&if_list);
 }
@@ -83,16 +83,21 @@ static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
     free(odhcp);
 }
 
-amxp_subproc_t* odhcp6c_list_find(const char* interf) {
-    amxp_subproc_t* subproc = NULL;
+odhcp6c_t* odhcp6c_list_find(const char* interf) {
+    odhcp6c_t* ret_ptr = NULL;
     amxc_llist_for_each(it, if_list) {
         odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
         if(strcmp(interf, odhcp->interface) == 0) {
-            subproc = odhcp->subproc;
+            ret_ptr = odhcp;
             break;
         }
     }
-    return subproc;
+    return ret_ptr;
+}
+
+amxp_subproc_t* odhcp6c_list_find_subproc(const char* interf) {
+    odhcp6c_t* odhcp = odhcp6c_list_find(interf);
+    return (odhcp == NULL) ? NULL : odhcp->subproc;
 }
 
 int odhcp6c_list_delete(const char* interf) {
@@ -109,27 +114,35 @@ int odhcp6c_list_delete(const char* interf) {
     return retval;
 }
 
-int odhcp6c_list_add(amxp_subproc_t* subproc,
-                     const char* interf) {
-    int retval = -1;
+void odhcp6c_list_all(odhcp6c_cb_fnc_t func) {
+    when_null(func, exit);
+    amxc_llist_for_each(it, if_list) {
+        func(amxc_container_of(it, odhcp6c_t, it));
+    }
+exit:
+    return;
+}
 
+odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
+                            const char* interf,
+                            amxp_timer_cb_t cb) {
+    odhcp6c_t* odhcp = NULL;
     // if not yet in list, add it
     if(odhcp6c_list_find(interf) == NULL) {
-        odhcp6c_t* odhcp = NULL;
         odhcp = (odhcp6c_t*) calloc(1, sizeof(odhcp6c_t));
         when_null(odhcp, exit);
         odhcp->interface = strdup(interf);
         if(odhcp->interface == NULL) {
             free(odhcp);
+            odhcp = NULL;
             goto exit;
         }
+        amxp_timer_new(&(odhcp->timer), cb, (void*) odhcp);
         odhcp->subproc = subproc;
         amxc_llist_append(if_list, &(odhcp->it));
-
-        retval = 0;
     }
 exit:
-    return retval;
+    return odhcp;
 }
 
 void odhcp6c_list_delete_all(void) {

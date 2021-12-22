@@ -67,6 +67,7 @@ extern "C" {
 #endif
 
 #include <amxc/amxc_macros.h>
+#include <debug/sahtrace_macros.h>
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 #include <amxp/amxp.h>

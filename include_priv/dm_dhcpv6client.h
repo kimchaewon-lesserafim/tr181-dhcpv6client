@@ -74,8 +74,8 @@ extern "C"
 
 // utility functions
 //
-void dm_dhcpv6c_start_stop_client(const char* interface,
-                                  const char* mod_name,
+void dm_dhcpv6c_start_stop_client(amxd_object_t* client,
+                                  const char* interface,
                                   bool start);
 void dm_dhcpv6c_start(amxd_dm_t* dm);
 
@@ -113,10 +113,12 @@ int dm_update_client(const char* function_name,
 int dm_client_stopped(const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret);
-
 int dm_client_started(const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret);
+int dm_client_misconfigured(const char* function_name,
+                            amxc_var_t* args,
+                            amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

@@ -102,6 +102,12 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  UNUSED amxc_var_t* ret) {
     printf("mocking amxm_execute_function: %s %s %s\n",
            shared_object_name, module_name, func_name);
+    amxc_var_dump(args, STDOUT_FILENO);
+    char* str_args = amxc_var_dyncast(cstring_t, args);
+    printf("'%s'\n", str_args);
+    fflush(stdout);
+    free(str_args);
+
     return 0;
 }
 

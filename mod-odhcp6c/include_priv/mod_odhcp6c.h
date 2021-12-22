@@ -78,6 +78,8 @@ extern "C" {
 #define MOD_ODHCP6C     "mod-odhcp6c"
 #define MOD_CORE        "dm-dhcpv6c"
 
+#define str_empty(x) ((x == NULL) || (*x == 0))
+
 #ifdef __cplusplus
 }
 #endif

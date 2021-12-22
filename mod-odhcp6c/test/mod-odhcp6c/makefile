@@ -7,7 +7,7 @@ OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP= amxm_execute_function \
-           amxp_subproc_vstart \
+           amxp_subproc_astart \
            amxp_subproc_kill \
            amxp_subproc_wait
 

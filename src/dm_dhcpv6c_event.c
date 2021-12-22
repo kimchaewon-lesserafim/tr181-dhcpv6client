@@ -67,6 +67,7 @@
 #include <debug/sahtrace.h>
 
 #include "dm_dhcpv6client.h"
+#include "dm_client.h"
 #include "firewall.h"
 
 void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
@@ -74,7 +75,6 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                              UNUSED void* const priv) {
     const char* datapath = NULL;
     char* interface = NULL;
-    char* module = NULL;
     amxd_object_t* dm_client = NULL;
     bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
 
@@ -86,19 +86,26 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
     SAH_TRACEZ_INFO(ME, "select object %s", (dm_client == NULL) ? "not ok" : "ok");
     when_null(dm_client, exit);
     interface = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-    module = amxd_object_get_value(cstring_t, dm_client, "Controller", NULL);
-
-    // Firewall; Enable = 1 enable port before receiving DHCP messages
-    //           Enable = 0 disable when function ... TODO complete comment
+    /*
+       enabled = true, enable UDP port (Firewall), then start client
+       enabled = false and
+       Status = Enabled -> stop client ->
+                           stopped or unbound action disables UDP port
+       Status = Error_misconfigured -> reset Status to Disable
+     */
     if(client_is_enabled) {
         firewall_open_dhcp_port(interface);
-        dm_dhcpv6c_start_stop_client(interface, module, true);
+        dm_dhcpv6c_start_stop_client(dm_client, interface, true);
     } else {
-        dm_dhcpv6c_start_stop_client(interface, module, false);
+        char* status = amxd_object_get_value(cstring_t, dm_client, "Status", NULL);
+        if(strcmp(status, "Enabled") == 0) {
+            dm_dhcpv6c_start_stop_client(dm_client, interface, false);
+        } else {
+            dm_client_status(dm_client, dhcpv6c_status_disabled);
+        }
+        free(status);
     }
     free(interface);
-    free(module);
-
 exit:
     return;
 }
