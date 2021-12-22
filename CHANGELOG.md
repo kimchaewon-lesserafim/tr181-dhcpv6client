@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.4.0 - 2021-12-22(22:29:28 +0000)
+
+### New
+
+- Support SentOption
+
 ## Release v0.3.0 - 2021-11-02(11:30:03 +0000)
 
 ### New
