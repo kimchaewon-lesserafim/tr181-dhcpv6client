@@ -106,7 +106,8 @@
         "firewall" = 200,
         "odhcpd" = 200,
         "dhcpv6c" = 200,
-        "m-dhcp6c" = 200
+        "m-dhcp6c" = 200,
+        "uci" = 200
     };
 
     define-behavior = {

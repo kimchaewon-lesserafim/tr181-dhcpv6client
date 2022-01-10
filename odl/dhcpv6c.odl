@@ -61,47 +61,21 @@
 ****************************************************************************/
 
 %config {
-    import-dbg = true;
-
     // main files
     definition_file = "dhcpv6c_definition.odl";
 
-    // persistent storage location
-    storage-path = "${rw_data_path}/tr181-dhcpv6";
-    odl = {
-        load-dm-events = true,
-        dm-load = true,
-        dm-save = true,
-        dm-save-on-changed = true,
-        dm-save-delay = 1000,
-        dm-defaults = "defaults.d/",
-        directory = "${storage-path}/odl"
-    };
-
-    // Other options
-    // SAHTRACE
-    sahtrace = {
-        type = "syslog",
-        level = 200
-    };
-    trace-zones = {
-        main = 200,
-        dhcpv6c = 200,
-        m-dhcp6c = 200,
-        uci = 200,
-        firewall = 200
-    };
-
     %global module-client-dir = "/usr/lib/amx/tr181-dhcpv6client/modules";
 
-    define-behavior = {
-        existing-object = "update"
+    %global NetModel = "nm_dhcpv6";
+    %global nm_dhcpv6 = {
+        InstancePath = "DHCPv6.Client.",
+        Tags = "dhcpv6",
+        InterfaceReference = "Interface"
     };
-
 }
 
 import "mod-dmext.so" as "dmext";
-
+import "mod-netmodel.so" as "mnm";
 import "tr181-dhcpv6client.so" as "dhcpv6c";
 
 #include "mod_sahtrace.odl";
@@ -109,8 +83,9 @@ import "tr181-dhcpv6client.so" as "dhcpv6c";
 include "${definition_file}";
 
 %define {
-    entry-point dhcpv6c.dhcpv6client_main;
     entry-point dmext.dmext_main;
+    entry-point mnm.mod_netmodel_main;
+    entry-point dhcpv6c.dhcpv6client_main;
 }
 
 %populate {
