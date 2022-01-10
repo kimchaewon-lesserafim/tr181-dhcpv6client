@@ -75,6 +75,7 @@
 
 #include "dm_dhcpv6client.h"
 #include "dm_server.h"
+#include "dm_options.h"
 #include "firewall.h"
 
 typedef struct _dhcpv6_client {
@@ -149,6 +150,7 @@ static int dhcpv6c_register_func(void) {
     retval |= amxm_module_add_function(mod, "client-misconfigured", dm_client_misconfigured);
     retval |= amxm_module_add_function(mod, "server-add", dm_server_add);
     retval |= amxm_module_add_function(mod, "server-remove", dm_server_remove);
+    retval |= amxm_module_add_function(mod, "options-add", dm_options_add);
     SAH_TRACEZ_INFO(ME, "Registering functions returned %d", retval);
     retval = (retval != 0) ? 3 : 0;
 exit:

@@ -271,6 +271,10 @@ void test_server_remove(UNUSED void** state) {
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
     assert_int_equal(dm_server_remove("dm_server_remove", &data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), -1);
+
+    amxc_var_add_key(cstring_t, &data, "DUID", expected_duid);
+    assert_int_equal(dm_server_remove("dm_server_remove", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
 
     amxc_var_clean(&data);

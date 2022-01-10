@@ -66,9 +66,9 @@
 
 #include <debug/sahtrace.h>
 
-#include "amxd_ext_util.h"
 #include "dm_client.h"
 #include "dm_server.h"
+#include "dm_options.h"
 
 amxd_object_t* dm_get_server(amxd_object_t* dm_client,
                              const char* duid) {
@@ -96,6 +96,7 @@ int dm_server_add(UNUSED const char* function_name,
     const char* src_addr = GET_CHAR(args, "SourceAddress");
     const char* server_duid = GET_CHAR(args, "DUID");
     const char* time = GET_CHAR(args, "InformationRefreshTime");
+    char* path = NULL;
     amxd_object_t* client = dm_get_client(args);
     amxd_object_t* server = NULL;
     amxd_trans_t trans;
@@ -124,9 +125,17 @@ int dm_server_add(UNUSED const char* function_name,
     amxd_trans_clean(&trans);
     when_failed_trace(retval, exit, ERROR, "failed to create/update " \
                       "server (%d)", retval);
+
+    server = dm_get_server(client, server_duid);
+    path = amxd_object_get_path(server, AMXD_OBJECT_INDEXED | AMXD_OBJECT_TERMINATE);
     retval = 0;
 exit:
-    amxc_var_set(int32_t, ret, retval);
+    if(retval == 0) {
+        amxc_var_set(cstring_t, ret, path);
+    } else {
+        amxc_var_set(cstring_t, ret, "");
+    }
+    free(path);
     return 0;
 }
 
@@ -134,20 +143,31 @@ exit:
    Contents of parameter:
    args = {
       Interface = "IP.Interface.2.",
+      DUID = ""
    }
  */
 int dm_server_remove(UNUSED const char* function_name,
                      amxc_var_t* args,
                      amxc_var_t* ret) {
     int retval = -1;
+    char* path = NULL;
+    const char* server_duid = GET_CHAR(args, "DUID");
     amxd_object_t* client = dm_get_client(args);
-    amxd_object_t* servers = NULL;
+    amxd_object_t* server = NULL;
 
+    SAH_TRACEZ_INFO(ME, "Remove server with duid '%s'", server_duid);
     when_null(client, exit);
-    servers = amxd_object_findf(client, ".Server.");
-    when_null(servers, exit);
-    retval = delete_all_instances(servers, "*.", dhcpv6c_get_dm());
+    server = amxd_object_findf(client, ".Server.[DUID=='%s']", server_duid);
+    when_null(server, exit);
+    path = amxd_object_get_path(server, AMXD_OBJECT_INDEXED | AMXD_OBJECT_TERMINATE);
+
+    amxd_object_emit_del_inst(server);
+    amxd_object_delete(&server);
+    SAH_TRACEZ_INFO(ME, "path '%s'", path);
+    dm_options_remove(path, client);
+    retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);
+    free(path);
     return 0;
 }

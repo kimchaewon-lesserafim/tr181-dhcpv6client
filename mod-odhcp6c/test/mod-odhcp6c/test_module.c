@@ -85,17 +85,18 @@
 #include <amxo/amxo.h>
 #include <amxm/amxm.h>
 
+#include "../common/mock.h"
 #include "test_module.h"
 
 #define DATA_START_CLIENT       "../common/data/data_start_dhcpv6c-1.json"
 #define SCRIPT_DATA_STARTED     "../common/data/script_data_started.json"
 #define SCRIPT_DATA_RA_UPDATED  "../common/data/script_data_ra_updated.json"
 #define SCRIPT_DATA_BOUND       "../common/data/script_data_bound.json"
+#define SCRIPT_DATA_UPDATED     "../common/data/script_data_updated.json"
+#define SCRIPT_DATA_STOPPED     "../common/data/script_data_stopped.json"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
-
-amxc_var_t* dummy_read_json_from_file(const char* fname);
 
 int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
                                amxc_array_t* cmd);
@@ -113,43 +114,6 @@ int __real_amxm_execute_function(const char* const shared_object_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
-
-amxc_var_t* dummy_read_json_from_file(const char* fname) {
-    int fd = -1;
-    variant_json_t* reader = NULL;
-    amxc_var_t* data = NULL;
-    // create a json reader
-    if(amxj_reader_new(&reader) != 0) {
-        printf("Failed to create json file reader");
-        goto exit;
-    }
-
-    // open the json file
-    fd = open(fname, O_RDONLY);
-    if(fd == -1) {
-        printf("File open file %s - error 0x%8.8X", fname, errno);
-        goto exit;
-    }
-
-    // read the json file and parse the json text
-    amxj_read(reader, fd);
-
-    // get the variant
-    data = amxj_reader_result(reader);
-
-    if(data == NULL) {
-        printf("Invalid JSON in file %s", fname);
-    }
-
-    close(fd);
-exit:
-    // delete the reader and close the file
-    if(reader) {
-        amxj_reader_delete(&reader);
-    }
-
-    return data;
-}
 
 int __wrap_amxp_subproc_astart(UNUSED amxp_subproc_t* const subproc,
                                amxc_array_t* array) {
@@ -203,10 +167,12 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
 
     assert_string_equal(exp_mod_name, module_name);
     if(strcmp(func_name, "server-add") == 0) {
-        // Check presence of parameters, Interface, DUID, SourceAddress
+        // Check presence of parameters:
+        // Interface, DUID, SourceAddress and InformationRefreshTime
         const char* interface = GET_CHAR(args, "Interface");
         const char* duid = GET_CHAR(args, "DUID");
         const char* server = GET_CHAR(args, "SourceAddress");
+        const char* info_refresh = GET_CHAR(args, "InformationRefreshTime");
 
         assert_non_null(interface);
         assert_non_null(duid);
@@ -215,8 +181,18 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
         assert_string_equal(interface, "IP.Interface.2.");
         assert_string_equal(duid, "00030001d8fb5e5ce090");
         assert_string_equal(server, "fe80::dafb:5eff:fe5c:e090");
+        assert_string_equal(info_refresh, "0001-01-01T00:00:00Z");
 
         amxc_var_set(int32_t, ret, 0);
+    } else if(strcmp(func_name, "options-add") == 0) {
+        const char* options_add_exp = "Interface:IP.Interface.2.," \
+            "ReceivedOption:Tag:1,Value:00030001021018010C01," \
+            "Tag:2,Value:00030001D8FB5E5CE090,Tag:7,Value:FF," \
+            "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090,Server:0";
+        char* options_add = amxc_var_dyncast(cstring_t, args);
+        assert_string_equal(options_add_exp, options_add);
+        free(options_add);
+        amxc_var_set(cstring_t, ret, "DHCPv6.Client.1.Server.1.");
     } else if((strcmp(func_name, "server-remove") == 0) ||
               (strcmp(func_name, "client-stopped") == 0) ||
               (strcmp(func_name, "client-started") == 0)) {
@@ -361,6 +337,10 @@ void test_user_script_bound_dhcpv6(UNUSED void** state) {
     test_user_script_dhcpv6("eth0", "bound", SCRIPT_DATA_BOUND, 0);
 }
 
+void test_user_script_updated_dhcpv6(UNUSED void** state) {
+    test_user_script_dhcpv6("eth0", "updated", SCRIPT_DATA_UPDATED, 0);
+}
+
 void test_user_script_no_action_dhcpv6(UNUSED void** state) {
     test_user_script_dhcpv6("eth0", NULL, SCRIPT_DATA_STARTED, -1);
 }
@@ -369,8 +349,9 @@ void test_user_script_invalid_action_dhcpv6(UNUSED void** state) {
     test_user_script_dhcpv6("eth0", "invalid-action", SCRIPT_DATA_STARTED, -1);
 }
 
+
 void test_user_script_stopped_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "stopped", SCRIPT_DATA_STARTED, 0);
+    test_user_script_dhcpv6("eth0", "stopped", SCRIPT_DATA_STOPPED, 0);
 }
 
 void test_stop_dhcpv6(UNUSED void** state) {

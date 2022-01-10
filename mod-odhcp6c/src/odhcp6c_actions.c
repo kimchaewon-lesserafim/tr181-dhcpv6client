@@ -67,6 +67,7 @@
 
 #include "mod_odhcp6c.h"
 #include "odhcp6c_actions.h"
+#include "odhcp6c_options.h"
 #include "odhcp6c_list.h"
 
 typedef struct {
@@ -76,6 +77,7 @@ typedef struct {
 
 static int actions_started (const char* interface, amxc_var_t* args);
 static int actions_bound (const char* interface, amxc_var_t* args);
+static int actions_updated (const char* interface, amxc_var_t* args);
 static int actions_informed (const char* interface, amxc_var_t* args);
 static int actions_ra_upd (const char* interface, amxc_var_t* args);
 static int actions_stopped (const char* interface, amxc_var_t* args);
@@ -88,7 +90,7 @@ odhcp6c_action_t action_handlers[] = {
                                       // or prefixes acquired
     { actions_informed, "informed" }, // A stateless information request returned
                                       // updated information
-    { actions_dummy, "updated" },     // Updated information was received
+    { actions_updated, "updated" },   // Updated information was received
                                       // from the DHCPv6 server
     { actions_ra_upd, "ra-updated" }, // Updated information was received
                                       // from via Router Advertisement
@@ -118,35 +120,64 @@ static int actions_started(UNUSED const char* interface,
     return 0;
 }
 
-static void server_add(const char* interface,
-                       const char* server,
-                       const char* duid) {
+static char* server_add(const char* interface,
+                        const char* server,
+                        const char* duid,
+                        const char* info_refresh_time) {
     int retval = -1;
+    char* path = NULL;
+    char* tmp = NULL;
+    char time[36];
     amxc_var_t data;
     amxc_var_t ret;
+    amxc_ts_t tsp;
 
     when_str_empty(server, exit);
     when_str_empty(duid, exit);
-
     amxc_var_init(&data);
     amxc_var_init(&ret);
+
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
     amxc_var_add_key(cstring_t, &data, "SourceAddress", server);
     amxc_var_add_key(cstring_t, &data, "DUID", duid);
+    if(str_empty(info_refresh_time)) {
+        SAH_TRACEZ_INFO(ME, "Option 32 (information refresh time) not received");
+        strcpy(time, "0001-01-01T00:00:00Z");
+    } else {
+        amxc_ts_now(&tsp);
+        tsp.sec += strtoul(info_refresh_time, &tmp, 16);
+        amxc_ts_format_precision(&tsp, time, sizeof(time), 0);
+    }
+    amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", time);
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-add", &data, &ret);
-    SAH_TRACEZ_INFO(ME, "Fnc \"server-add\" returned %d", retval);
-
+    path = amxc_var_dyncast(cstring_t, &ret);
+    SAH_TRACEZ_INFO(ME, "Fnc \"server-add\" returned %d, server %s", retval, path);
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
 exit:
-    return;
+    return path;
 }
 
 static int actions_bound(const char* interface,
                          amxc_var_t* args) {
-    server_add(interface, GET_CHAR(args, "SERVER"), GET_CHAR(args, "OPTION_2"));
+    char* server = server_add(interface, GET_CHAR(args, "SERVER"),
+                              GET_CHAR(args, "OPTION_2"),
+                              GET_CHAR(args, "OPTION_32"));
+    // place holder: set_ipv6_address_prefix
+    received_options_add((const char*) server, interface, args);
+    free(server);
+    return 0;
+}
+
+static int actions_updated(const char* interface,
+                           amxc_var_t* args) {
+    char* server = server_add(interface, GET_CHAR(args, "SERVER"),
+                              GET_CHAR(args, "OPTION_2"),
+                              GET_CHAR(args, "OPTION_32"));
+    // place holder: set_ipv6_address_prefix
+    free(server);
     return 0;
 }
 
@@ -190,6 +221,7 @@ static int actions_unbound(const char* interface,
     amxc_var_init(&ret);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
+    amxc_var_add_key(cstring_t, &data, "DUID", GET_CHAR(args, "OPTION_2"));
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
     SAH_TRACEZ_INFO(ME, "Fnc \"server-remove\" returned %d", retval);

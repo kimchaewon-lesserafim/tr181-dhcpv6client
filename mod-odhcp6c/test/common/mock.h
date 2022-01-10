@@ -60,29 +60,11 @@
 **
 ****************************************************************************/
 
-#if !defined(__AMXD_EXT_UTIL_H__)
-#define __AMXD_EXT_UTIL_H__
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
+#ifndef __COMMON_MOCK_H__
+#define __COMMON_MOCK_H__
 
 #include <amxc/amxc.h>
-#include <amxp/amxp.h>
-#include <amxc/amxc_macros.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_action.h>
 
-amxd_status_t delete_all_instances(amxd_object_t* object,
-                                   const char* rel_spath,
-                                   amxd_dm_t* const dm);
+amxc_var_t* dummy_read_json_from_file(const char* fname);
 
-#ifdef __cplusplus
-}
-#endif
-
-#endif // __AMXD_EXT_UTIL_H__
+#endif // __COMMON_MOCK_H__

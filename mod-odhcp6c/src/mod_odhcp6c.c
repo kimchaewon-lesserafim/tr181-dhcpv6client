@@ -361,9 +361,18 @@ static int odhcp6c_renew(UNUSED const char* function_name,
                          amxc_var_t* args,
                          UNUSED amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
-    amxp_subproc_t* subproc = odhcp6c_list_find_subproc(interface);
-    SAH_TRACEZ_INFO(ME, "Started %s", (subproc != NULL) ? "true" : "false");
-    // TODO complete function
+    const char* ifname = interfaces_get_ifname(interface);
+    int pid = -1;
+    when_null_trace(ifname, exit, WARNING, "ifname not found for %s", interface);
+    pid = odhcp6c_get_pid(ifname);
+    if(pid <= 0) {
+        SAH_TRACEZ_WARNING(ME, "odhcp6c for %s (%s) not found", ifname, interface);
+        odhcp6c_list_delete(interface);
+        goto exit;
+    }
+    SAH_TRACEZ_INFO(ME, "Sent SIGUSR1 to odhcp6c[%d] (%s)", pid, ifname);
+    kill(pid, SIGUSR1);
+exit:
     return 0;
 }
 

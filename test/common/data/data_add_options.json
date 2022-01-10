@@ -1,0 +1,10 @@
+{
+    "Interface" : "IP.Interface.2.",
+    "Server" : "DHCPv6.Client.1.Server.1.",
+    "ReceivedOption" : [
+        { "Tag" : "20", "Value" : "" },
+        { "Tag" : "1", "Value" : "00030001021018010c01" },
+        { "Tag" : "2", "Value" : "00030001d8fb5e5ce090" },
+        { "Tag" : "7", "Value" : "ff" }
+    ]
+}

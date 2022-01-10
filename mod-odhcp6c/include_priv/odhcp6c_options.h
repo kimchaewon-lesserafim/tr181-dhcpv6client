@@ -59,31 +59,29 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#if !defined(__ODHCP6C_OPTIONS_H__)
+#define __ODHCP6C_OPTIONS_H__
 
-#include "amxd_ext_util.h"
+#ifdef __cplusplus
+extern "C" {
+#endif
 
-static int delete_instance(UNUSED amxd_object_t* object,
-                           amxd_object_t* instance,
-                           void* priv) {
-    amxd_trans_t* transaction = (amxd_trans_t*) priv;
-    amxd_trans_del_inst(transaction, amxd_object_get_index(instance), NULL);
-    return 0;
+#include <amxc/amxc_macros.h>
+#include <debug/sahtrace_macros.h>
+#include <amxc/amxc.h>
+#include <amxm/amxm.h>
+#include <amxp/amxp.h>
+
+#ifndef ME
+#define ME "m-dhcp6c"
+#endif
+
+void received_options_add(const char* server,
+                          const char* interface,
+                          amxc_var_t* args);
+
+#ifdef __cplusplus
 }
+#endif
 
-amxd_status_t delete_all_instances(amxd_object_t* object,
-                                   const char* rel_spath,
-                                   amxd_dm_t* const dm) {
-    amxd_status_t status = amxd_status_unknown_error;
-    amxd_trans_t transaction;
-
-    amxd_trans_init(&transaction);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, object);
-    amxd_object_for_all(object,
-                        rel_spath,
-                        delete_instance,
-                        &transaction);
-    status = amxd_trans_apply(&transaction, dm);
-    amxd_trans_clean(&transaction);
-    return status;
-}
+#endif // __ODHCP6C_OPTIONS_H__
