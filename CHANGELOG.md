@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.6.0 - 2022-01-11(14:32:16 +0000)
+
+### New
+
+- Create DHCPv6 Client mapping in NetModel
+
 ## Release v0.5.0 - 2022-01-10(08:07:53 +0000)
 
 ### New
