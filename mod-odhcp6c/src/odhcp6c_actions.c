@@ -80,9 +80,9 @@ static int actions_bound (const char* interface, amxc_var_t* args);
 static int actions_updated (const char* interface, amxc_var_t* args);
 static int actions_informed (const char* interface, amxc_var_t* args);
 static int actions_ra_upd (const char* interface, amxc_var_t* args);
+static int actions_rebound (const char* interface, amxc_var_t* args);
 static int actions_stopped (const char* interface, amxc_var_t* args);
 static int actions_unbound (const char* interface, amxc_var_t* args);
-static int actions_dummy (const char* interface, amxc_var_t* args);
 
 odhcp6c_action_t action_handlers[] = {
     { actions_started, "started" },   // The DHCPv6 client has been started
@@ -94,7 +94,7 @@ odhcp6c_action_t action_handlers[] = {
                                       // from the DHCPv6 server
     { actions_ra_upd, "ra-updated" }, // Updated information was received
                                       // from via Router Advertisement
-    { actions_dummy, "rebound" },     // The DHCPv6 client switched to another server
+    { actions_rebound, "rebound" },   // The DHCPv6 client switched to another server
     { actions_unbound, "unbound" },   // The DHCPv6 client lost all DHCPv6 servers
                                       // and will restart
     { actions_stopped, "stopped" },   // The DHCPv6 client has been stopped
@@ -186,22 +186,13 @@ static int actions_informed(UNUSED const char* interface,
     return 0;
 }
 
-static int actions_ra_upd(const char* interface,
+static int actions_ra_upd(UNUSED const char* interface,
                           UNUSED amxc_var_t* args) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
+    return 0;
+}
 
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-
-    retval = amxm_execute_function(NULL, MOD_CORE, "update-client", &data, &ret);
-    SAH_TRACEZ_INFO(ME, "Fnc \"update-client\" returned %d", retval);
-
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
+static int actions_rebound(UNUSED const char* interface,
+                           UNUSED amxc_var_t* args) {
     return 0;
 }
 
@@ -258,11 +249,6 @@ static int actions_stopped(const char* interface,
     odhcp6c_list_delete(interface);
 
     return retval;
-}
-
-static int actions_dummy(UNUSED const char* interface,
-                         UNUSED amxc_var_t* args) {
-    return 0;
 }
 
 int actions_handler(const char* interface,

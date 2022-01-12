@@ -144,8 +144,7 @@ static int dhcpv6c_register_func(void) {
 
     when_failed(amxm_module_register(&mod, so, MOD_CORE), exit);
 
-    retval = amxm_module_add_function(mod, "update-client", dm_update_client);
-    retval |= amxm_module_add_function(mod, "client-stopped", dm_client_stopped);
+    retval = amxm_module_add_function(mod, "client-stopped", dm_client_stopped);
     retval |= amxm_module_add_function(mod, "client-started", dm_client_started);
     retval |= amxm_module_add_function(mod, "client-misconfigured", dm_client_misconfigured);
     retval |= amxm_module_add_function(mod, "server-add", dm_server_add);

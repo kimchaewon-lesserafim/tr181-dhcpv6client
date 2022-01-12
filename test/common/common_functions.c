@@ -69,6 +69,19 @@
 
 #include "../common/common_functions.h"
 
+// 'empty' replacements for functions in mod-dmext.so
+static int _matches_regexp(void) {
+    return AMXB_STATUS_OK;
+}
+static int _is_valid_ipv6(void) {
+    return AMXB_STATUS_OK;
+}
+
+void handle_events(void) {
+    while(amxp_signal_read() == 0) {
+    }
+}
+
 void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_check_is_empty_or_in",
                                             AMXO_FUNC(_dhcpv6c_check_is_empty_or_in)), 0);
@@ -80,4 +93,8 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_update)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Renew",
                                             AMXO_FUNC(_Client_Renew)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "matches_regexp",
+                                            AMXO_FUNC(_matches_regexp)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",
+                                            AMXO_FUNC(_is_valid_ipv6)), 0);
 }

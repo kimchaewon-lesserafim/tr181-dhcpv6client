@@ -104,28 +104,17 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  amxc_var_t* ret);
 
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so) {
-    printf("mocking amxm_so_open: %s %s\n", shared_object_name, path_to_so);
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
     return 0;
 }
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    printf("mocking amxm_execute_function: %s %s %s\n",
-           shared_object_name, module_name, func_name);
     return 0;
-}
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {
@@ -158,14 +147,14 @@ int test_setup(UNUSED void** state) {
     dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
     handle_events();
-    _dhcpv6client_main(0, &dm, &parser);
+    assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
+
     handle_events();
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
-    handle_events();
-    _dhcpv6client_main(1, &dm, &parser);
+    assert_int_equal(_dhcpv6client_main(AMXO_STOP, &dm, &parser), 0);
     handle_events();
 
     _dummy_main(1, &dm, &parser);

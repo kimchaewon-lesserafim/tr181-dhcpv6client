@@ -90,12 +90,12 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
-static char* ex_func_name = NULL;
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret);
+static char* exp_func_name = NULL;
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
 
 int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
@@ -103,34 +103,23 @@ int __wrap_amxm_so_open(amxm_shared_object_t** so,
 
 int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
                                  const char* const module_name,
-                                 UNUSED const char* const func_name,
+                                 const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
     const char* exp_mod_name = "mod-odhcp6c";
 
-    printf("mocking amxm_execute_function: %s %s %s\n",
-           shared_object_name, module_name, func_name);
     assert_string_equal(exp_mod_name, module_name);
-    when_null(ex_func_name, exit);
-    assert_string_equal(ex_func_name, func_name);
+    when_null(exp_func_name, exit);
+    assert_string_equal(exp_func_name, func_name);
 
 exit:
     return 0;
 }
 
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so) {
-    printf("mocking amxm_so_open: %s %s\n", shared_object_name, path_to_so);
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
     return 0;
-}
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {
@@ -162,11 +151,13 @@ int test_setup(UNUSED void** state) {
     dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
     dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
+    assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
     handle_events();
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
+    assert_int_equal(_dhcpv6client_main(AMXO_STOP, &dm, &parser), 0);
     _dummy_main(1, &dm, &parser);
 
     amxo_resolver_import_close_all();
@@ -174,7 +165,6 @@ int test_teardown(UNUSED void** state) {
     amxd_dm_clean(&dm);
 
     test_unregister_dummy_be();
-
     return 0;
 }
 
@@ -194,20 +184,14 @@ void test_enable_event(UNUSED void** state) {
     enable_from = amxc_var_add_key(bool, enable, "from", true);
     enable_to = amxc_var_add_key(bool, enable, "to", false);
 
-    assert_int_equal(_dhcpv6client_main(0, &dm, &parser), 0);
-
-    handle_events();
-    ex_func_name = "stop-dhcpv6c";
+    exp_func_name = "stop-dhcpv6c";
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
-
 
     amxc_var_set(bool, enable_from, false);
     amxc_var_set(bool, enable_to, true);
 
-    ex_func_name = "start-dhcpv6c";
+    exp_func_name = "start-dhcpv6c";
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
-
-    assert_int_equal(_dhcpv6client_main(1, &dm, &parser), 0);
 
     amxc_var_clean(&event_data);
 }

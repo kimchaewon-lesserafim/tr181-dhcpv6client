@@ -11,9 +11,6 @@
     module-client-dir = "../../output/x86_64-linux-gnu";
 }
 
-// importing of this module is disabled until test dependencies are corrected
-// import "mod-dmext.so";
-
 include "../../odl/dhcpv6c_definition.odl";
 
 %populate {

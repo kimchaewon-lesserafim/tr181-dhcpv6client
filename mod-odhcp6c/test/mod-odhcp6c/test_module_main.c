@@ -79,18 +79,19 @@
 
 int main(void) {
     const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_can_load_module),
         cmocka_unit_test(test_stop_error_dhcpv6),
         cmocka_unit_test(test_start_dhcpv6),
         cmocka_unit_test(test_2nd_start_dhcpv6),
         cmocka_unit_test(test_user_script_started_dhcpv6_1),
         cmocka_unit_test(test_user_script_started_dhcpv6_2),
         cmocka_unit_test(test_user_script_bound_dhcpv6),
+        cmocka_unit_test(test_renew_dhcpv6),
         cmocka_unit_test(test_user_script_updated_dhcpv6),
         cmocka_unit_test(test_user_script_no_action_dhcpv6),
         cmocka_unit_test(test_user_script_invalid_action_dhcpv6),
-        cmocka_unit_test(test_user_script_stopped_dhcpv6),
         cmocka_unit_test(test_stop_dhcpv6),
+        cmocka_unit_test(test_3rd_start_dhcpv6),
+        cmocka_unit_test(test_user_script_stopped_dhcpv6),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

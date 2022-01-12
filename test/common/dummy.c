@@ -272,11 +272,11 @@ amxd_status_t dummy_event(const char* object,
 int _dummy_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
 
     switch(reason) {
-    case 0:     // START
+    case 0: // START
         app.dm = dm;
         app.parser = parser;
         break;
-    case 1:     // STOP
+    case 1: // STOP
         app.dm = NULL;
         app.parser = NULL;
         break;

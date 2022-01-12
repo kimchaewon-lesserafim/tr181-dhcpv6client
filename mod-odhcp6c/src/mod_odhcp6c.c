@@ -63,12 +63,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
 
 #include "mod_odhcp6c.h"
 #include "odhcp6c_list.h"
 #include "odhcp6c_actions.h"
+#include "odhcp6c_util.h"
 #include "interfaces.h"
 #include "v4v6option.h"
 
@@ -107,31 +106,6 @@ static int odhcp6c_start_process(amxp_subproc_t* subproc,
     SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c) ret %d", retval);
     amxc_array_clean(&cmd, NULL);
     return retval;
-}
-
-static int odhcp6c_get_pid(const char* ifname) {
-    amxc_string_t pid_file_str;
-    const char* fname = NULL;
-    FILE* file = NULL;
-    int pid = -1;
-
-    amxc_string_init(&pid_file_str, 0);
-    amxc_string_setf(&pid_file_str, "/var/run/odhcp6c.%s.pid",
-                     ifname);
-    fname = amxc_string_get(&pid_file_str, 0);
-
-    file = fopen(fname, "r");
-    if(file == NULL) {
-        SAH_TRACEZ_ERROR(ME, "Error opening file %s - error", fname);
-        goto exit;
-    }
-    if(fscanf(file, "%d", &pid) != 1) {
-        SAH_TRACEZ_ERROR(ME, "Error getting %s", "pid");
-    }
-    fclose(file);
-exit:
-    amxc_string_clean(&pid_file_str);
-    return pid;
 }
 
 static void odhcp6c_set_sent_options(amxc_var_t* opts,
@@ -239,9 +213,9 @@ static void odhcp6c_kill_process_cb(odhcp6c_t* odhcp6c) {
    @param ret status value, 0 if ok
    @return Always 0
  */
-static int odhcp6c_start(UNUSED const char* function_name,
-                         amxc_var_t* args,
-                         amxc_var_t* ret) {
+int odhcp6c_start(UNUSED const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret) {
     amxp_subproc_t* subproc = NULL;
     amxc_array_t array_opts;
     int retval = -1;
@@ -309,9 +283,9 @@ exit:
    @param ret status value, 0 if ok
    @return 0 if success
  */
-static int odhcp6c_stop(UNUSED const char* function_name,
-                        amxc_var_t* args,
-                        amxc_var_t* ret) {
+int odhcp6c_stop(UNUSED const char* function_name,
+                 amxc_var_t* args,
+                 amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     int retval = -2;
     when_str_empty(interface, exit);
@@ -330,9 +304,9 @@ exit:
    @param ret 0 (success) or -1 (error occured)
    @return Always 0
  */
-static int odhcp6c_script(UNUSED const char* function_name,
-                          amxc_var_t* args,
-                          amxc_var_t* ret) {
+int odhcp6c_script(UNUSED const char* function_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret) {
     const char* ifname = GET_CHAR(args, "phys_interf");
     const char* action = GET_CHAR(args, "action");
     const char* interface = interfaces_get_name(ifname);
@@ -357,9 +331,9 @@ exit:
    @param ret not used
    @return Always 0
  */
-static int odhcp6c_renew(UNUSED const char* function_name,
-                         amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
+int odhcp6c_renew(UNUSED const char* function_name,
+                  amxc_var_t* args,
+                  UNUSED amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     const char* ifname = interfaces_get_ifname(interface);
     int pid = -1;

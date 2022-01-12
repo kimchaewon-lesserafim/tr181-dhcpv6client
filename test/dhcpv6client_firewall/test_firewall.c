@@ -134,14 +134,6 @@ int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
     return rv;
 }
 
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
-}
-
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
 

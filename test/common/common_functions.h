@@ -72,7 +72,7 @@
 #include <amxb/amxb_be.h>
 #include <amxb/amxb_connect.h>
 
-
+void handle_events(void);
 void resolver_add_all_functions(amxo_parser_t* parser);
 
 #endif // __COMMON_FUNCTIONS_H__

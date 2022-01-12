@@ -117,18 +117,27 @@ exit:
     return status;
 }
 
-amxd_status_t _update(amxd_object_t* object,
+/*
+   example
+   args = {
+      mod_name = "mod-odhcp6c",
+      fnc = "odhcp6c-script",
+      data = {
+          action = "started",
+          phys_interf = "eth0"
+      }
+   }
+   returns -1 called function signals an error
+           -2 unknown function, module name or empty data parameter
+ */
+amxd_status_t _update(UNUSED amxd_object_t* object,
                       UNUSED amxd_function_t* func,
                       amxc_var_t* args,
                       amxc_var_t* ret) {
-    amxc_var_t params;
     amxc_var_t* data = NULL;
     const char* mod_name = NULL;
     const char* func_name = NULL;
-    int retval = 1;
-
-    amxc_var_init(&params);
-    amxd_object_get_params(object, &params, amxd_dm_access_public);
+    int retval = -1;
 
     mod_name = GET_CHAR(args, "mod_name");
     func_name = GET_CHAR(args, "fnc");
@@ -142,52 +151,14 @@ amxd_status_t _update(amxd_object_t* object,
     when_null(data, exit);
 
     retval = amxm_execute_function(mod_name, mod_name, func_name, data, ret);
+exit:
     if(retval != 0) {
         // Function should be implemented
         SAH_TRACEZ_ERROR(ME, "Mod %s, func '%s' returned %d",
                          mod_name, func_name, retval);
-        amxc_var_set(cstring_t, ret, "error_invalid_function");
-        goto exit;
+        amxc_var_set(int32_t, ret, -2);
     }
-
-exit:
-    amxc_var_clean(&params);
-
     return amxd_status_ok;
-}
-
-/*
-   example
-   arg = {
-      Interface = "IP.Interface.2.",
-
-   }
- */
-int dm_update_client(const char* function_name,
-                     amxc_var_t* args,
-                     amxc_var_t* ret) {
-    int retval = -1;
-    const char* interface = NULL;
-    const char* action = NULL;
-    amxd_object_t* dm_dhcp_client = NULL;
-
-    SAH_TRACEZ_INFO(ME, "Function called - %s", function_name);
-
-    interface = GET_CHAR(args, "Interface");
-    action = GET_CHAR(args, "action");
-    when_str_empty(interface, exit);
-    when_str_empty(action, exit);
-
-    dm_dhcp_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
-                                   interface);
-    when_null(dm_dhcp_client, exit);
-
-    retval = 0;
-
-exit:
-    amxc_var_set(int32_t, ret, retval);
-
-    return retval;
 }
 
 /*

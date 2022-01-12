@@ -95,11 +95,6 @@ odhcp6c_t* odhcp6c_list_find(const char* interf) {
     return ret_ptr;
 }
 
-amxp_subproc_t* odhcp6c_list_find_subproc(const char* interf) {
-    odhcp6c_t* odhcp = odhcp6c_list_find(interf);
-    return (odhcp == NULL) ? NULL : odhcp->subproc;
-}
-
 int odhcp6c_list_delete(const char* interf) {
     int retval = -1;
 

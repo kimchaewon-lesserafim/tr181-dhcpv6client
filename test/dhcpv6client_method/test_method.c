@@ -91,62 +91,62 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
-static char* ex_func_name = NULL;
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
-                                 UNUSED amxc_var_t* ret);
+static char* exp_func_name = NULL;
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
 
 int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so);
 
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
-                                 UNUSED const char* const func_name,
-                                 UNUSED amxc_var_t* args,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
     const char* exp_mod_name = "mod-odhcp6c";
+    const char* exp_obj_name = "mod-odhcp6c";
+    char* str_args = amxc_var_dyncast(cstring_t, args);
 
-    printf("mocking amxm_execute_function: %s %s %s\n",
-           shared_object_name, module_name, func_name);
-    fflush(stdout);
-    amxc_var_dump(args, STDOUT_FILENO);
-    fflush(stdout);
+    assert_string_equal(exp_obj_name, shared_object_name);
     assert_string_equal(exp_mod_name, module_name);
-    assert_non_null(ex_func_name);
-    assert_string_equal(ex_func_name, func_name);
+    assert_non_null(exp_func_name);
+    assert_string_equal(exp_func_name, func_name);
 
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
         const char* exp_args = "Interface:IP.Interface.2.";
-        char* got_args = amxc_var_dyncast(cstring_t, args);
-        assert_string_equal(exp_args, got_args);
-        free(got_args);
-        //amxc_var_set(cstring_t, ret, "DHCPv6.Client.1.Server.1.");
+        assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
             "Interface:IP.Interface.2.,RequestedOptions:23,31";
-        char* got_args = amxc_var_dyncast(cstring_t, args);
-        assert_string_equal(exp_args, got_args);
-        free(got_args);
+        assert_string_equal(exp_args, str_args);
+    } else if(strcmp(func_name, "odhcp6c-script") == 0) {
+        const char* exp_args = "action:started";
+        if(strcmp(str_args, exp_args) == 0) {
+            amxc_var_set(int32_t, ret, 0);
+        } else {
+            amxc_var_set(int32_t, ret, -1);
+        }
+    } else {
+        printf("mocking amxm_execute_function: %s %s\n",
+               module_name, func_name);
+        printf("args: '%s'\n", str_args);
+        fflush(stdout);
+        amxc_var_dump(args, STDOUT_FILENO);
+        // Assert here
+        assert_string_equal(func_name, " unknown-function ");
     }
+    free(str_args);
     return 0;
 }
 
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
-                        const char* shared_object_name,
-                        const char* const path_to_so) {
-    printf("mocking amxm_so_open: %s %s\n", shared_object_name, path_to_so);
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
     return 0;
-}
-
-static void handle_events(void) {
-    printf("Handling events ");
-    while(amxp_signal_read() == 0) {
-        printf(".");
-    }
-    printf("\n");
 }
 
 int test_setup(UNUSED void** state) {
@@ -178,15 +178,15 @@ int test_setup(UNUSED void** state) {
     dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
     dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
-    ex_func_name = "start-dhcpv6c";
-    _dhcpv6client_main(0, &dm, &parser);
+    exp_func_name = "start-dhcpv6c";
+    assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
 
     handle_events();
     return 0;
 }
 
 int test_teardown(UNUSED void** state) {
-    _dhcpv6client_main(1, &dm, &parser);
+    assert_int_equal(_dhcpv6client_main(AMXO_STOP, &dm, &parser), 0);
     _dummy_main(1, &dm, &parser);
 
     amxo_resolver_import_close_all();
@@ -197,7 +197,7 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
-void test_client_started(UNUSED void** state) {
+void test_method_client_started(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_t ret;
     amxd_object_t* client = NULL;
@@ -207,7 +207,7 @@ void test_client_started(UNUSED void** state) {
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "Interface", "IP.Interface.2.");
-    ex_func_name = "start-dhcpv6c";
+    exp_func_name = "start-dhcpv6c";
     assert_int_equal(dm_client_started("dm_client_started", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
 
@@ -225,7 +225,7 @@ void test_client_started(UNUSED void** state) {
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "Interface", "IP.Interface.0.");
 
-    ex_func_name = "start-dhcpv6c";
+    exp_func_name = "start-dhcpv6c";
     assert_int_equal(dm_client_started("dm_client_started", &args, &ret), -1);
     assert_int_equal(GET_INT32(&ret, NULL), -1);
 
@@ -233,7 +233,7 @@ void test_client_started(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
-void test_client_misconfigured(UNUSED void** state) {
+void test_method_client_misconfigured(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_t ret;
     amxd_object_t* client = NULL;
@@ -257,7 +257,7 @@ void test_client_misconfigured(UNUSED void** state) {
     amxc_var_clean(&ret);
 }
 
-void test_client_renew(UNUSED void** state) {
+void test_method_client_renew(UNUSED void** state) {
     amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
     amxc_var_t retval;
     amxc_var_t args;
@@ -266,15 +266,66 @@ void test_client_renew(UNUSED void** state) {
     amxc_var_init(&retval);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
-    ex_func_name = "renew-dhcpv6c";
+    exp_func_name = "renew-dhcpv6c";
     assert_int_equal(amxd_object_invoke_function(template, "Renew", &args, &retval), 0);
     //assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_HTABLE);
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
 }
 
+void test_method_client_update(UNUSED void** state) {
+    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6.");
+    amxc_var_t* data = NULL;
+    amxc_var_t retval;
+    amxc_var_t args;
 
-void test_client_stopped(UNUSED void** state) {
+    amxc_var_init(&args);
+    amxc_var_init(&retval);
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    exp_func_name = "";
+    // test missing mod_name
+    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
+    assert_int_equal(GET_INT32(&retval, NULL), -2);
+    amxc_var_clean(&retval);
+
+    // test "mod_name" ok, missing "fnc"
+    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
+    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
+    assert_int_equal(GET_INT32(&retval, NULL), -2);
+    amxc_var_clean(&retval);
+
+    // test "mod_name" ok, "fnc" ok, missing "data"
+    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
+    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
+    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
+    assert_int_equal(GET_INT32(&retval, NULL), -2);
+    amxc_var_clean(&retval);
+
+    // test "mod_name" ok, "fnc" ok, "data" exists but contains no valid data
+    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
+    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
+    data = amxc_var_add_key(amxc_htable_t, &args, "data", NULL);
+    amxc_var_add_key(cstring_t, data, "action", "no valid action");
+    exp_func_name = "odhcp6c-script";
+    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
+    assert_int_equal(GET_INT32(&retval, NULL), -1);
+    amxc_var_clean(&retval);
+
+    // test "mod_name" ok, "fnc" ok, "data" exists but contains "valid data"
+    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
+    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
+    data = amxc_var_add_key(amxc_htable_t, &args, "data", NULL);
+    amxc_var_add_key(cstring_t, data, "action", "started");
+    exp_func_name = "odhcp6c-script";
+    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
+    assert_int_equal(GET_INT32(&retval, NULL), 0);
+    amxc_var_clean(&retval);
+
+    amxc_var_clean(&args);
+}
+
+void test_method_client_stopped(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_t ret;
     amxd_object_t* client = NULL;

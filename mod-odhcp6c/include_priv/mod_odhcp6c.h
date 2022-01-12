@@ -66,6 +66,9 @@
 extern "C" {
 #endif
 
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
+
 #include <amxc/amxc_macros.h>
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
@@ -79,7 +82,18 @@ extern "C" {
 #define MOD_CORE        "dm-dhcpv6c"
 
 #define str_empty(x) ((x == NULL) || (*x == 0))
-
+int odhcp6c_start(const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret);
+int odhcp6c_stop(const char* function_name,
+                 amxc_var_t* args,
+                 amxc_var_t* ret);
+int odhcp6c_script(const char* function_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret);
+int odhcp6c_renew(const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret);
 #ifdef __cplusplus
 }
 #endif
