@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.0 - 2022-01-28(11:23:23 +0000)
+
+### New
+
+- ADDRESSES, PREFIXES environment vars from odhcp6c to multi instance ReceivedOptions
+
 ## Release v0.6.1 - 2022-01-12(15:59:00 +0000)
 
 ### Fixes
