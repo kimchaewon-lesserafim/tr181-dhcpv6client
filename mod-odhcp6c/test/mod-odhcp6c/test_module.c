@@ -239,8 +239,13 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "options-add") == 0) {
         const char* exp_args = "Interface:IP.Interface.2.,ReceivedOption:" \
-            "Tag:1,Value:00030001021018010C01,Tag:2,Value:00030001D8FB5E5CE090," \
-            "Tag:7,Value:FF,Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
+            "Tag:21,Value:74657374,Tag:3,Value:0000000100000465000007080005001" \
+            "820010470D39B9100D11DDB22996869A4000008CA00000E10," \
+            "Tag:1,Value:00030001021018010C01," \
+            "Tag:2,Value:00030001D8FB5E5CE090,Tag:7,Value:FF," \
+            "Tag:25,Value:000000010000046500000708001A0019" \
+            "000008CA00000E103C20010470D39B91E00000000000000000," \
+            "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "client-stopped") == 0) {
         const char* exp_args = "Interface:IP.Interface.2.";
@@ -261,7 +266,14 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     return 0;
 }
 
-int __wrap_kill(UNUSED pid_t pid, UNUSED int sig) {
+int __wrap_kill(pid_t pid, UNUSED int sig) {
+    static int nr_fnc_called = 0;
+    const int sig_nrs[] = { SIGUSR1, SIGTERM, 0, SIGKILL };
+    nr_fnc_called++;
+    // kill is only called 4 times
+    assert_false(nr_fnc_called > 4);
+    assert_int_equal(1234, pid);
+    assert_int_equal(sig_nrs[nr_fnc_called - 1], sig);
     return 0;
 }
 

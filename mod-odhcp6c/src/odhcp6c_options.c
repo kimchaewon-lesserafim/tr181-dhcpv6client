@@ -72,6 +72,8 @@
 
 static amxc_string_t* option_cnv_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_cnv_ipv6_2hexstr(uint32_t opt, const char* value);
+static amxc_string_t* option_3_str2hexstr(uint32_t opt, const char* value);
+static amxc_string_t* option_25_str2hexstr(uint32_t opt, const char* value);
 
 typedef struct {
     const char* odhcp6c_name;
@@ -80,9 +82,11 @@ typedef struct {
 } odhcp6c_name_conv_t;
 
 odhcp6c_name_conv_t names[] = {
+    { "ADDRESSES", 3, option_3_str2hexstr },
     { "SIP_DOMAIN", 21, option_cnv_str2hexstr },
     { "SIP_IP", 22, option_cnv_ipv6_2hexstr },
     { "DOMAINS", 24, option_cnv_str2hexstr },
+    { "PREFIXES", 25, option_25_str2hexstr },
     { "SNTP_IP", 31, option_cnv_ipv6_2hexstr },
     { "NTP_IP", 56, option_cnv_ipv6_2hexstr },
     { NULL, 0, NULL }
@@ -100,24 +104,33 @@ exit:
     return str_value;
 }
 
+static amxc_var_t* option_split_string(const char* value) {
+    int retval = -1;
+    amxc_string_t str;
+    amxc_var_t* varlist = NULL;
+
+    amxc_var_new(&varlist);
+    amxc_string_init(&str, 0);
+    when_str_empty(value, exit);
+    amxc_string_set(&str, value);
+    retval = (int) amxc_string_ssv_to_var(&str, varlist, NULL);
+
+    if(retval != AMXC_STRING_SPLIT_OK) {
+        SAH_TRACEZ_WARNING(ME, "Splitting option string returned %d", retval);
+    }
+exit:
+    amxc_string_clean(&str);
+    return varlist;
+}
+
 static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED uint32_t opt,
                                               const char* value) {
-    int retval = -1;
-    amxc_string_t str_ipv6s;
     struct in6_addr buf;
     amxc_string_t* result = NULL;
-    amxc_var_t varlist;
+    amxc_var_t* list = option_split_string(value);
 
     amxc_string_new(&result, 0);
-    amxc_var_init(&varlist);
-    amxc_string_init(&str_ipv6s, 0);
-    when_str_empty(value, exit);
-    amxc_string_set(&str_ipv6s, value);
-    retval = (int) amxc_string_ssv_to_var(&str_ipv6s, &varlist, NULL);
-
-    when_false_trace(retval == AMXC_STRING_SPLIT_OK, exit, WARNING,
-                     "Splitting option string returned %d", retval);
-    amxc_var_for_each(var, &varlist) {
+    amxc_var_for_each(var, list) {
         char* str_ipv6 = amxc_var_dyncast(cstring_t, var);
         when_str_empty_trace(str_ipv6, end_loop, WARNING, "Got NULL or empty IPv6 string");
         if(inet_pton(AF_INET6, str_ipv6, (void*) &buf) == 1) {
@@ -131,9 +144,113 @@ static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED uint32_t opt,
 end_loop:
         free(str_ipv6);
     }
-exit:
-    amxc_string_clean(&str_ipv6s);
-    amxc_var_clean(&varlist);
+    amxc_var_delete(&list);
+    return result;
+}
+
+static amxc_string_t* option_3_str2hexstr(UNUSED uint32_t opt,
+                                          const char* value) {
+    amxc_string_t* result = NULL;
+    uint32_t nr = 0;
+    uint32_t bits = 0;
+    uint32_t preferred = 0;
+    uint32_t valid = 0;
+    uint32_t min_preferred = UINT32_MAX;
+    uint32_t min_valid = UINT32_MAX;
+    struct in6_addr buf;
+    amxc_var_t* list = option_split_string(value);
+
+    amxc_string_new(&result, 0);
+    amxc_var_for_each(var, list) {
+        char* str = amxc_var_dyncast(cstring_t, var);
+        char* pos = NULL;
+        when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
+        pos = strchr(str, (int) '/');
+        when_null(pos, end_loop);
+        if(sscanf(pos, "/%u,%u,%u", &bits, &preferred, &valid) != 3) {
+            goto end_loop;
+        }
+        *pos = '\0';
+        if(inet_pton(AF_INET6, str, (void*) &buf) == 1) {
+            amxc_string_t str_value;
+            // odhcp6c substracted 10 seconds from the following 2 values
+            preferred += 10;
+            valid += 10;
+            min_preferred = (preferred < min_preferred) ? preferred : min_preferred;
+            min_valid = (valid < min_valid) ? valid : min_valid;
+            amxc_string_init(&str_value, 0);
+            amxc_string_bytes_2_hex_binary(&str_value, (const char*) &buf,
+                                           sizeof(struct in6_addr), NULL);
+            amxc_string_appendf(result, "00050018%s%08X%08X", amxc_string_get(&str_value, 0),
+                                preferred, valid);
+            amxc_string_clean(&str_value);
+            nr++;
+        }
+end_loop:
+        free(str);
+    }
+    if(nr > 0) {
+        /* Since we don't have any means to get the T1 and T2 values from odhcp6c
+           we use the minimum values received for preferred and valid values
+           divided by 2
+         */
+        amxc_string_prependf(result, "00000001%08X%08X", min_preferred / 2,
+                             min_valid / 2);
+    }
+    amxc_var_delete(&list);
+    return result;
+}
+
+static amxc_string_t* option_25_str2hexstr(UNUSED uint32_t opt,
+                                           const char* value) {
+    amxc_string_t* result = NULL;
+    uint32_t nr = 0;
+    uint32_t bits = 0;
+    uint32_t preferred = 0;
+    uint32_t valid = 0;
+    uint32_t min_preferred = UINT32_MAX;
+    uint32_t min_valid = UINT32_MAX;
+    struct in6_addr buf;
+    amxc_var_t* list = option_split_string(value);
+
+    amxc_string_new(&result, 0);
+    amxc_var_for_each(var, list) {
+        char* str = amxc_var_dyncast(cstring_t, var);
+        char* pos = NULL;
+        when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
+        pos = strchr(str, (int) '/');
+        when_null(pos, end_loop);
+        if(sscanf(pos, "/%u,%u,%u", &bits, &preferred, &valid) != 3) {
+            goto end_loop;
+        }
+        *pos = '\0';
+        if(inet_pton(AF_INET6, str, (void*) &buf) == 1) {
+            amxc_string_t str_value;
+            // odhcp6c substracted 10 seconds from the following 2 values
+            preferred += 10;
+            valid += 10;
+            min_preferred = (preferred < min_preferred) ? preferred : min_preferred;
+            min_valid = (valid < min_valid) ? valid : min_valid;
+            amxc_string_init(&str_value, 0);
+            amxc_string_bytes_2_hex_binary(&str_value, (const char*) &buf,
+                                           sizeof(struct in6_addr), NULL);
+            amxc_string_appendf(result, "001A0019%08X%08X%02X%s", preferred, valid, bits,
+                                amxc_string_get(&str_value, 0));
+            amxc_string_clean(&str_value);
+            nr++;
+        }
+end_loop:
+        free(str);
+    }
+    if(nr > 0) {
+        /* Since we don't have any means to get the T1 and T2 values from odhcp6c
+           we use the minimum values received for preferred and valid values
+           divided by 2
+         */
+        amxc_string_prependf(result, "00000001%08X%08X", min_preferred / 2,
+                             min_valid / 2);
+    }
+    amxc_var_delete(&list);
     return result;
 }
 
