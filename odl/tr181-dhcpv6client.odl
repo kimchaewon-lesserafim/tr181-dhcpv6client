@@ -101,13 +101,12 @@
     };
     trace-zones = {
         "dmmngr" = 200,
-        "dm" = 200,
         "main" = 200,
         "firewall" = 200,
         "odhcpd" = 200,
         "dhcpv6c" = 200,
         "m-dhcp6c" = 200,
-        "uci" = 200
+        "netmodel" = 200
     };
 
     define-behavior = {
@@ -116,6 +115,7 @@
 }
 
 requires "IP.Interface.";
+requires "NetModel.Intf.";
 
 include "dhcpv6c.odl";
 // If installed add DHCPv6 server

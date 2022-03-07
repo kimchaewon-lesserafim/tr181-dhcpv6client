@@ -60,17 +60,18 @@
 **
 ****************************************************************************/
 
-#include <stdlib.h>
-#include <setjmp.h>
-#include <stdarg.h>
-#include <cmocka.h>
+#if !defined(__DM_CLIENT_DUID_H__)
+#define __DM_CLIENT_DUID_H__
 
-#include "test_ip_duid.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_get_ip),
-        cmocka_unit_test(test_duid),
-    };
-    return cmocka_run_group_tests(tests, test_setup, test_teardown);
+void dm_client_duid_set(amxd_object_t* client, const char* lladdr);
+
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __DM_CLIENT_DUID_H__

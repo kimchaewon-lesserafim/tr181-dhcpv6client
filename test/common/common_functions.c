@@ -89,6 +89,10 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcpv6c_enable_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "object_delete",
                                             AMXO_FUNC(_object_delete)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "client_object_delete",
+                                            AMXO_FUNC(_client_object_delete)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_object_changed",
+                                            AMXO_FUNC(_dhcpv6c_object_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "update",
                                             AMXO_FUNC(_update)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "Renew",

@@ -32,7 +32,7 @@ else
 endif
 
 LDFLAGS += -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo  -lamxp  -lamxm  -lsahtrace
+           -lamxc -lamxp -lamxd -lamxo  -lamxp -lamxm -lsahtrace -lnetmodel
 
 # targets
 all: $(TARGET_SO)

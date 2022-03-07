@@ -113,7 +113,7 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
 
     assert_string_equal(exp_obj_name, shared_object_name);
     assert_string_equal(exp_mod_name, module_name);
-    assert_non_null(exp_func_name);
+    when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
 
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
@@ -122,6 +122,9 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
             "Interface:IP.Interface.2.,RequestedOptions:23,31";
+        assert_string_equal(exp_args, str_args);
+    } else if(strcmp(func_name, "stop-dhcpv6c") == 0) {
+        const char* exp_args = "ifname:eth0,Interface:IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "odhcp6c-script") == 0) {
         const char* exp_args = "action:started";
@@ -139,6 +142,7 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
         // Assert here
         assert_string_equal(func_name, " unknown-function ");
     }
+exit:
     free(str_args);
     return 0;
 }
@@ -178,7 +182,7 @@ int test_setup(UNUSED void** state) {
     dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
     dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
-    exp_func_name = "start-dhcpv6c";
+    exp_func_name = NULL;
     assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
 
     handle_events();
@@ -186,6 +190,7 @@ int test_setup(UNUSED void** state) {
 }
 
 int test_teardown(UNUSED void** state) {
+    exp_func_name = NULL;
     assert_int_equal(_dhcpv6client_main(AMXO_STOP, &dm, &parser), 0);
     _dummy_main(1, &dm, &parser);
 

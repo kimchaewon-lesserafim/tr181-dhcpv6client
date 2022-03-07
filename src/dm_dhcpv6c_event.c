@@ -68,44 +68,49 @@
 
 #include "dm_dhcpv6client.h"
 #include "dm_client.h"
+#include "dm_client_duid.h"
+#include "client_info.h"
 #include "firewall.h"
 
 void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                              const amxc_var_t* const event_data,
                              UNUSED void* const priv) {
     const char* datapath = NULL;
-    char* interface = NULL;
     amxd_object_t* dm_client = NULL;
     bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
-
     datapath = GETP_CHAR(event_data, "path");
     SAH_TRACEZ_INFO(ME, "<%s> enabled: %s", datapath,
                     (client_is_enabled ? "true" : "false"));
 
     dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", datapath);
-    SAH_TRACEZ_INFO(ME, "select object %s", (dm_client == NULL) ? "not ok" : "ok");
     when_null(dm_client, exit);
-    interface = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-    /*
-       enabled = true, enable UDP port (Firewall), then start client
-       enabled = false and
-       Status = Enabled -> stop client ->
-                           stopped or unbound action disables UDP port
-       Status = Error_misconfigured -> reset Status to Disable
-     */
+    client_info_update(dm_client, client_is_enabled);
     if(client_is_enabled) {
-        firewall_open_dhcp_port(interface);
-        dm_dhcpv6c_start_stop_client(dm_client, interface, true);
+        char* intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
+        firewall_open_dhcp_port(intf);
+        free(intf);
+        dm_client_status(dm_client, dhcpv6c_status_error_misconfigure);
     } else {
-        char* status = amxd_object_get_value(cstring_t, dm_client, "Status", NULL);
-        if(strcmp(status, "Enabled") == 0) {
-            dm_dhcpv6c_start_stop_client(dm_client, interface, false);
-        } else {
-            dm_client_status(dm_client, dhcpv6c_status_disabled);
-        }
-        free(status);
+        dm_client_status(dm_client, dhcpv6c_status_disabled);
     }
-    free(interface);
 exit:
+    return;
+}
+
+void _dhcpv6c_object_changed(UNUSED const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             UNUSED void* const priv) {
+    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
+    amxd_object_t* client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
+    char* intf = NULL;
+    when_null(client, exit);
+    SAH_TRACEZ_INFO(ME, "<%s> changed", amxc_var_constcast(cstring_t, path));
+    dm_client_init(client);
+    if(client->priv != NULL) {
+        client_info_clear((client_info_t*) client->priv);
+    }
+    client_info_create(client);
+exit:
+    free(intf);
     return;
 }

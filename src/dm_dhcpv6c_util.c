@@ -69,11 +69,8 @@
 #include <stdio.h>
 
 #include "dm_dhcpv6client.h"
-#include "dm_ip_get.h"
+#include "client_info.h"
 #include "firewall.h"
-
-extern int duid_get(amxc_string_t* str_duid,
-                    const char* if_name);
 
 static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
                                         amxc_var_t* data) {
@@ -98,11 +95,9 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
     amxc_llist_clean(&options, amxc_string_list_it_free);
 }
 
-void dm_dhcpv6c_start_stop_client(amxd_object_t* client,
-                                  const char* interface,
+void dm_dhcpv6c_start_stop_client(client_info_t* info,
                                   bool start) {
     const char* func = start ? "start-dhcpv6c" : "stop-dhcpv6c";
-    char* ifname = NULL;
     char* module = NULL;
     int retval = -1;
     amxc_var_t result;
@@ -110,19 +105,18 @@ void dm_dhcpv6c_start_stop_client(amxd_object_t* client,
 
     amxc_var_init(&result);
     amxc_var_init(&data);
-    when_null(client, exit);
-    module = amxd_object_get_value(cstring_t, client, "Controller", NULL);
+    when_null(info, exit);
+    when_null(info->obj, exit);
+    module = amxd_object_get_value(cstring_t, info->obj, "Controller", NULL);
     when_str_empty(module, exit);
-    ifname = dm_ip_get_ifname(interface);
-    when_str_empty(ifname, exit);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    amxc_var_add_key(cstring_t, &data, "ifname", ifname);
+    amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
+    amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
     if(start == true) {
-        char* reqopts = amxd_object_get_value(cstring_t, client, "RequestedOptions", NULL);
+        char* reqopts = amxd_object_get_value(cstring_t, info->obj, "RequestedOptions", NULL);
         amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
         free(reqopts);
-        dm_dhcpv6c_add_sent_options(client, &data);
+        dm_dhcpv6c_add_sent_options(info->obj, &data);
     }
 
     retval = amxm_execute_function(module, module, func, &data, &result);
@@ -134,27 +128,10 @@ void dm_dhcpv6c_start_stop_client(amxd_object_t* client,
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);
-    free(ifname);
     free(module);
 }
 
-void dm_dhcpv6c_start(amxd_dm_t* dm) {
-    amxd_object_t* dm_clients = amxd_dm_findf(dm, "DHCPv6.Client.");
-    amxd_object_for_each(instance, itc, dm_clients) {
-        amxc_string_t duid;
-        amxd_object_t* client = amxc_container_of(itc, amxd_object_t, it);
-        char* interface = amxd_object_get_value(cstring_t, client,
-                                                "Interface", NULL);
-        amxc_string_init(&duid, 0);
-        if(duid_get(&duid, interface) == 0) {
-            amxd_object_set_value(cstring_t, client,
-                                  "DUID", amxc_string_get(&duid, 0));
-        }
-        if(amxd_object_get_value(bool, client, "Enable", NULL) == true) {
-            firewall_open_dhcp_port(interface);
-            dm_dhcpv6c_start_stop_client(client, interface, true);
-        }
-        free(interface);
-        amxc_string_clean(&duid);
-    }
+void dm_dhcpv6c_start(client_info_t* info) {
+    firewall_open_dhcp_port(info->intf_path);
+    dm_dhcpv6c_start_stop_client(info, true);
 }

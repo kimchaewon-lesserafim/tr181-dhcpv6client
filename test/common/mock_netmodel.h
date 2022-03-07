@@ -1,8 +1,6 @@
 /****************************************************************************
 **
-** SPDX-License-Identifier: BSD-2-Clause-Patent
-**
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** Copyright (c) 2021 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,60 +58,29 @@
 **
 ****************************************************************************/
 
-#include <stdio.h>
-#include <string.h>
-#include <errno.h>
-#include <sys/ioctl.h>
-#include <net/if.h>
-#include <net/if_arp.h>
+#if !defined(__MOCK_NETMODEL_H__)
+#define __MOCK_NETMODEL_H__
 
-#include "dhcpv6client.h"
-#include "dm_ip_get.h"
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include "netmodel/client.h"
 
-int duid_get(amxc_string_t* str_duid,
-             const char* name);
+amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path);
 
-int duid_get(amxc_string_t* str_duid,
-             const char* name) {
-    int retval = -1;
-    uint8_t duid[10];
-    int fd = -1;
-    struct ifreq ifr;
-    size_t if_name_len = 0;
-    // Lookup IP.Interface.x to interface name
-    char* if_name = dm_ip_get_ifname(name);
-    when_null_trace(str_duid, exit, ERROR, "string parameter missing");
-    when_str_empty_trace(if_name, exit, ERROR, "%s to ifname lookup", name);
-    if_name_len = strlen(if_name);
-    when_failed_trace((if_name_len >= sizeof(ifr.ifr_name)), exit, ERROR,
-                      "interface name \'%s\' is too long", if_name);
-    strcpy(ifr.ifr_name, if_name);
+bool __wrap_netmodel_initialize(void);
 
-    fd = socket(AF_UNIX, SOCK_DGRAM, 0);
-    when_failed_trace((fd == -1), exit, ERROR, "Get socket error: %s",
-                      strerror(errno));
+void __wrap_netmodel_cleanup(void);
 
-    if(ioctl(fd, SIOCGIFHWADDR, &ifr) == -1) {
-        int temp_errno = errno;
-        close(fd);
-        SAH_TRACEZ_ERROR(ME, "%s", strerror(temp_errno));
-        goto exit;
-    }
-    close(fd);
+netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
+                                                              const char* subscriber,
+                                                              const char* name,
+                                                              const char* flag,
+                                                              const char* traverse,
+                                                              amxp_slot_fn_t handler,
+                                                              void* userdata);
 
-    when_failed_trace((ifr.ifr_hwaddr.sa_family != ARPHRD_ETHER), exit, ERROR,
-                      "not an Ethernet interface \'%s\'", if_name);
-    // Set duid type to DUID-LL
-    duid[0] = 0;
-    duid[1] = 3;
-    // Specify Ethernet hardware type
-    duid[2] = 0;
-    duid[3] = 1;
-    // Copy MAC address of this interface
-    memcpy(&duid[4], ifr.ifr_hwaddr.sa_data, 6);
-    amxc_string_bytes_2_hex_binary(str_duid, (const char*) duid, 10, NULL);
-    retval = 0;
-exit:
-    free(if_name);
-    return retval;
-}
+void __wrap_netmodel_closeQuery(netmodel_query_t* query);
+
+amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void);
+
+#endif // __MOCK_NETMODEL_H__

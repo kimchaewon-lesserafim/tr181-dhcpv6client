@@ -61,6 +61,7 @@
 ****************************************************************************/
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
@@ -95,24 +96,11 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  amxc_var_t* args,
                                  amxc_var_t* ret);
 
-int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret) {
-    const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
-        "Interface:IP.Interface.2.,RequestedOptions:23,31";
-    const char* exp_obj_name = "mod-odhcp6c";
-    const char* exp_mod_name = "mod-odhcp6c";
-    const char* exp_func_name = "start-dhcpv6c";
-    char* str_args = amxc_var_dyncast(cstring_t, args);
-
-    assert_string_equal(exp_obj_name, shared_object_name);
-    assert_string_equal(exp_mod_name, module_name);
-    assert_string_equal(exp_func_name, func_name);
-    assert_string_equal(exp_args, str_args);
-    free(str_args);
-    amxc_var_set(int32_t, ret, 0);
+int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
+                                 UNUSED amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
     return 0;
 }
 

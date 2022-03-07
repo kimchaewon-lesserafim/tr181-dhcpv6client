@@ -78,6 +78,7 @@
 #include "../common/common_functions.h"
 
 #include "dhcpv6client.h"
+#include "dm_dhcpv6client.h"
 #include "dm_client.h"
 #include "dm_options.h"
 #include "test_options.h"
@@ -215,4 +216,24 @@ void test_options_removed(UNUSED void** state) {
     // should NOT be removed
     option_obj = amxd_dm_findf(&dm, "DHCPv6.Client.1.ReceivedOption.1");
     assert_non_null(option_obj);
+}
+
+void test_options_change_interface_event(UNUSED void** state) {
+    amxc_var_t event_data;
+    amxc_var_t* parameters = NULL;
+    amxc_var_t* intf = NULL;
+
+    amxc_var_init(&event_data);
+    amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6.Client.cpe-Client-1.");
+    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6.Client.1.");
+    parameters = amxc_var_add_key(amxc_htable_t, &event_data, "parameters", NULL);
+    intf = amxc_var_add_key(amxc_htable_t, parameters, "Interface", NULL);
+    amxc_var_add_key(cstring_t, intf, "from", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, intf, "to", "IP.Interface.4.");
+
+    //exp_func_name = "start-dhcpv6c";
+    _dhcpv6c_object_changed(NULL, &event_data, NULL);
+
+    amxc_var_clean(&event_data);
 }

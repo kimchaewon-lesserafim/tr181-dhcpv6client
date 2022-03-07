@@ -92,9 +92,40 @@ exit:
 amxd_object_t* dm_get_client(amxc_var_t* args) {
     amxd_object_t* dm_client = NULL;
     const char* interface = GET_CHAR(args, "Interface");
-    when_str_empty(interface, exit);
+    when_str_empty_trace(interface, exit, ERROR, "Interface args is null");
     dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
                               interface);
 exit:
     return dm_client;
+}
+
+static int dm_client_remove_children_cb(UNUSED amxd_object_t* templ,
+                                        amxd_object_t* child,
+                                        UNUSED void* priv) {
+    amxd_object_emit_del_inst(child);
+    amxd_object_delete(&child);
+    return 0;
+}
+
+int dm_client_init(amxd_object_t* client) {
+    amxd_trans_t trans;
+    dhcpv6c_status_t status = dhcpv6c_status_error_misconfigure;
+
+    amxd_trans_init(&trans);
+    when_null_trace(client, exit, ERROR, "DM Client is null");
+    amxd_object_for_all(client, ".Server.*", dm_client_remove_children_cb, NULL);
+    amxd_object_for_all(client, ".ReceivedOption.*", dm_client_remove_children_cb, NULL);
+    if(amxd_object_get_value(bool, client, "Enabled", NULL) == false) {
+        status = dhcpv6c_status_disabled;
+    }
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, client);
+    amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
+    amxd_trans_set_value(cstring_t, &trans, "DUID", "");
+
+    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)",
+                    amxd_trans_apply(&trans, dhcpv6c_get_dm()));
+exit:
+    amxd_trans_clean(&trans);
+    return 0;
 }

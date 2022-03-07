@@ -5,7 +5,11 @@ SOURCES += $(wildcard ./*.c)
 OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o))) 
 
 WRAP_FUNC=-Wl,--wrap=
-MOCK_WRAP= amxm_execute_function
+MOCK_WRAP=amxm_execute_function \
+		  netmodel_openQuery_getFirstParameter \
+          netmodel_cleanup \
+          netmodel_initialize \
+          netmodel_closeQuery
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

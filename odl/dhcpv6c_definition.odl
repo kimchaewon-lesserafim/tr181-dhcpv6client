@@ -74,7 +74,7 @@
         * in the Controller parameter under the Client.
         * The name used should be the name of the so file without the extension.
         *
-        * @version 1.0
+        * @version V1.0
         */
         %protected %read-only csv_string ClientSupportedControllers = "mod-odhcp6c";
 
@@ -116,12 +116,13 @@
 
             // Minimum number of instances of object Client is 1
             on action del-inst call object_delete;
+            on action destroy call client_object_delete;
 
             /**
             * Configures the module that should be used to apply this Client configuration 
             * can only be one of the supported controllers configured in DHCPv6.ClientSupportedControllers
             *
-            * @version 1.0
+            * @version V1.0
             */
             %persistent %private string Controller = "mod-odhcp6c" {
                 on action validate call dhcpv6c_check_is_empty_or_in "DHCPv6.ClientSupportedControllers";
@@ -450,11 +451,11 @@
 }
 
 %populate {
-/**
-    on event "dm:instance-added" call dhcpv6c_added
-        filter 'path == "DHCPv6.Client."';
-*/
     on event "dm:object-changed" call dhcpv6c_enable_changed
-        filter 'path matches "DHCPv6\.Client\.[0-9]+\." &&
+        filter 'path matches "DHCPv6\.Client\.[0-9]+\.$" &&
                 contains("parameters.Enable")';
+
+    on event "dm:object-changed" call dhcpv6c_object_changed
+        filter 'path matches "DHCPv6\.Client\.[0-9]+\.$" and
+                    contains("parameters.Interface")';
 }

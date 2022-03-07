@@ -74,6 +74,7 @@
 #include <errno.h>
 
 #include "dm_dhcpv6client.h"
+#include "dm_client_netmodel.h"
 #include "dm_server.h"
 #include "dm_options.h"
 #include "firewall.h"
@@ -169,13 +170,14 @@ static int dhcpv6c_init (amxd_dm_t* dm,
     retval = dhcpv6c_load_controllers();
     when_failed_trace(retval, exit, ERROR, "failed to load 1 or " \
                       "more controllers (%d)", retval);
-    dm_dhcpv6c_start(dm);
+    client_netmodel_init();
 exit:
     return retval;
 }
 
 static int dhcpv6c_clean (void) {
     firewall_cleanup();
+    client_netmodel_cleanup();
     app.dm = NULL;
     app.parser = NULL;
     amxm_close_all();

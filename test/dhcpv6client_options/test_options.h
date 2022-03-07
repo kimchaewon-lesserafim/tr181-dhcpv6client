@@ -68,5 +68,6 @@ int test_teardown(void** state);
 
 void test_options_add(void** state);
 void test_options_removed(void** state);
+void test_options_change_interface_event(void** state);
 
 #endif // __TEST_OPTIONS_H__

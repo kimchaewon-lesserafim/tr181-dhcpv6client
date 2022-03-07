@@ -156,7 +156,7 @@ int dm_server_remove(UNUSED const char* function_name,
     amxd_object_t* server = NULL;
 
     SAH_TRACEZ_INFO(ME, "Remove server with duid '%s'", server_duid);
-    when_null(client, exit);
+    when_null_trace(client, exit, ERROR, "DM Client null");
     server = amxd_object_findf(client, ".Server.[DUID=='%s']", server_duid);
     when_null(server, exit);
     path = amxd_object_get_path(server, AMXD_OBJECT_INDEXED | AMXD_OBJECT_TERMINATE);
@@ -171,3 +171,4 @@ exit:
     free(path);
     return 0;
 }
+

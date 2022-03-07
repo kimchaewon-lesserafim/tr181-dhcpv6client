@@ -90,7 +90,6 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
-static char* exp_func_name = NULL;
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
@@ -102,17 +101,10 @@ int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* const path_to_so);
 
 int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
+                                 UNUSED const char* const module_name,
+                                 UNUSED const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    const char* exp_mod_name = "mod-odhcp6c";
-
-    assert_string_equal(exp_mod_name, module_name);
-    when_null(exp_func_name, exit);
-    assert_string_equal(exp_func_name, func_name);
-
-exit:
     return 0;
 }
 
@@ -184,13 +176,11 @@ void test_enable_event(UNUSED void** state) {
     enable_from = amxc_var_add_key(bool, enable, "from", true);
     enable_to = amxc_var_add_key(bool, enable, "to", false);
 
-    exp_func_name = "stop-dhcpv6c";
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
 
     amxc_var_set(bool, enable_from, false);
     amxc_var_set(bool, enable_to, true);
 
-    exp_func_name = "start-dhcpv6c";
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
 
     amxc_var_clean(&event_data);

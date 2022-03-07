@@ -67,6 +67,7 @@
 #include <debug/sahtrace.h>
 
 #include "dm_dhcpv6client.h"
+#include "client_info.h"
 
 amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
                                             amxd_param_t* param,
@@ -112,3 +113,15 @@ exit:
     return rv;
 }
 
+amxd_status_t _client_object_delete(amxd_object_t* object,
+                                    amxd_param_t* param,
+                                    amxd_action_t reason,
+                                    const amxc_var_t* const args,
+                                    amxc_var_t* const retval,
+                                    void* priv) {
+    if(object != NULL) {
+        client_info_clear((client_info_t*) object->priv);
+        object->priv = NULL;
+    }
+    return amxd_action_object_destroy(object, param, reason, args, retval, priv);
+}

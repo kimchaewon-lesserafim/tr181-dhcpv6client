@@ -2,7 +2,7 @@
 **
 ** SPDX-License-Identifier: BSD-2-Clause-Patent
 **
-** SPDX-FileCopyrightText: Copyright (c) 2021 SoftAtHome
+** SPDX-FileCopyrightText: Copyright (c) 2022 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -60,28 +60,21 @@
 **
 ****************************************************************************/
 
-#if !defined(__DM_IP_GET_H__)
-#define __DM_IP_GET_H__
-
-#ifdef __cplusplus
-extern "C"
-{
-#endif
-
-#include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_types.h>
-#include <amxb/amxb.h>
+#include "dhcpv6client.h"
+#include "dm_client_duid.h"
 
-char* dm_ip_get_interface_path(const char* ifname);
-char* dm_ip_get_ifname(const char* interface);
+void dm_client_duid_set(amxd_object_t* client, const char* lladdr) {
+    amxc_string_t str_duid;
+    when_str_empty_trace(lladdr, exit, ERROR, "Empty LLAddr ");
 
-#ifdef __cplusplus
+    amxc_string_init(&str_duid, 0);
+    amxc_string_setf(&str_duid, "00030001%s", lladdr);
+    amxc_string_replace(&str_duid, ":", "", UINT32_MAX);
+    amxd_object_set_value(cstring_t, client, "DUID", amxc_string_get(&str_duid, 0));
+    amxc_string_clean(&str_duid);
+exit:
+    return;
 }
-#endif
-
-#endif // __DM_IP_GET_H__

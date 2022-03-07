@@ -60,13 +60,33 @@
 **
 ****************************************************************************/
 
-#ifndef __TEST_IP_DUID_H__
-#define __TEST_IP_DUID_H__
+#if !defined(__DM_CLIENT_NETMODEL_H__)
+#define __DM_CLIENT_NETMODEL_H__
 
-int test_setup(void** state);
-int test_teardown(void** state);
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-void test_get_ip(void** state);
-void test_duid(void** state);
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_object_event.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_action.h>
+#include <amxb/amxb.h>
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-#endif // __TEST_IP_DUID_H__
+#include <netmodel/client.h>
+
+amxd_status_t client_netmodel_init(void);
+void client_netmodel_cleanup(void);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // __DM_CLIENT_NETMODEL_H__

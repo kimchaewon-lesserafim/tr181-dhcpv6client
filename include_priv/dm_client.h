@@ -79,6 +79,7 @@ typedef enum _dhcpv6c_status {
 
 void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status);
 amxd_object_t* dm_get_client(amxc_var_t* args);
+int dm_client_init(amxd_object_t* client);
 
 #ifdef __cplusplus
 }
