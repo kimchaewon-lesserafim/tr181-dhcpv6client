@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.4 - 2022-04-14(07:28:57 +0000)
+
+### Changes
+
+- Make the Interface path prefixed
+
 ## Release v0.7.3 - 2022-03-24(10:47:03 +0000)
 
 ### Changes
