@@ -87,7 +87,9 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
     client_info_update(dm_client, client_is_enabled);
     if(client_is_enabled) {
         char* intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-        firewall_open_dhcp_port(intf);
+        char* alias = amxd_object_get_value(cstring_t, dm_client, "Alias", NULL);
+        firewall_open_dhcp_port(intf, alias);
+        free(alias);
         free(intf);
         dm_client_status(dm_client, dhcpv6c_status_error_misconfigure);
     } else {

@@ -5,20 +5,6 @@ NOW = $(shell date +"%Y-%m-%d(%H:%M:%S %z)")
 # Extra destination directories
 PKGDIR = ./output/$(MACHINE)/pkg/
 
-# helper functions - used in multiple targets
-define install_to
-	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(1)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
-	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(1)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(1)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
-	$(INSTALL) -D -p -m 0644 odl/dhcpv6c.odl $(1)/etc/amx/$(COMPONENT)/dhcpv6c.odl
-	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(1)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
-	$(INSTALL) -d -m 0755 $(1)//etc/amx/tr181-dhcpv6/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(1)/etc/amx/tr181-dhcpv6/defaults.d/
-	$(INSTALL) -d -m 0755 $(1)$(BINDIR)
-	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(1)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
-	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(1)$(INITDIR)/$(COMPONENT)
-endef
-
 define create_changelog
 	@$(ECHO) "Update changelog"
 	mv CHANGELOG.md CHANGELOG.md.bak
@@ -43,11 +29,29 @@ clean:
 	$(MAKE) -C test clean
 
 install: all
-	$(call install_to,$(DEST))
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/tr181-dhcpv6/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(DEST)/etc/amx/tr181-dhcpv6/defaults.d/
+	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(DEST)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 
 package: all
-	$(call install_to,$(PKGDIR))
+	$(INSTALL) -D -p -m 0755 output/$(MACHINE)/$(COMPONENT).so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6c.odl
+	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/tr181-dhcpv6/defaults.d
+	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/tr181-dhcpv6/defaults.d/
+	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
+	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(PKGDIR)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
+	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages

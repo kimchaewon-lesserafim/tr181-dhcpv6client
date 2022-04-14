@@ -63,9 +63,9 @@
 %populate {
     object DHCPv6 {
         object 'Client' {
-            instance add(1, 'cpe-Client-1', 'Alias' = "cpe-Client-1") {
+            instance add('wan') {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "IP.Interface.2.";
+                parameter 'Interface' = "Device.IP.Interface.2.";
                 parameter 'RequestAddresses' = false;
                 parameter 'RequestPrefixes' = true;
             }

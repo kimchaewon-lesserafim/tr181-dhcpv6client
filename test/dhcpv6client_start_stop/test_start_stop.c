@@ -173,7 +173,7 @@ void test_can_start_plugin(UNUSED void** state) {
     assert_non_null(server);
 
     str_interface = amxd_object_get_value(cstring_t, client, "Interface", NULL);
-    assert_string_equal(str_interface, "IP.Interface.2.");
+    assert_string_equal(str_interface, "Device.IP.Interface.2.");
     free(str_interface);
 
     handle_events();

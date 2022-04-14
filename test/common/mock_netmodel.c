@@ -102,7 +102,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
     assert_non_null(handler);
     assert_non_null(name);
     assert_true(strcmp(subscriber, "tr181-dhcpv6client") == 0);
-    assert_true(strncmp(intf, "IP.Interface.", 13) == 0);
+    assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
 
     openQuery_isUp_callback = handler;
 

@@ -82,7 +82,10 @@ static int firewall_add_service(const char* alias,
     amxc_string_t interface_path;
 
     amxc_string_init(&interface_path, 0);
-    amxc_string_setf(&interface_path, "Device.%s", interface);
+    amxc_string_set(&interface_path, interface);
+    if(amxc_string_search(&interface_path, "Device.", 0) != 0) {
+        amxc_string_prepend(&interface_path, "Device.", 7);
+    }
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
@@ -106,7 +109,8 @@ static int firewall_add_service(const char* alias,
     return retval;
 }
 
-int firewall_open_dhcp_port(const char* interface) {
+int firewall_open_dhcp_port(const char* interface,
+                            const char* name) {
     int retval = -1;
     int intf_nr = 0;
     amxc_string_t alias_str;
@@ -132,7 +136,7 @@ int firewall_open_dhcp_port(const char* interface) {
         goto exit;
     }
 
-    amxc_string_appendf(&alias_str, FW_ALIAS_PREFIX "%d", intf_nr);
+    amxc_string_appendf(&alias_str, FW_ALIAS_PREFIX "%s", name);
     alias = amxc_string_get(&alias_str, 0);
 
     retval = firewall_add_service(alias, interface);
@@ -145,20 +149,17 @@ exit:
     return retval;
 }
 
-int firewall_close_dhcp_port(const char* interface) {
+int firewall_close_dhcp_port(const char* interface,
+                             const char* name) {
     int retval = -1;
-    int intf_nr = 0;
     SAH_TRACEZ_INFO(ME, "closing firewall port %d for %s", DHCP_CLIENT_PORT,
                     (interface == NULL) ? "all interfaces" : interface);
-    if(interface != NULL) {
-        sscanf(interface, "IP.Interface.%d.", &intf_nr);
-    }
     amxc_var_for_each(var, services) {
         amxc_var_t args;
         amxc_var_t ret;
         const char* alias = amxc_var_constcast(cstring_t, var);
-        int nr = atoi(&alias[sizeof(FW_ALIAS_PREFIX) - 1]);
-        if((interface != NULL) && (nr != intf_nr)) {
+        if((interface != NULL) && (name != NULL) &&
+           (strcmp(&alias[FW_ALIAS_PREFIX_LEN], name) != 0)) {
             // do not delete this one
             continue;
         }
@@ -186,7 +187,7 @@ loop:
 }
 
 void firewall_cleanup(void) {
-    firewall_close_dhcp_port(NULL);
+    firewall_close_dhcp_port(NULL, NULL);
 
     // all key value pairs have been handled, destroy the database
     amxc_var_delete(&services);

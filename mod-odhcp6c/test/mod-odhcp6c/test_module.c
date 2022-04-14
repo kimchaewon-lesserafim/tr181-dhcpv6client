@@ -213,7 +213,7 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
         assert_non_null(duid);
         assert_non_null(server);
 
-        assert_string_equal(interface, "IP.Interface.2.");
+        assert_string_equal(interface, "Device.IP.Interface.2.");
         assert_string_equal(duid, "00030001d8fb5e5ce090");
         assert_string_equal(server, "fe80::dafb:5eff:fe5c:e090");
         if(++nr_fnc_called == 1) {
@@ -232,13 +232,13 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
             assert_int_equal(nr_fnc_called, 2);
         }
     } else if(strcmp(func_name, "client-started") == 0) {
-        const char* exp_args = "Interface:IP.Interface.2.";
+        const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "server-remove") == 0) {
-        const char* exp_args = "DUID:00030001d8fb5e5ce090,Interface:IP.Interface.2.";
+        const char* exp_args = "DUID:00030001d8fb5e5ce090,Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "options-add") == 0) {
-        const char* exp_args = "Interface:IP.Interface.2.,ReceivedOption:" \
+        const char* exp_args = "Interface:Device.IP.Interface.2.,ReceivedOption:" \
             "Tag:21,Value:74657374,Tag:3,Value:0000000100000465000007080005001" \
             "820010470D39B9100D11DDB22996869A4000008CA00000E10," \
             "Tag:1,Value:00030001021018010C01," \
@@ -248,10 +248,10 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
             "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "client-stopped") == 0) {
-        const char* exp_args = "Interface:IP.Interface.2.";
+        const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "client-misconfigured") == 0) {
-        const char* exp_args = "Interface:IP.Interface.2.";
+        const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else {
         printf("mocking amxm_execute_function: %s %s\n",
@@ -381,7 +381,7 @@ void test_renew_dhcpv6(UNUSED void** state) {
     amxc_var_init(&ret);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     assert_int_equal(odhcp6c_renew("odhcp6c_renew", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
 
@@ -411,7 +411,7 @@ void test_stop_dhcpv6(UNUSED void** state) {
 
     alarm(2);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     assert_int_equal(odhcp6c_stop("odhcp6c_stop", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
     read_sig_alarm();

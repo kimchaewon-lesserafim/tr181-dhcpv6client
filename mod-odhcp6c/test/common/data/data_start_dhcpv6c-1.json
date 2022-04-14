@@ -1,6 +1,6 @@
 {
     "Enable" : true,
-    "Interface" : "IP.Interface.2.",
+    "Interface" : "Device.IP.Interface.2.",
     "RequestedOptions" : "31",
     "SentOption" : [
         { "Tag" : "23", "Value" : "2a021802009437f0dafb5efffe5ce090" },

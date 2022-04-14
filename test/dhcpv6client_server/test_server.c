@@ -179,7 +179,7 @@ void test_server_add(UNUSED void** state) {
     amxc_var_init(&ret);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     amxc_var_add_key(cstring_t, &data, "DUID", expected_duid);
     amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr);
 
@@ -195,7 +195,7 @@ void test_server_add(UNUSED void** state) {
     free(duid);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     amxc_var_add_key(cstring_t, &data, "DUID", expected_duid_2);
     amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr_2);
     amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", "2021-10-27T12:34:56Z");
@@ -214,7 +214,7 @@ void test_get_server(UNUSED void** state) {
 
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
 
     client = dm_get_client(&data);
     assert_null(dm_get_server(NULL, expected_duid));
@@ -237,7 +237,7 @@ void test_server_change(UNUSED void** state) {
     amxc_var_init(&ret);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     amxc_var_add_key(cstring_t, &data, "DUID", expected_duid);
     amxc_var_add_key(cstring_t, &data, "SourceAddress", expected_src_addr);
     amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", "2021-10-27T23:45:01Z");
@@ -256,7 +256,7 @@ void test_server_remove(UNUSED void** state) {
     amxc_var_init(&ret);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
     assert_int_equal(dm_server_remove("dm_server_remove", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), -1);
 

@@ -132,7 +132,7 @@ static void odhcp6c_set_sent_options(amxc_var_t* opts,
         amxc_var_delete(&parsed_info);
 
         length = 7 + strlen(param_value);
-        str = calloc(1, length);
+        str = (char*) calloc(1, length);
         sprintf(str, "%u:%s", tag, param_value);
         free(param_value);
         // memory of 'str'' is freed when cleaning up array

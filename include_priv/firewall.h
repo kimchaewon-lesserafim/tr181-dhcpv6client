@@ -84,11 +84,14 @@ extern "C"
 // Core module name
 #define FIREWALL_OBJECT     "Firewall."
 #define FW_ALIAS_PREFIX     "cpe-dhcpv6c-"
+#define FW_ALIAS_PREFIX_LEN 12
 #define DHCP_CLIENT_PORT    546
 
 // entry-point(s)
-int firewall_open_dhcp_port(const char* interface);
-int firewall_close_dhcp_port(const char* interface);
+int firewall_open_dhcp_port(const char* interface,
+                            const char* alias);
+int firewall_close_dhcp_port(const char* interface,
+                             const char* alias);
 void firewall_cleanup(void);
 
 #ifdef __cplusplus

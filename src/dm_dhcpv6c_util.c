@@ -132,6 +132,8 @@ exit:
 }
 
 void dm_dhcpv6c_start(client_info_t* info) {
-    firewall_open_dhcp_port(info->intf_path);
+    char* alias = amxd_object_get_value(cstring_t, info->obj, "Alias", NULL);
+    firewall_open_dhcp_port(info->intf_path, alias);
+    free(alias);
     dm_dhcpv6c_start_stop_client(info, true);
 }

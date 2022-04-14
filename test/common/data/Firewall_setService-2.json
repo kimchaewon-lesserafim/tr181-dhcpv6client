@@ -1,6 +1,6 @@
 {
     "Action": "Accept",
-    "Alias": "cpe-dhcpv6c-2",
+    "Alias": "cpe-dhcpv6c-wan",
     "DestinationPort": "546",
     "Enable": 1,
     "ICMPType": -1,

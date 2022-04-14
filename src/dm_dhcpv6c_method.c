@@ -173,14 +173,19 @@ int dm_client_stopped(UNUSED const char* function_name,
     int retval = -1;
     const char* interface = NULL;
     amxd_object_t* dm_dhcp_client = NULL;
+    char* alias = NULL;
 
     interface = GET_CHAR(args, "Interface");
     when_str_empty(interface, exit);
-    firewall_close_dhcp_port(interface);
 
     dm_dhcp_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
                                    interface);
     when_null(dm_dhcp_client, exit);
+
+    alias = amxd_object_get_value(cstring_t, dm_dhcp_client,
+                                  "Alias", NULL);
+    firewall_close_dhcp_port(interface, alias);
+    free(alias);
     dm_client_status(dm_dhcp_client, dhcpv6c_status_disabled);
     retval = 0;
 
@@ -225,12 +230,16 @@ int dm_client_misconfigured(UNUSED const char* function_name,
                             amxc_var_t* ret) {
     int retval = -1;
     const char* interface = GET_CHAR(args, "Interface");
+    char* alias = NULL;
     amxd_object_t* dm_dhcp_client =
         amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']", interface);
     when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
                     "for %s not found", interface);
 
-    firewall_close_dhcp_port(interface);
+    alias = amxd_object_get_value(cstring_t, dm_dhcp_client,
+                                  "Alias", NULL);
+    firewall_close_dhcp_port(interface, alias);
+    free(alias);
     dm_client_status(dm_dhcp_client, dhcpv6c_status_error_misconfigure);
     retval = 0;
 exit:
