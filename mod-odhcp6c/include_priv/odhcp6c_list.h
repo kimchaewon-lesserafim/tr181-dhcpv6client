@@ -77,7 +77,8 @@ extern "C" {
 
 typedef struct {
     char* interface;
-    int pid;                 // deamonized process id
+    char* ifname;
+    //int pid;                 // deamonized process id
     amxp_timer_t* timer;
     amxp_subproc_t* subproc; // started process
     amxc_llist_it_t it;
@@ -85,11 +86,13 @@ typedef struct {
 
 typedef void (* odhcp6c_cb_fnc_t)(odhcp6c_t* odhcp6c);
 
-void odhcp6c_list_init (odhcp6c_cb_fnc_t func);
+void odhcp6c_list_init (void);
 int odhcp6c_list_delete(const char* interf);
 odhcp6c_t* odhcp6c_list_find(const char* interf);
+odhcp6c_t* odhcp6c_list_find_intf(const char* ifname);
 odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
                             const char* interf,
+                            const char* ifname,
                             amxp_timer_cb_t cb);
 void odhcp6c_list_all(odhcp6c_cb_fnc_t func);
 void odhcp6c_list_delete_all(void);

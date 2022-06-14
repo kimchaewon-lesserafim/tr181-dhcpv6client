@@ -74,6 +74,7 @@
 
 static void subscribe_all_clients_netmodel(bool subscribe_enable) {
     amxd_object_t* clients = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.");
+    when_null_trace(clients, exit, ERROR, "No client(s) found!");
 
     amxd_object_for_each(instance, it, clients) {
         amxd_object_t* client = amxc_container_of(it, amxd_object_t, it);
@@ -84,6 +85,8 @@ static void subscribe_all_clients_netmodel(bool subscribe_enable) {
             client->priv = NULL;
         }
     }
+exit:
+    return;
 }
 
 amxd_status_t client_netmodel_init(void) {

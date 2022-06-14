@@ -68,23 +68,26 @@
 #include "odhcp6c_list.h"
 
 static amxc_llist_t* if_list = NULL;
-static odhcp6c_cb_fnc_t odhcp6c_cb_fnc;
 
-void odhcp6c_list_init(odhcp6c_cb_fnc_t func) {
-    odhcp6c_cb_fnc = func;
-    amxc_llist_new(&if_list);
+void odhcp6c_list_init(void) {
+    if(if_list == NULL) {
+        amxc_llist_new(&if_list);
+    }
 }
 
 static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
     odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
     amxc_llist_it_take(it);
 
-    odhcp6c_cb_fnc(odhcp);
+    amxp_timer_delete(&(odhcp->timer));
+    free(odhcp->interface);
+    free(odhcp->ifname);
     free(odhcp);
 }
 
 odhcp6c_t* odhcp6c_list_find(const char* interf) {
     odhcp6c_t* ret_ptr = NULL;
+    when_null(interf, exit);
     amxc_llist_for_each(it, if_list) {
         odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
         if(strcmp(interf, odhcp->interface) == 0) {
@@ -92,6 +95,21 @@ odhcp6c_t* odhcp6c_list_find(const char* interf) {
             break;
         }
     }
+exit:
+    return ret_ptr;
+}
+
+odhcp6c_t* odhcp6c_list_find_intf(const char* ifname) {
+    odhcp6c_t* ret_ptr = NULL;
+    when_null(ifname, exit);
+    amxc_llist_for_each(it, if_list) {
+        odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
+        if(strcmp(ifname, odhcp->ifname) == 0) {
+            ret_ptr = odhcp;
+            break;
+        }
+    }
+exit:
     return ret_ptr;
 }
 
@@ -120,6 +138,7 @@ exit:
 
 odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
                             const char* interf,
+                            const char* ifname,
                             amxp_timer_cb_t cb) {
     odhcp6c_t* odhcp = NULL;
     // if not yet in list, add it
@@ -127,7 +146,10 @@ odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
         odhcp = (odhcp6c_t*) calloc(1, sizeof(odhcp6c_t));
         when_null(odhcp, exit);
         odhcp->interface = strdup(interf);
-        if(odhcp->interface == NULL) {
+        odhcp->ifname = strdup(ifname);
+        if((odhcp->interface == NULL) || (odhcp->ifname == NULL)) {
+            free(odhcp->interface);
+            free(odhcp->ifname);
             free(odhcp);
             odhcp = NULL;
             goto exit;

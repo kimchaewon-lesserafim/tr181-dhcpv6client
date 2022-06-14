@@ -175,6 +175,8 @@ void test_options_add(UNUSED void** state) {
     amxc_var_t ret;
     amxd_object_t* option_obj = NULL;
     char* server_path = NULL;
+    amxd_object_t* client = NULL;
+    char* str_status = NULL;
 
     amxc_var_init(&ret);
     data = dummy_read_json_from_file(DATA_ADD_OPTIONS);
@@ -200,6 +202,12 @@ void test_options_add(UNUSED void** state) {
     server_path = amxd_object_get_value(cstring_t, option_obj, "Server", NULL);
     assert_string_equal(server_path, "DHCPv6.Client.1.Server.2.");
     free(server_path);
+
+    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    assert_non_null(client);
+    str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
+    assert_string_equal(str_status, "Enabled");
+    free(str_status);
 }
 
 void test_options_removed(UNUSED void** state) {

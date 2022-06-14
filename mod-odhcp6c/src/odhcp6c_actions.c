@@ -200,12 +200,6 @@ static int actions_unbound(const char* interface,
     amxc_var_t data;
     amxc_var_t ret;
 
-    /* In case the odhcp6c component received SIGTERM signal, action 'unbound'
-     * is received after action 'stopped'.
-     * In this case, no update of the datamodel is needed anymore
-     */
-    when_false_trace((odhcp6c_list_find(interface) != NULL), exit, INFO,
-                     "Already received stopped action");
     amxc_var_init(&data);
     amxc_var_init(&ret);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
@@ -217,36 +211,13 @@ static int actions_unbound(const char* interface,
 
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
-exit:
     return 0;
 }
 
 static int actions_stopped(const char* interface,
-                           amxc_var_t* args) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    /* Action 'stopped' is received before we get the 'unbound' action message
-     * Sometimes, we even don't get the unbound message from odhcp6c
-     * remove server(s) on this interface
-     */
-    actions_unbound(interface, args);
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-stopped", &data, &ret);
-    SAH_TRACEZ_INFO(ME, "Fnc \"client-stopped\" returned %d", retval);
-
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-
-    odhcp6c_list_delete(interface);
-
-    return retval;
+                           UNUSED amxc_var_t* args) {
+    odhcp6c_client_stopped(interface);
+    return 0;
 }
 
 int actions_handler(const char* interface,

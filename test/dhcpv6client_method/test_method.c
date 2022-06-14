@@ -219,7 +219,7 @@ void test_method_client_started(UNUSED void** state) {
     client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
-    assert_string_equal(str_status, "Enabled");
+    assert_string_equal(str_status, "Error_Misconfigured");
     free(str_status);
 
     amxc_var_clean(&args);

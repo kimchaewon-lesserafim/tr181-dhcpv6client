@@ -86,7 +86,6 @@
 #include <amxm/amxm.h>
 
 #include "../common/mock.h"
-#include "../common/mock_functions.h"
 #include "mod_odhcp6c.h"
 #include "test_module.h"
 
@@ -103,11 +102,6 @@ int __wrap_amxp_subproc_get_exitstatus(amxp_subproc_t* subproc);
 int __wrap_amxp_subproc_kill(const amxp_subproc_t* const subproc,
                              const int sig);
 int __wrap_amxm_execute_function(const char* const shared_object_name,
-                                 const char* const module_name,
-                                 const char* const func_name,
-                                 amxc_var_t* args,
-                                 amxc_var_t* ret);
-int __real_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
@@ -151,7 +145,6 @@ int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
     char* arg = "";
     const char* cmd[] = {
         "odhcp6c",
-        "-d",
         "-v",
         "-f",
         "-s",
@@ -176,7 +169,7 @@ int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
         assert_string_equal(cmd[index], arg);
         index++;
     }
-    amxp_sigmngr_emit_signal(amxp_subproc_get_sigmngr(subproc), "stop", NULL);
+    subproc->pid = 1234;
     return 0;
 }
 
@@ -266,12 +259,12 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     return 0;
 }
 
-int __wrap_kill(pid_t pid, UNUSED int sig) {
+int __wrap_kill(pid_t pid, int sig) {
     static int nr_fnc_called = 0;
-    const int sig_nrs[] = { SIGUSR1, SIGTERM, 0, SIGKILL };
+    const int sig_nrs[] = { 0, SIGKILL, SIGUSR1, SIGTERM, 0, SIGKILL, SIGKILL };
     nr_fnc_called++;
-    // kill is only called 4 times
-    assert_false(nr_fnc_called > 4);
+    // kill is only called 7 times
+    assert_false(nr_fnc_called > 7);
     assert_int_equal(1234, pid);
     assert_int_equal(sig_nrs[nr_fnc_called - 1], sig);
     return 0;
@@ -282,7 +275,6 @@ int test_setup(UNUSED void** state) {
 }
 
 int test_teardown(UNUSED void** state) {
-    remove(USED_FILE_NAME);
     return 0;
 }
 
@@ -326,6 +318,7 @@ void test_start_dhcpv6(UNUSED void** state) {
 }
 
 void test_2nd_start_dhcpv6(UNUSED void** state) {
+    // previous client is killed before starting new one
     test_start_dhcpv6client(0);
 }
 
@@ -376,7 +369,6 @@ void test_renew_dhcpv6(UNUSED void** state) {
     amxc_var_t data;
     amxc_var_t ret;
 
-    createfile("1234/n");
     amxc_var_init(&data);
     amxc_var_init(&ret);
 

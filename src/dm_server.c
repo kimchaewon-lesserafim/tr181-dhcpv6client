@@ -171,4 +171,3 @@ exit:
     free(path);
     return 0;
 }
-

@@ -85,6 +85,7 @@ int dm_options_add(UNUSED const char* function_name,
     int retval = -1;
     amxd_trans_t trans;
     amxd_object_t* option = NULL;
+    amxd_object_t* client = NULL;
     const char* server = GET_CHAR(args, "Server");
     char* client_path = NULL;
 
@@ -108,6 +109,9 @@ int dm_options_add(UNUSED const char* function_name,
     amxd_trans_clean(&trans);
     when_failed_trace(retval, exit, ERROR, "failed to add ReceivedOption " \
                       "(%d)", retval);
+    client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", client_path);
+    when_null(client, exit);
+    dm_client_status(client, dhcpv6c_status_enabled);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);

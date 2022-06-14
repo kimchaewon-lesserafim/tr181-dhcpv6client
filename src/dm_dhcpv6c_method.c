@@ -68,6 +68,7 @@
 
 #include "dm_dhcpv6client.h"
 #include "dm_client.h"
+#include "dm_server.h"
 #include "firewall.h"
 
 amxd_status_t _client_renew(amxd_object_t* object,
@@ -186,7 +187,7 @@ int dm_client_stopped(UNUSED const char* function_name,
                                   "Alias", NULL);
     firewall_close_dhcp_port(interface, alias);
     free(alias);
-    dm_client_status(dm_dhcp_client, dhcpv6c_status_disabled);
+    dm_client_init(dm_dhcp_client);
     retval = 0;
 
 exit:
@@ -211,7 +212,7 @@ int dm_client_started(UNUSED const char* function_name,
 
     when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
                     "for %s not found", interface);
-    dm_client_status(dm_dhcp_client, dhcpv6c_status_enabled);
+    dm_client_status(dm_dhcp_client, dhcpv6c_status_error_misconfigure);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);
