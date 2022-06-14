@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.5 - 2022-06-14(12:32:03 +0000)
+
+### Fixes
+
+- [TR181 DHCPv6Client] kill previously launched odhcp6c when fnc start-dhcpv6c is called
+
 ## Release v0.7.4 - 2022-04-14(07:28:57 +0000)
 
 ### Changes
