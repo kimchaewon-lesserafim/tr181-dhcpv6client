@@ -112,6 +112,10 @@
     define-behavior = {
         existing-object = "update"
     };
+
+    populate-behavior = {
+        duplicate-instance = "update"
+    };
 }
 
 requires "IP.Interface.";

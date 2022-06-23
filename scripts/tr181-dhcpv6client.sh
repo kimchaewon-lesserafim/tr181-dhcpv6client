@@ -8,7 +8,7 @@ name_s_pid="`pgrep ${name_s}`"
 case $1 in
     start|boot)
         if [ -z "${name_c_pid}" ] && [ -z "${name_s_pid}" ]; then
-            ${name_c} &
+            ${name_c} -D
         fi
         ;;
     stop)
