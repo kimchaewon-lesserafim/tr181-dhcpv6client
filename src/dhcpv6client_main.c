@@ -74,7 +74,6 @@
 #include <errno.h>
 
 #include "dm_dhcpv6client.h"
-#include "dm_client_netmodel.h"
 #include "dm_server.h"
 #include "dm_options.h"
 #include "firewall.h"
@@ -157,27 +156,42 @@ exit:
     return retval;
 }
 
+static void unsubscribe_all_clients_netmodel(void) {
+    amxd_object_t* clients = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.");
+    when_null_trace(clients, exit, ERROR, "No client(s) found!");
+
+    amxd_object_for_each(instance, it, clients) {
+        amxd_object_t* client = amxc_container_of(it, amxd_object_t, it);
+        client_info_clear((client_info_t*) client->priv);
+        client->priv = NULL;
+    }
+exit:
+    return;
+}
+
 static int dhcpv6c_init (amxd_dm_t* dm,
                          amxo_parser_t* parser) {
     int retval = -1;
     app.dm = dm;
     app.parser = parser;
 
-    retval = dhcpv6c_register_func();
-    when_failed_trace(retval, exit, ERROR, "failed to register " \
+    when_failed_trace(dhcpv6c_register_func(), exit, ERROR, "failed to register " \
                       "exported functions (%d)", retval);
 
-    retval = dhcpv6c_load_controllers();
-    when_failed_trace(retval, exit, ERROR, "failed to load 1 or " \
+    when_failed_trace(dhcpv6c_load_controllers(), exit, ERROR, "failed to load 1 or " \
                       "more controllers (%d)", retval);
-    client_netmodel_init();
+
+    when_false_trace(netmodel_initialize(), exit, ERROR,
+                     "Failed to init netmodel");
+    retval = 0;
 exit:
     return retval;
 }
 
 static int dhcpv6c_clean (void) {
     firewall_cleanup();
-    client_netmodel_cleanup();
+    unsubscribe_all_clients_netmodel();
+    netmodel_cleanup();
     app.dm = NULL;
     app.parser = NULL;
     amxm_close_all();

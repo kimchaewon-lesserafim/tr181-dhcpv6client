@@ -458,4 +458,7 @@
     on event "dm:object-changed" call dhcpv6c_object_changed
         filter 'path matches "DHCPv6\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
+
+    on event "dm:instance-added" call dhcpv6c_instance_added
+        filter 'path matches "DHCPv6\.Client\.$"';
 }

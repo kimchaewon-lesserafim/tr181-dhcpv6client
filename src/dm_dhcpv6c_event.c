@@ -116,3 +116,16 @@ exit:
     free(intf);
     return;
 }
+
+void _dhcpv6c_instance_added(UNUSED const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             UNUSED void* const priv) {
+    amxd_object_t* obj = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(event_data, "index"));
+
+    when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
+
+    client_info_create(instance);
+exit:
+    return;
+}

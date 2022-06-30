@@ -108,6 +108,10 @@ void _dhcpv6c_enable_changed(const char* const event_name,
 void _dhcpv6c_object_changed(const char* const event_name,
                              const amxc_var_t* const event_data,
                              void* const priv);
+void _dhcpv6c_instance_added(const char* const event_name,
+                             const amxc_var_t* const event_data,
+                             void* const priv);
+
 // Datamodel methods
 amxd_status_t _client_renew(amxd_object_t* object,
                             amxd_function_t* func,
