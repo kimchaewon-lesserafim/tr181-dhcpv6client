@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.7.7 - 2022-06-30(11:41:02 +0000)
+
+### Fixes
+
+- [dhcpv6client] Not starting (Error_Misconfigured)
+
 ## Release v0.7.6 - 2022-06-23(09:59:36 +0000)
 
 ### Fixes
