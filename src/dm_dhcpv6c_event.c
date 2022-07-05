@@ -75,6 +75,7 @@
 void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                              const amxc_var_t* const event_data,
                              UNUSED void* const priv) {
+    SAH_TRACEZ_ERROR(ME, "RUBENd _dhcpv6c_enable_changed");
     const char* datapath = NULL;
     amxd_object_t* dm_client = NULL;
     bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
@@ -96,12 +97,14 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
         dm_client_status(dm_client, dhcpv6c_status_disabled);
     }
 exit:
+    SAH_TRACEZ_ERROR(ME, "RUBENd end _dhcpv6c_enable_changed");
     return;
 }
 
 void _dhcpv6c_object_changed(UNUSED const char* const event_name,
                              const amxc_var_t* const event_data,
                              UNUSED void* const priv) {
+    SAH_TRACEZ_ERROR(ME, "RUBENd _dhcpv6c_object_changed");
     amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
     amxd_object_t* client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
     char* intf = NULL;
@@ -114,6 +117,7 @@ void _dhcpv6c_object_changed(UNUSED const char* const event_name,
     client_info_create(client);
 exit:
     free(intf);
+    SAH_TRACEZ_ERROR(ME, "RUBENd end _dhcpv6c_object_changed");
     return;
 }
 

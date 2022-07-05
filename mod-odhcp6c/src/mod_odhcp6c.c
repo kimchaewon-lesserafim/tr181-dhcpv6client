@@ -63,6 +63,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 
 #include "mod_odhcp6c.h"
 #include "odhcp6c_list.h"
@@ -142,6 +143,7 @@ exit:
 
 static void odhcp6c_free_array_item(amxc_array_it_t* it) {
     free(it->data);
+    it->data = NULL;
 }
 
 static void odhcp6c_misconfigured(const char* interface) {
@@ -186,6 +188,7 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
                                  void* const priv) {
     odhcp6c_t* odhcp6c = (odhcp6c_t*) priv;
     int exit_code = 0;
+    int retval = -1;
     when_null_trace(odhcp6c, exit, ERROR, "No valid data");
     when_str_empty_trace(odhcp6c->interface, exit, ERROR, "No interface name found");
     when_null_trace(odhcp6c->subproc, remove, INFO, "%s: Already stopped for %s",
@@ -194,15 +197,16 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
 
     if(exit_code != 0) {
         // signal error to plugin..
-        SAH_TRACEZ_ERROR(ME, "%s: odhcp6c[%d] exited, code %d",
-                         odhcp6c->interface, odhcp6c->subproc->pid, exit_code);
+        SAH_TRACEZ_ERROR(ME, "%s: odhcp6c exited, code %d",
+                         odhcp6c->interface, exit_code);
         odhcp6c_misconfigured(odhcp6c->interface);
     } else {
-        SAH_TRACEZ_INFO(ME, "%s: odhcp6c[%d] for %s exited without errors",
-                        odhcp6c->interface, odhcp6c->subproc->pid, odhcp6c->ifname);
+        SAH_TRACEZ_INFO(ME, "%s: odhcp6c for %s exited without errors",
+                        odhcp6c->interface, odhcp6c->ifname);
         odhcp6c_client_stopped(odhcp6c->interface);
     }
-    amxp_subproc_delete(&odhcp6c->subproc);
+    retval = amxp_subproc_delete(&odhcp6c->subproc);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to remove subproc");
     odhcp6c->subproc = NULL;
 remove:
     odhcp6c_list_delete(odhcp6c->interface);
@@ -213,38 +217,49 @@ exit:
 static void odhcp6c_timer_cb (UNUSED amxp_timer_t* timer,
                               void* priv) {
     odhcp6c_t* odhcp6c = (odhcp6c_t*) priv;
-    when_null_trace(odhcp6c, exit, WARNING, "Already stopped");
-    when_null_trace(odhcp6c->subproc, exit, WARNING, "Already stopped");
-    when_false_trace((odhcp6c->subproc->pid > 0), exit, WARNING, "No valid pid");
-    if(kill(odhcp6c->subproc->pid, 0) == 0) {
+    int retval = -1;
+    when_null_trace(odhcp6c, exit, ERROR, "Already stopped");
+    when_null_trace(odhcp6c->subproc, exit, ERROR, "Already stopped");
+    when_null_trace(odhcp6c->interface, exit, ERROR, "Bad interface value");
+    when_false_trace((odhcp6c->subproc->pid > 0), exit, ERROR, "No valid pid");
+
+    SAH_TRACEZ_ERROR(ME, "RUBENd odhcp6c_timer_cb called, timer was given %d", (timer == NULL ? 1 : 0));
+
+    if(kill(odhcp6c->subproc->pid, 0) != 0) {
         odhcp6c_client_stopped(odhcp6c->interface);
 
         // odhcp6c process is still running, kill it
-        SAH_TRACEZ_INFO(ME, "odhcp6c[%d] still running, killing it", odhcp6c->subproc->pid);
-        amxp_slot_disconnect_signal_with_priv(NULL, "stop", odhcp6c_stop_handler,
-                                              (void*) odhcp6c);
-        kill(odhcp6c->subproc->pid, SIGKILL);
+        SAH_TRACEZ_ERROR(ME, "odhcp6c[%d] still running, killing it", odhcp6c->subproc->pid);
+        amxp_slot_disconnect_signal_with_priv(NULL, "stop", odhcp6c_stop_handler, (void*) odhcp6c);
+        when_false_trace((odhcp6c->subproc->pid > 0), exit, ERROR, "No valid pid");
+        SAH_TRACEZ_ERROR(ME, "RUBENd SIGKILL");
+        retval = kill(odhcp6c->subproc->pid, SIGKILL);
+        when_false_trace(retval == 0, exit, ERROR, "Failed to kill the odhcp6c process for %s", odhcp6c->interface);
         amxp_subproc_delete(&odhcp6c->subproc);
         odhcp6c->subproc = NULL;
         odhcp6c_list_delete(odhcp6c->interface);
     } else {
-        SAH_TRACEZ_INFO(ME, "%s: odhcp6c[%d] for %s stopped", odhcp6c->interface,
-                        odhcp6c->subproc->pid, odhcp6c->ifname);
+        SAH_TRACEZ_INFO(ME, "%s: odhcp6c for %s stopped", odhcp6c->interface, odhcp6c->ifname);
     }
 exit:
     return;
 }
 
 static void odhcp6c_kill_process_cb(odhcp6c_t* odhcp6c) {
+    int retval = -1;
     when_null_trace(odhcp6c, exit, ERROR, "null pointer for odhcp6c");
     when_null_trace(odhcp6c->subproc, exit, ERROR, "null pointer for subproc");
+    when_null_trace(odhcp6c->interface, exit, ERROR, "null pointer for interface");
+    when_false_trace((odhcp6c->subproc->pid > 0), exit, ERROR, "No valid pid");
     SAH_TRACEZ_INFO(ME, "%s: kill odhcp6c[%d] for %s", odhcp6c->interface,
                     odhcp6c->subproc->pid, odhcp6c->ifname);
     amxp_slot_disconnect_signal_with_priv(NULL, "stop", odhcp6c_stop_handler,
                                           (void*) odhcp6c);
     odhcp6c_client_stopped(odhcp6c->interface);
+    SAH_TRACEZ_ERROR(ME, "RUBENd SIGKILL");
     kill(odhcp6c->subproc->pid, SIGKILL);
-    amxp_subproc_delete(&odhcp6c->subproc);
+    retval = amxp_subproc_delete(&odhcp6c->subproc);
+    when_false_trace(retval == 0, exit, ERROR, "Failed remove the subproc for %s", odhcp6c->interface);
     odhcp6c->subproc = NULL;
 exit:
     return;
@@ -278,18 +293,23 @@ int odhcp6c_start(UNUSED const char* function_name,
     when_str_empty(ifname, exit);
     odhcp6c = odhcp6c_list_find(interface);
     if(odhcp6c != NULL) {
-        SAH_TRACEZ_WARNING(ME, "odhcp6c (%s %s) still running, killing it now",
-                           interface, odhcp6c->ifname);
-        amxp_timer_stop(odhcp6c->timer);
+        SAH_TRACEZ_ERROR(ME, "odhcp6c start called, before it was cleaned up -> call manually (%s %s)", interface, odhcp6c->ifname);
+        retval = amxp_timer_stop(odhcp6c->timer);
+        when_false_trace(retval == 0, exit, ERROR, "Failed to stop the amxp timer");
         odhcp6c_timer_cb(NULL, (void*) odhcp6c);
     }
-    amxp_subproc_new(&subproc);
+    retval = amxp_subproc_new(&subproc);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to init subproc");
     if(odhcp6c_list_add(subproc, interface, ifname, odhcp6c_timer_cb) == NULL) {
-        amxp_subproc_delete(&subproc);
+        SAH_TRACEZ_ERROR(ME, "Failed to add item to the odhcp6c list");
+        retval = amxp_subproc_delete(&subproc);
+        when_false_trace(retval == 0, exit, ERROR, "Failed to remove subproc");
+        odhcp6c->subproc = NULL;
         goto exit;
     }
-    amxp_slot_connect(amxp_subproc_get_sigmngr(subproc), "stop", NULL,
+    retval = amxp_slot_connect(amxp_subproc_get_sigmngr(subproc), "stop", NULL,
                       odhcp6c_stop_handler, (void*) odhcp6c_list_find(interface));
+    when_false_trace(retval == 0, exit, ERROR, "Failed to execute amxp_slot_connect");
     amxc_array_init(&array_opts, 0);
     odhcp6c_set_sent_options(GETP_ARG(args, "SentOption"), &array_opts);
 
@@ -306,23 +326,19 @@ exit:
 static int odhcp6c_stop_component(const char* interface) {
     int retval = -3;
     odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
-    when_null_trace(odhcp6c, exit, WARNING, "odhcp6c for %s" \
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c for %s" \
                     " not found", interface);
-    when_null_trace(odhcp6c, exit, WARNING, "subproc for %s" \
+    when_null_trace(odhcp6c->subproc, exit, ERROR, "subproc for %s" \
                     " not found", interface);
-    if(odhcp6c->subproc->pid <= 0) {
-        SAH_TRACEZ_WARNING(ME, "odhcp6c for %s (%s)" \
-                           " not found", odhcp6c->ifname, interface);
-        odhcp6c_list_delete(interface);
-        retval = -4;
-        goto exit;
-    }
+    when_false_trace((odhcp6c->subproc->pid > 0), exit, ERROR, "No valid pid");
+
     SAH_TRACEZ_INFO(ME, "Terminate odhcp6c[%d] for %s (%s)", odhcp6c->subproc->pid,
                     odhcp6c->ifname, interface);
-    kill(odhcp6c->subproc->pid, SIGTERM);
+    retval = kill(odhcp6c->subproc->pid, SIGTERM);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to kill the odhcp6c process for %s", interface);
     // Start 500 ms timer to verify if odhcp6c has really stopped
-    amxp_timer_start(odhcp6c->timer, 500);
-    retval = 0;
+    retval = amxp_timer_start(odhcp6c->timer, 500);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to start the amxp timer for %s", interface);
 exit:
     return retval;
 }
@@ -341,7 +357,7 @@ int odhcp6c_stop(UNUSED const char* function_name,
                  amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     int retval = -2;
-    when_str_empty(interface, exit);
+    when_str_empty_trace(interface, exit, ERROR, "Could not find the interface parameter");
     retval = odhcp6c_stop_component(interface);
 exit:
     amxc_var_set(int32_t, ret, retval);
@@ -364,7 +380,7 @@ int odhcp6c_script(UNUSED const char* function_name,
     const char* action = GET_CHAR(args, "action");
     int retval = -1;
     odhcp6c_t* odhcp = odhcp6c_list_find_intf(ifname);
-    when_null_trace(odhcp, exit, WARNING, "odhcp6c info for %s not found", ifname);
+    when_null_trace(odhcp, exit, ERROR, "odhcp6c info for %s not found", ifname);
 
     SAH_TRACEZ_INFO(ME, "Interface %s ifname %s, action %s", odhcp->interface, ifname, action);
     when_str_empty(action, exit);
@@ -392,11 +408,8 @@ int odhcp6c_renew(UNUSED const char* function_name,
     when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
     when_null_trace(odhcp6c->subproc, exit, ERROR,
                     "subproc info for %s not found", interface);
-    if(odhcp6c->subproc->pid <= 0) {
-        SAH_TRACEZ_WARNING(ME, "odhcp6c for %s (%s) not found", odhcp6c->ifname, interface);
-        odhcp6c_list_delete(interface);
-        goto exit;
-    }
+    when_false_trace((odhcp6c->subproc->pid > 0), exit, ERROR, "No valid pid");
+
     SAH_TRACEZ_INFO(ME, "Sent SIGUSR1 to odhcp6c[%d] (%s)",
                     odhcp6c->subproc->pid, odhcp6c->ifname);
     kill(odhcp6c->subproc->pid, SIGUSR1);

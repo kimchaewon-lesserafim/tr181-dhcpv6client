@@ -81,8 +81,11 @@ static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
 
     amxp_timer_delete(&(odhcp->timer));
     free(odhcp->interface);
+    odhcp->interface = NULL;
     free(odhcp->ifname);
+    odhcp->ifname = NULL;
     free(odhcp);
+    odhcp = NULL;
 }
 
 odhcp6c_t* odhcp6c_list_find(const char* interf) {
