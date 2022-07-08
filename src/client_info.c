@@ -91,6 +91,7 @@ static void client_intf_netmodel_cb(UNUSED const char* sig_name,
             goto exit;
         }
     }
+
     if(info->intf_name != NULL) {
         dm_dhcpv6c_start_stop_client(info, false);
         free(info->intf_name);
@@ -157,6 +158,7 @@ void client_info_update(amxd_object_t* obj, bool enabled) {
     when_null_trace(obj->priv, exit, ERROR, "info ptr not set in obj->priv");
     info = (client_info_t*) obj->priv;
     if(enabled == true) {
+
         info->q_name = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
                                                             "tr181-dhcpv6client", "NetDevName", "netdev-up", netmodel_traverse_down,
                                                             client_intf_netmodel_cb, (void*) info);

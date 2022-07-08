@@ -75,12 +75,19 @@ extern "C" {
 #define ME "m-dhcp6c"
 #endif
 
+
+#define ODHCP_STOPPING 0
+#define ODHCP_STOPPED 1
+#define ODHCP_STARTING 2
+#define ODHCP_STARTED 3
+
 typedef struct {
     char* interface;
     char* ifname;
-    //int pid;                 // deamonized process id
-    amxp_timer_t* timer;
     amxp_subproc_t* subproc; // started process
+    int state;
+    amxc_var_t* latest_args;
+    amxc_var_t* used_args;
     amxc_llist_it_t it;
 } odhcp6c_t;
 
@@ -90,10 +97,7 @@ void odhcp6c_list_init (void);
 int odhcp6c_list_delete(const char* interf);
 odhcp6c_t* odhcp6c_list_find(const char* interf);
 odhcp6c_t* odhcp6c_list_find_intf(const char* ifname);
-odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
-                            const char* interf,
-                            const char* ifname,
-                            amxp_timer_cb_t cb);
+odhcp6c_t* odhcp6c_list_add(amxc_var_t* args);
 void odhcp6c_list_all(odhcp6c_cb_fnc_t func);
 void odhcp6c_list_delete_all(void);
 

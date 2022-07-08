@@ -64,6 +64,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include "odhcp6c_list.h"
 
@@ -79,11 +80,13 @@ static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
     odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
     amxc_llist_it_take(it);
 
-    amxp_timer_delete(&(odhcp->timer));
+    amxc_var_delete(&(odhcp->latest_args));
+    amxc_var_delete(&(odhcp->used_args));
+    amxp_subproc_delete(&(odhcp->subproc));
+
     free(odhcp->interface);
     odhcp->interface = NULL;
-    free(odhcp->ifname);
-    odhcp->ifname = NULL;
+    
     free(odhcp);
     odhcp = NULL;
 }
@@ -104,10 +107,13 @@ exit:
 
 odhcp6c_t* odhcp6c_list_find_intf(const char* ifname) {
     odhcp6c_t* ret_ptr = NULL;
+    const char* used_ifname = NULL;
+
     when_null(ifname, exit);
     amxc_llist_for_each(it, if_list) {
         odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
-        if(strcmp(ifname, odhcp->ifname) == 0) {
+        used_ifname = GET_CHAR(odhcp->used_args, "ifname");
+        if(used_ifname!= NULL && strcmp(ifname, used_ifname) == 0) {
             ret_ptr = odhcp;
             break;
         }
@@ -139,28 +145,25 @@ exit:
     return;
 }
 
-odhcp6c_t* odhcp6c_list_add(amxp_subproc_t* subproc,
-                            const char* interf,
-                            const char* ifname,
-                            amxp_timer_cb_t cb) {
+odhcp6c_t* odhcp6c_list_add(amxc_var_t* args)
+{
     odhcp6c_t* odhcp = NULL;
-    // if not yet in list, add it
-    if(odhcp6c_list_find(interf) == NULL) {
-        odhcp = (odhcp6c_t*) calloc(1, sizeof(odhcp6c_t));
-        when_null(odhcp, exit);
-        odhcp->interface = strdup(interf);
-        odhcp->ifname = strdup(ifname);
-        if((odhcp->interface == NULL) || (odhcp->ifname == NULL)) {
-            free(odhcp->interface);
-            free(odhcp->ifname);
-            free(odhcp);
-            odhcp = NULL;
-            goto exit;
-        }
-        amxp_timer_new(&(odhcp->timer), cb, (void*) odhcp);
-        odhcp->subproc = subproc;
-        amxc_llist_append(if_list, &(odhcp->it));
-    }
+    const char* interface = NULL;
+
+    when_null_trace(args, exit, ERROR, "The given args parameter is invalid");
+    interface = GET_CHAR(args, "Interface");
+    when_null_trace(interface, exit, ERROR, "bad input interface value");
+    when_false_trace(odhcp6c_list_find(interface) == NULL, exit, ERROR, "their is already a odhcp struct in the list");
+
+    odhcp = (odhcp6c_t*) calloc(1, sizeof(odhcp6c_t));
+    when_null_trace(odhcp, exit, ERROR, "Failed to execute calloc");
+
+    odhcp->interface = strdup(interface);
+    amxc_var_new(&odhcp->latest_args);
+    amxc_var_new(&odhcp->used_args);
+    amxc_llist_append(if_list, &(odhcp->it));
+    amxp_subproc_new(&odhcp->subproc);
+    odhcp->state = ODHCP_STOPPED;
 exit:
     return odhcp;
 }
