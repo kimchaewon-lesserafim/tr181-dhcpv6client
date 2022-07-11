@@ -187,11 +187,11 @@ static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
 
     when_null_trace(odhcp6c, exit, ERROR, "Invalid odhcp6c input parameter");
     when_null_trace(args, exit, ERROR, "Invalid args input parameter");
-    
+
     reqoptions = GET_CHAR(args, "RequestedOptions");
 
     odhcp6c->state = ODHCP_STARTING;
-    retval = amxp_slot_connect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", NULL, odhcp6c_stop_handler, (void*)odhcp6c);
+    retval = amxp_slot_connect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", NULL, odhcp6c_stop_handler, (void*) odhcp6c);
     when_false_trace(retval == 0, exit, ERROR, "Failed to connect stop handler");
 
     odhcp6c_set_sent_options(GETP_ARG(args, "SentOption"), &array_opts);
@@ -209,7 +209,7 @@ void odhcp6c_client_stopped(const char* interface) {
 
     amxc_var_init(&data);
     amxc_var_init(&ret);
-    
+
     when_str_empty_trace(interface, exit, ERROR, "Interface path missing");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
@@ -254,13 +254,10 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
     retval = amxp_slot_disconnect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", odhcp6c_stop_handler);
     when_false_trace(retval == 0, exit, ERROR, "Failed to disconnect stop handler");
 
-    if(GET_INT32(data, "ExitCode") != 0)
-    {
+    if(GET_INT32(data, "ExitCode") != 0) {
         SAH_TRACEZ_ERROR(ME, "ODHCP closed with an exit error %d", GET_INT32(data, "ExitCode"));
         odhcp6c_misconfigured(odhcp6c->interface);
-    }
-    else
-    {
+    } else {
         odhcp6c_client_stopped(odhcp6c->interface);
     }
     odhcp6c->state = ODHCP_STOPPED;
@@ -272,7 +269,7 @@ exit:
 static void odhcp6c_cleanup_process_cb(odhcp6c_t* odhcp6c) {
     amxc_var_t data_var;
     amxc_var_t ret;
-    int retval = -1;   
+    int retval = -1;
 
     amxc_var_init(&data_var);
     amxc_var_init(&ret);
@@ -289,7 +286,7 @@ static void odhcp6c_cleanup_process_cb(odhcp6c_t* odhcp6c) {
 
     amxc_var_set_type(&data_var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(int32_t, &data_var, "ExitCode", 0);
-    odhcp6c_stop_handler(NULL, &data_var, (void*)odhcp6c);
+    odhcp6c_stop_handler(NULL, &data_var, (void*) odhcp6c);
 exit:
     amxc_var_clean(&data_var);
     amxc_var_clean(&ret);
@@ -328,8 +325,8 @@ exit:
    @return Always 0
  */
 static int odhcp6c_script(UNUSED const char* function_name,
-                   amxc_var_t* args,
-                   amxc_var_t* ret) {
+                          amxc_var_t* args,
+                          amxc_var_t* ret) {
     const char* ifname = NULL;
     const char* action = NULL;
     int retval = -1;
@@ -362,8 +359,8 @@ exit:
    @return Always 0
  */
 static int odhcp6c_renew(UNUSED const char* function_name,
-                  amxc_var_t* args,
-                  UNUSED amxc_var_t* ret) {
+                         amxc_var_t* args,
+                         UNUSED amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
     int retval = -1;
@@ -404,10 +401,8 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
         when_null(var2_value, exit);
         var1_value = GET_ARG(var1, key);
 
-        if(amxc_var_compare(var1_value, var2_value, &result_cmp) != 0)
-        {
-            if(max_depth == 0)
-            {
+        if(amxc_var_compare(var1_value, var2_value, &result_cmp) != 0) {
+            if(max_depth == 0) {
                 ret = -1;
                 SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
                 goto exit;
@@ -428,44 +423,36 @@ static void update_state(odhcp6c_t* odhcp6c) {
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
 
-    if(odhcp6c->state == ODHCP_STARTED || odhcp6c->state == ODHCP_STOPPED)
-    {
+    if((odhcp6c->state == ODHCP_STARTED) || (odhcp6c->state == ODHCP_STOPPED)) {
         cmp = compare_variant(odhcp6c->used_args, odhcp6c->latest_args, 2);
         when_false_trace(cmp != -1, exit, ERROR, "Failed to compare two variants");
         when_false_trace(cmp != 0, exit, INFO, "Changed to the correct state %d", odhcp6c->state);
 
-        //Check if the process is in process 
-        if(amxc_var_get_first(odhcp6c->latest_args) == NULL)
-        {
-            //Should be stopped 
+        //Check if the process is in process
+        if(amxc_var_get_first(odhcp6c->latest_args) == NULL) {
+            //Should be stopped
             odhcp6c_stop(odhcp6c);
             amxc_var_clean(odhcp6c->used_args);
-        }
-        else
-        {
-            //Should be started 
-            if(amxc_var_get_first(odhcp6c->used_args) == NULL)
-            {
+        } else {
+            //Should be started
+            if(amxc_var_get_first(odhcp6c->used_args) == NULL) {
                 amxc_var_clean(odhcp6c->used_args);
                 amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
                 odhcp6c_start(odhcp6c, odhcp6c->used_args);
-            }
-            else
-            {
-                //Started, but not with the most recent arguments  
+            } else {
+                //Started, but not with the most recent arguments
                 odhcp6c_stop(odhcp6c);
                 amxc_var_clean(odhcp6c->used_args);
             }
         }
     }
 exit:
-    return;    
+    return;
 }
 
 static int odhcp6c_set_state_start(UNUSED const char* function_name,
-                  amxc_var_t* args,
-                  UNUSED amxc_var_t* ret)
-{
+                                   amxc_var_t* args,
+                                   UNUSED amxc_var_t* ret) {
     odhcp6c_t* odhcp6c = NULL;
     const char* interface = NULL;
 
@@ -476,8 +463,7 @@ static int odhcp6c_set_state_start(UNUSED const char* function_name,
     when_str_empty_trace(interface, exit, ERROR, "bad input value 'interface'");
 
     odhcp6c = odhcp6c_list_find(interface);
-    if(odhcp6c == NULL)
-    {
+    if(odhcp6c == NULL) {
         odhcp6c = odhcp6c_list_add(args);
     }
     when_null_trace(odhcp6c, exit, ERROR, "Failed to create a odhcp6c info struct");
@@ -485,13 +471,12 @@ static int odhcp6c_set_state_start(UNUSED const char* function_name,
     amxc_var_copy(odhcp6c->latest_args, args);
     update_state(odhcp6c);
 exit:
-    return 0; 
+    return 0;
 }
 
 static int odhcp6c_set_state_stop(UNUSED const char* function_name,
-                  amxc_var_t* args,
-                  UNUSED amxc_var_t* ret)
-{
+                                  amxc_var_t* args,
+                                  UNUSED amxc_var_t* ret) {
     const char* interface = NULL;
     odhcp6c_t* odhcp6c = NULL;
 
@@ -506,7 +491,7 @@ static int odhcp6c_set_state_stop(UNUSED const char* function_name,
     amxc_var_clean(odhcp6c->latest_args);
     update_state(odhcp6c);
 exit:
-    return 0; 
+    return 0;
 }
 
 static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
