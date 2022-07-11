@@ -385,6 +385,7 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
     amxc_var_t hvar2;
     const amxc_htable_t* ht_params1 = NULL;
     const amxc_htable_t* ht_params2 = NULL;
+    const amxc_var_t* var1_value = NULL;
     const amxc_var_t* var2_value = NULL;
 
     amxc_var_init(&hvar1);
@@ -401,8 +402,9 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
         const cstring_t key = amxc_htable_it_get_key(hit);
         var2_value = GET_ARG(var2, key);
         when_null(var2_value, exit);
+        var1_value = GET_ARG(var1, key);
 
-        if(amxc_var_compare(GET_ARG(var1, key), var2_value, &result_cmp) != 0)
+        if(amxc_var_compare(var1_value, var2_value, &result_cmp) != 0)
         {
             if(max_depth == 0)
             {
@@ -410,7 +412,7 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
                 SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
                 goto exit;
             }
-            result_cmp = compare_variant(GET_ARG(var1, key), var2_value, max_depth - 1);
+            result_cmp = compare_variant(var1_value, var2_value, max_depth - 1);
         }
         when_false(result_cmp == 0, exit);
     }

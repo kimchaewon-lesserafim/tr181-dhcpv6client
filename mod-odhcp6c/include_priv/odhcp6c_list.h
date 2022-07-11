@@ -83,7 +83,6 @@ extern "C" {
 
 typedef struct {
     char* interface;
-    char* ifname;
     amxp_subproc_t* subproc; // started process
     int state;
     amxc_var_t* latest_args;
