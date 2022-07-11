@@ -285,8 +285,8 @@ void test_stop_error_dhcpv6(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_init(&ret);
 
-    assert_int_equal(odhcp6c_stop("odhcp6c_stop", &data, &ret), 0);
-    assert_int_equal(amxc_var_constcast(int32_t, &ret), -2);
+    assert_int_equal(odhcp6c_set_state_stop("odhcp6c_stop", &data, &ret), 0);
+    assert_int_not_equal(amxc_var_constcast(int32_t, &ret), 0);
     amxc_var_clean(&ret);
     amxc_var_clean(&data);
 
@@ -306,7 +306,8 @@ static void test_start_dhcpv6client(int retval) {
     amxc_var_move(&data, change);
     amxc_var_delete(&change);
 
-    assert_int_equal(odhcp6c_start("odhcp6c_start", &data, &ret), 0);
+    assert_int_equal(odhcp6c_set_state_start("odhcp6c_start", &data, &ret), 0);
+
     assert_int_equal(amxc_var_constcast(int32_t, &ret), retval);
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
@@ -404,7 +405,7 @@ void test_stop_dhcpv6(UNUSED void** state) {
     alarm(2);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
-    assert_int_equal(odhcp6c_stop("odhcp6c_stop", &data, &ret), 0);
+    assert_int_equal(odhcp6c_set_state_stop("odhcp6c_stop", &data, &ret), 0);
     assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
     read_sig_alarm();
 

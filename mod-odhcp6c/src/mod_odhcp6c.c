@@ -167,16 +167,6 @@ static void odhcp6c_free_array_item(amxc_array_it_t* it) {
     free(it->data);
 }
 
-/**
-   @brief
-   Start a DHCPv6 client
-
-   @param odhcp6c odhcp6c struct for a specific interface
-   @param args { Interface = "IP.Interface.2", ifname = "eth0",
-                 SentOption [ {Tag = 111,  Value = "" },...],
-                 RequestedOptions = "" }
-   @return 0 if ok, -1 on error
- */
 static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
     const char* reqoptions = NULL;
     int retval = -1;
@@ -291,13 +281,6 @@ exit:
     amxc_var_clean(&ret);
 }
 
-/**
-   @brief
-   Stop DHCPv6 client
-
-   @param odhcp6c odhcp6c struct for a specific interface
-   @return 0 if ok, -1 on error
- */
 static int odhcp6c_stop(odhcp6c_t* odhcp6c) {
     int retval = -1;
 
@@ -323,9 +306,9 @@ exit:
    @param ret 0 (success) or -1 (error occured)
    @return Always 0
  */
-static int odhcp6c_script(UNUSED const char* function_name,
-                          amxc_var_t* args,
-                          amxc_var_t* ret) {
+int odhcp6c_script(UNUSED const char* function_name,
+                   amxc_var_t* args,
+                   amxc_var_t* ret) {
     const char* ifname = NULL;
     const char* action = NULL;
     int retval = -1;
@@ -334,14 +317,18 @@ static int odhcp6c_script(UNUSED const char* function_name,
     when_null_trace(args, exit, ERROR, "Bad input args parameter");
     action = GET_CHAR(args, "action");
     when_str_empty_trace(action, exit, ERROR, "Could not find the action param in the args");
-    when_true_status(strcmp(action, "started") != 0, exit, retval = 0);
     ifname = GET_CHAR(args, "phys_interf");
     when_str_empty_trace(ifname, exit, ERROR, "Could not find the phys_interf param in the args");
     odhcp6c = odhcp6c_list_find_intf(ifname);
     when_null_trace(odhcp6c, exit, ERROR, "Could not find the odhcp6c struct for interface %s", ifname);
 
-    odhcp6c->state = ODHCP_STARTED;
-    update_state(odhcp6c);
+    retval = actions_handler(odhcp6c->interface, action, args);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to handle the action %s", action);
+
+    if(strcmp(action, "started") == 0) {
+        odhcp6c->state = ODHCP_STARTED;
+        update_state(odhcp6c);
+    }
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);
@@ -357,16 +344,15 @@ exit:
    @param ret 0 (success) or -1 (error occured)
    @return Always 0
  */
-static int odhcp6c_renew(UNUSED const char* function_name,
-                         amxc_var_t* args,
-                         amxc_var_t* ret) {
+int odhcp6c_renew(UNUSED const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
     int retval = -1;
 
     when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
     when_null_trace(odhcp6c->subproc, exit, ERROR, "subproc info for %s not found", interface);
-    when_false_trace(amxp_subproc_is_running(odhcp6c->subproc), exit, ERROR, "Trying to renew the lease but the odhcpv6 is not running");
 
     retval = amxp_subproc_kill(odhcp6c->subproc, SIGUSR1);
     when_false_trace(retval == 0, exit, ERROR, "Failed to send the SIGUSR1 signal to odhcp");
@@ -450,11 +436,22 @@ exit:
     return;
 }
 
-static int odhcp6c_set_state_start(UNUSED const char* function_name,
-                                   amxc_var_t* args,
-                                   UNUSED amxc_var_t* ret) {
+/**
+   @brief
+   Start a DHCPv6 client
+
+   @param function_name function name
+   @param args { Interface = "IP.Interface.2", ifname = "eth0",
+                 SentOption [ {Tag = 111,  Value = "" },...],
+                 RequestedOptions = "" }
+   @return Always 0
+ */
+int odhcp6c_set_state_start(UNUSED const char* function_name,
+                            amxc_var_t* args,
+                            UNUSED amxc_var_t* ret) {
     odhcp6c_t* odhcp6c = NULL;
     const char* interface = NULL;
+    int retval = -1;
 
     SAH_TRACEZ_INFO(ME, "Got a signal to start the odhcp process");
 
@@ -470,15 +467,27 @@ static int odhcp6c_set_state_start(UNUSED const char* function_name,
     amxc_var_clean(odhcp6c->latest_args);
     amxc_var_copy(odhcp6c->latest_args, args);
     update_state(odhcp6c);
+    retval = 0;
 exit:
+    amxc_var_set(int32_t, ret, retval);
     return 0;
 }
 
-static int odhcp6c_set_state_stop(UNUSED const char* function_name,
-                                  amxc_var_t* args,
-                                  UNUSED amxc_var_t* ret) {
+/**
+   @brief
+   Stop DHCPv6 client
+
+   @param function_name function name
+   @param args { Interface = "IP.Interface.2." }
+   @param ret status value, 0 if ok
+   @return 0 if success
+ */
+int odhcp6c_set_state_stop(UNUSED const char* function_name,
+                           amxc_var_t* args,
+                           amxc_var_t* ret) {
     const char* interface = NULL;
     odhcp6c_t* odhcp6c = NULL;
+    int retval = -1;
 
     SAH_TRACEZ_INFO(ME, "Got a signal to stop the odhcp process");
 
@@ -490,7 +499,9 @@ static int odhcp6c_set_state_stop(UNUSED const char* function_name,
     when_null_trace(odhcp6c, exit, ERROR, "Could not find the odhcp struct for the interface %s", interface);
     amxc_var_clean(odhcp6c->latest_args);
     update_state(odhcp6c);
+    retval = 0;
 exit:
+    amxc_var_set(int32_t, ret, retval);
     return 0;
 }
 
