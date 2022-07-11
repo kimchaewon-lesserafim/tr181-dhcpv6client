@@ -175,7 +175,6 @@ static void odhcp6c_free_array_item(amxc_array_it_t* it) {
    @param args { Interface = "IP.Interface.2", ifname = "eth0",
                  SentOption [ {Tag = 111,  Value = "" },...],
                  RequestedOptions = "" }
-   @param ret status value, 0 if ok
    @return 0 if ok, -1 on error
  */
 static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
@@ -360,7 +359,7 @@ exit:
  */
 static int odhcp6c_renew(UNUSED const char* function_name,
                          amxc_var_t* args,
-                         UNUSED amxc_var_t* ret) {
+                         amxc_var_t* ret) {
     const char* interface = GET_CHAR(args, "Interface");
     odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
     int retval = -1;
@@ -372,6 +371,7 @@ static int odhcp6c_renew(UNUSED const char* function_name,
     retval = amxp_subproc_kill(odhcp6c->subproc, SIGUSR1);
     when_false_trace(retval == 0, exit, ERROR, "Failed to send the SIGUSR1 signal to odhcp");
 exit:
+    amxc_var_set(int32_t, ret, retval);
     return 0;
 }
 
