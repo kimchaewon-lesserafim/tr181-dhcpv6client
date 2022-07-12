@@ -364,15 +364,10 @@ exit:
 static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2, int max_depth) {
     int ret = 1;
     int result_cmp = -1;
-    amxc_var_t hvar1;
-    amxc_var_t hvar2;
     const amxc_htable_t* ht_params1 = NULL;
     const amxc_htable_t* ht_params2 = NULL;
     const amxc_var_t* var1_value = NULL;
     const amxc_var_t* var2_value = NULL;
-
-    amxc_var_init(&hvar1);
-    amxc_var_init(&hvar2);
 
     when_true_status(var1 == var2, exit, ret = 0);
     when_null(var1, exit);
@@ -393,14 +388,13 @@ static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const
                 SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
                 goto exit;
             }
+            //vars of the type htable or list cannot be compared using amxc_var_compare, use function compare_variant instead
             result_cmp = compare_variant(var1_value, var2_value, max_depth - 1);
         }
         when_false(result_cmp == 0, exit);
     }
     ret = 0;
 exit:
-    amxc_var_clean(&hvar2);
-    amxc_var_clean(&hvar1);
     return ret;
 }
 
@@ -422,7 +416,6 @@ static void update_state(odhcp6c_t* odhcp6c) {
         } else {
             //Should be started
             if(amxc_var_get_first(odhcp6c->used_args) == NULL) {
-                amxc_var_clean(odhcp6c->used_args);
                 amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
                 odhcp6c_start(odhcp6c, odhcp6c->used_args);
             } else {
@@ -464,7 +457,6 @@ int odhcp6c_set_state_start(UNUSED const char* function_name,
         odhcp6c = odhcp6c_list_add(args);
     }
     when_null_trace(odhcp6c, exit, ERROR, "Failed to create a odhcp6c info struct");
-    amxc_var_clean(odhcp6c->latest_args);
     amxc_var_copy(odhcp6c->latest_args, args);
     update_state(odhcp6c);
     retval = 0;

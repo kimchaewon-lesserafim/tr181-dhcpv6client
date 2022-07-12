@@ -75,16 +75,17 @@ extern "C" {
 #define ME "m-dhcp6c"
 #endif
 
-
-#define ODHCP_STOPPING 0
-#define ODHCP_STOPPED 1
-#define ODHCP_STARTING 2
-#define ODHCP_STARTED 3
+typedef enum odhcp_state {
+    ODHCP_STOPPING,
+    ODHCP_STOPPED,
+    ODHCP_STARTING,
+    ODHCP_STARTED,
+} odhcp_state_t;
 
 typedef struct {
     char* interface;
     amxp_subproc_t* subproc; // started process
-    int state;
+    odhcp_state_t state;
     amxc_var_t* latest_args;
     amxc_var_t* used_args;
     amxc_llist_it_t it;
