@@ -120,6 +120,7 @@
 
 requires "IP.Interface.";
 requires "NetModel.Intf.";
+requires "Firewall.";
 
 include "dhcpv6c.odl";
 // If installed add DHCPv6 server
