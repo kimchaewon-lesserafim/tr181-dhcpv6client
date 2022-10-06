@@ -74,6 +74,7 @@ static amxc_string_t* option_cnv_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_cnv_ipv6_2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_3_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_25_str2hexstr(uint32_t opt, const char* value);
+static amxc_string_t* option_64_str2hexstr(uint32_t opt, const char* value);
 
 typedef struct {
     const char* odhcp6c_name;
@@ -83,6 +84,7 @@ typedef struct {
 
 odhcp6c_name_conv_t names[] = {
     { "ADDRESSES", 3, option_3_str2hexstr },
+    { "AFTR", 64, option_64_str2hexstr },
     { "SIP_DOMAIN", 21, option_cnv_str2hexstr },
     { "SIP_IP", 22, option_cnv_ipv6_2hexstr },
     { "DOMAINS", 24, option_cnv_str2hexstr },
@@ -102,6 +104,88 @@ static amxc_string_t* option_cnv_str2hexstr(UNUSED uint32_t opt,
     amxc_string_bytes_2_hex_binary(str_value, value, length, NULL);
 exit:
     return str_value;
+}
+
+static int string_search(const amxc_string_t* const string,
+                         const char* needle,
+                         uint32_t start_pos) {
+    int pos = -1;
+    int loops = 100;
+
+    pos = amxc_string_search(string, needle, start_pos);
+    while(pos != -1 && (pos % 2 != 0)) { // pos must be even; e.g. A2EB2E first encounter of '2E' at pos==1 doesn't count, only pos==4
+        when_false_status(--loops >= 0, exit, pos = -1);
+        pos = amxc_string_search(string, needle, pos + 1);
+    }
+
+exit:
+    return pos;
+}
+
+static const char* hex_of(uint32_t number) {
+    static char buf[3];
+    memset(buf, 0, sizeof(buf));
+    snprintf(buf, sizeof(buf), "%02x", number);
+    return buf;
+}
+
+static bool ends_with(amxc_string_t* const string, const char* needle) {
+    bool rv = false;
+    const char* end = NULL;
+
+    end = amxc_string_get(string, amxc_string_text_length(string) - strlen(needle));
+    when_null(end, exit);
+
+    rv = strcmp(end, needle) == 0;
+
+exit:
+    return rv;
+}
+
+static int format_rfc6334_domain_name_representation(amxc_string_t* const string) {
+    int retval = 0;
+    int pos = 0;
+    int next = 0;
+    const char* dot = "2E";
+    const size_t length = 2; // equals strlen(dot)
+
+    when_null(string, exit);
+    when_null(string->buffer, exit);
+    when_true(string->last_used == 0, exit);
+    when_true(length > string->last_used, exit);
+
+    if(!ends_with(string, dot)) {
+        amxc_string_append(string, dot, length); // for final loop
+    }
+
+    next = string_search(string, dot, next);
+    while(next != -1) {
+        uint32_t distance_in_bytes = (next - pos) / 2; // distance to next 'dot'
+        amxc_string_remove_at(string, next, length);
+        amxc_string_insert_at(string, pos, hex_of(distance_in_bytes), length);
+        next += length; // inserted 'length' chars
+
+        pos = next;
+        next = string_search(string, dot, next);
+        retval++;
+    }
+
+exit:
+
+    return retval;
+}
+
+static amxc_string_t* option_64_str2hexstr(uint32_t opt,
+                                           const char* value) {
+    amxc_string_t* hexstr = NULL;
+
+    hexstr = option_cnv_str2hexstr(opt, value);
+    when_null(hexstr, exit);
+
+    format_rfc6334_domain_name_representation(hexstr);
+
+exit:
+    return hexstr;
 }
 
 static amxc_var_t* option_split_string(const char* value) {
