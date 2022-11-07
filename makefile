@@ -35,7 +35,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c.odl
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/tr181-dhcpv6/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(DEST)/etc/amx/tr181-dhcpv6/defaults.d/
+	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/tr181-dhcpv6/defaults.d/;)
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(DEST)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
