@@ -78,11 +78,14 @@ static void client_intf_netmodel_cb(UNUSED const char* sig_name,
                                     void* priv) {
     client_info_t* info = (client_info_t*) priv;
     const char* intf_name = NULL;
+    const char* ll_addr = NULL;
 
     when_null(data, exit);
     when_null(info, exit);
     when_null(info->obj, exit);
-    intf_name = amxc_var_constcast(cstring_t, data);
+
+    intf_name = GET_CHAR(amxc_var_get_first(data), "NetDevName");
+    ll_addr = GET_CHAR(amxc_var_get_first(data), "Address");
     SAH_TRACEZ_INFO(ME, "intf_path %s: intf_name %s -> %s",
                     info->intf_path, info->intf_name, intf_name);
 
@@ -92,12 +95,12 @@ static void client_intf_netmodel_cb(UNUSED const char* sig_name,
         }
     }
 
-    if(info->intf_name != NULL) {
+    if((info->intf_name != NULL) || (ll_addr == NULL)) {
         dm_dhcpv6c_start_stop_client(info, false);
         free(info->intf_name);
         info->intf_name = NULL;
     }
-    if((intf_name != NULL) && (intf_name[0] != '\0')) {
+    if((intf_name != NULL) && (intf_name[0] != '\0') && (ll_addr != NULL)) {
         info->intf_name = strdup(intf_name);
         dm_dhcpv6c_start(info);
     }
@@ -159,9 +162,9 @@ void client_info_update(amxd_object_t* obj, bool enabled) {
     info = (client_info_t*) obj->priv;
     if(enabled == true) {
 
-        info->q_name = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
-                                                            "tr181-dhcpv6client", "NetDevName", "netdev-up", netmodel_traverse_down,
-                                                            client_intf_netmodel_cb, (void*) info);
+        info->q_name = netmodel_openQuery_getAddrs((const char*) info->intf_path,
+                                                   "tr181-dhcpv6client", "ipv6 && link", netmodel_traverse_down,
+                                                   client_intf_netmodel_cb, (void*) info);
         if(info->q_name != NULL) {
             SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s",
                             info->intf_path);

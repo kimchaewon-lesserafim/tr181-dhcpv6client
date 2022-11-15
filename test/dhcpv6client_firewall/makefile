@@ -8,6 +8,7 @@ WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP=amxc_var_new \
           amxb_call \
 		  netmodel_openQuery_getFirstParameter \
+          netmodel_openQuery_getAddrs \
           netmodel_cleanup \
           netmodel_initialize \
           netmodel_closeQuery

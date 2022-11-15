@@ -88,6 +88,51 @@ void __wrap_netmodel_cleanup(void) {
     return;
 }
 
+netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
+                                                     const char* subscriber,
+                                                     UNUSED const char* flag,
+                                                     const char* traverse,
+                                                     amxp_slot_fn_t handler,
+                                                     UNUSED void* userdata) {
+    amxc_var_t data;
+    amxc_var_t* ht_data = NULL;
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
+
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_true(strcmp(subscriber, "tr181-dhcpv6client") == 0);
+    assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
+
+    openQuery_isUp_callback = handler;
+
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+
+    // 1. call function with no data
+    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
+    // 2. call function with empty strings
+    ht_data = amxc_var_add(amxc_htable_t, &data, NULL);
+    amxc_var_add_key(cstring_t, ht_data, "Address", "");
+    amxc_var_add_key(cstring_t, ht_data, "NetDevName", "");
+    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
+    // 3. call with usefull data
+    amxc_var_delete(&ht_data);
+    ht_data = amxc_var_add(amxc_htable_t, &data, NULL);
+    amxc_var_add_key(cstring_t, ht_data, "Address", "01:02:03:04:05:06");
+    amxc_var_add_key(cstring_t, ht_data, "NetDevName", "eth0");
+    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
+    // 4. call with same data
+    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
+    // 5. call with different data
+    amxc_var_delete(&ht_data);
+    ht_data = amxc_var_add(amxc_htable_t, &data, NULL);
+    amxc_var_add_key(cstring_t, ht_data, "Address", "06:05:04:03:02:01");
+    amxc_var_add_key(cstring_t, ht_data, "NetDevName", "eth1");
+    handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
+    amxc_var_clean(&data);
+    return q;
+}
+
 netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               const char* subscriber,
                                                               const char* name,
@@ -108,21 +153,8 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
 
-    if(strcmp(name, "NetDevName") == 0) {
-        // 1. call function with no data
-        handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-        // 2. call function with empty string
-        amxc_var_set(cstring_t, &data, "");
-        handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-        // 3. call with usefull data
-        amxc_var_set(cstring_t, &data, "eth0");
-        handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-        // 4. call with same data
-        handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-        // 5. call with different data
-        amxc_var_set(cstring_t, &data, "eth1");
-        handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
-    } else if(strcmp(name, "MACAddress") == 0) {
+
+    if(strcmp(name, "MACAddress") == 0) {
         // 1. call function with no data
         handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
         // 2. call function with empty string
