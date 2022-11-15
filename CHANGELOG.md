@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.2 - 2022-11-15(18:15:27 +0000)
+
+### Fixes
+
+- [DHCPv6client] DHCPv6 goes to "Error_Misconfigured" after toggling IP wan enabled
+
 ## Release v0.8.1 - 2022-11-07(12:17:45 +0000)
 
 ### Fixes
