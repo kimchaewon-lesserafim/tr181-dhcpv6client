@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.0 - 2022-11-24(14:40:56 +0000)
+
+### New
+
+- [tr181][dhcpv6client] store option 23 OPTION_DNS_SERVERS
+
 ## Release v0.8.3 - 2022-11-24(10:23:01 +0000)
 
 ### Fixes
