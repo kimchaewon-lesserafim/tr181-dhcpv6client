@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.8.3 - 2022-11-24(10:23:01 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6Client] add/delete firewall rule only when enable changes
+
 ## Release v0.8.2 - 2022-11-15(18:15:27 +0000)
 
 ### Fixes
