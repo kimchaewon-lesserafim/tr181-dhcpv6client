@@ -87,6 +87,7 @@ odhcp6c_name_conv_t names[] = {
     { "AFTR", 64, option_64_str2hexstr },
     { "SIP_DOMAIN", 21, option_cnv_str2hexstr },
     { "SIP_IP", 22, option_cnv_ipv6_2hexstr },
+    { "RDNSS", 23, option_cnv_ipv6_2hexstr },
     { "DOMAINS", 24, option_cnv_str2hexstr },
     { "PREFIXES", 25, option_25_str2hexstr },
     { "SNTP_IP", 31, option_cnv_ipv6_2hexstr },
