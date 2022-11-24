@@ -77,6 +77,8 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                              UNUSED void* const priv) {
     const char* datapath = NULL;
     amxd_object_t* dm_client = NULL;
+    char* intf = NULL;
+    char* alias = NULL;
     bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
     datapath = GETP_CHAR(event_data, "path");
     SAH_TRACEZ_INFO(ME, "<%s> enabled: %s", datapath,
@@ -85,16 +87,20 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
     dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", datapath);
     when_null(dm_client, exit);
     client_info_update(dm_client, client_is_enabled);
+
+    intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
+    alias = amxd_object_get_value(cstring_t, dm_client, "Alias", NULL);
+
     if(client_is_enabled) {
-        char* intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-        char* alias = amxd_object_get_value(cstring_t, dm_client, "Alias", NULL);
         firewall_open_dhcp_port(intf, alias);
-        free(alias);
-        free(intf);
         dm_client_status(dm_client, dhcpv6c_status_error_misconfigure);
     } else {
+        firewall_close_dhcp_port(intf, alias);
         dm_client_status(dm_client, dhcpv6c_status_disabled);
     }
+
+    free(alias);
+    free(intf);
 exit:
     return;
 }

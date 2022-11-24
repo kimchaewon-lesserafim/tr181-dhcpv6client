@@ -89,6 +89,7 @@
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
+static bool fw_port_is_open = false;
 
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
@@ -114,6 +115,22 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
     return 0;
 }
 
+static amxd_status_t firewall_open_function(UNUSED amxd_object_t* object,
+                                            amxd_function_t* func,
+                                            amxc_var_t* args,
+                                            amxc_var_t* ret) {
+    fw_port_is_open = true;
+    return dummy_function_get(object, func, args, ret);
+}
+
+static amxd_status_t firewall_close_function(UNUSED amxd_object_t* object,
+                                             amxd_function_t* func,
+                                             amxc_var_t* args,
+                                             amxc_var_t* ret) {
+    fw_port_is_open = false;
+    return dummy_function_get(object, func, args, ret);
+}
+
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
 
@@ -121,8 +138,8 @@ int test_setup(UNUSED void** state) {
     assert_int_equal(amxo_parser_init(&parser), 0);
     assert_int_equal(test_register_dummy_be(), 0);
 
-    amxo_resolver_ftab_add(&parser, "setService", AMXO_FUNC(dummy_function_get));
-    amxo_resolver_ftab_add(&parser, "deleteService", AMXO_FUNC(dummy_function_get));
+    amxo_resolver_ftab_add(&parser, "setService", AMXO_FUNC(firewall_open_function));
+    amxo_resolver_ftab_add(&parser, "deleteService", AMXO_FUNC(firewall_close_function));
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
@@ -177,11 +194,13 @@ void test_enable_event(UNUSED void** state) {
     enable_to = amxc_var_add_key(bool, enable, "to", false);
 
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
+    assert_false(fw_port_is_open);
 
     amxc_var_set(bool, enable_from, false);
     amxc_var_set(bool, enable_to, true);
 
     _dhcpv6c_enable_changed(NULL, &event_data, NULL);
+    assert_true(fw_port_is_open);
 
     amxc_var_clean(&event_data);
 }
