@@ -258,9 +258,7 @@ static amxc_string_t* option_3_str2hexstr(UNUSED uint32_t opt,
         *pos = '\0';
         if(inet_pton(AF_INET6, str, (void*) &buf) == 1) {
             amxc_string_t str_value;
-            // odhcp6c substracted 10 seconds from the following 2 values
-            preferred += 10;
-            valid += 10;
+
             min_preferred = (preferred < min_preferred) ? preferred : min_preferred;
             min_valid = (valid < min_valid) ? valid : min_valid;
             amxc_string_init(&str_value, 0);
