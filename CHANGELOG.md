@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.1 - 2022-11-29(12:29:27 +0000)
+
+### Fixes
+
+- [tr181][dhcpv6c] lifetime seems to be incorrect
+
 ## Release v0.9.0 - 2022-11-24(14:40:56 +0000)
 
 ### New
