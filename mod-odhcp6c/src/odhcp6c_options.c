@@ -74,6 +74,7 @@ static amxc_string_t* option_cnv_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_cnv_ipv6_2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_3_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_25_str2hexstr(uint32_t opt, const char* value);
+static amxc_string_t* option_24_str2hexstr(uint32_t opt, const char* value);
 static amxc_string_t* option_64_str2hexstr(uint32_t opt, const char* value);
 
 typedef struct {
@@ -88,7 +89,7 @@ odhcp6c_name_conv_t names[] = {
     { "SIP_DOMAIN", 21, option_cnv_str2hexstr },
     { "SIP_IP", 22, option_cnv_ipv6_2hexstr },
     { "RDNSS", 23, option_cnv_ipv6_2hexstr },
-    { "DOMAINS", 24, option_cnv_str2hexstr },
+    { "DOMAINS", 24, option_24_str2hexstr },
     { "PREFIXES", 25, option_25_str2hexstr },
     { "SNTP_IP", 31, option_cnv_ipv6_2hexstr },
     { "NTP_IP", 56, option_cnv_ipv6_2hexstr },
@@ -126,7 +127,7 @@ exit:
 static const char* hex_of(uint32_t number) {
     static char buf[3];
     memset(buf, 0, sizeof(buf));
-    snprintf(buf, sizeof(buf), "%02x", number);
+    snprintf(buf, sizeof(buf), "%02X", number);
     return buf;
 }
 
@@ -174,6 +175,58 @@ static int format_rfc6334_domain_name_representation(amxc_string_t* const string
 exit:
 
     return retval;
+}
+
+static amxc_string_t* option_24_str2hexstr(uint32_t opt,
+                                           const char* value) {
+    amxc_string_t* str = NULL;
+    amxc_string_t* hexstr = NULL;
+
+    amxc_llist_t entries;
+
+    amxc_string_new(&str, 0);
+    amxc_llist_init(&entries);
+
+    if(!str_empty(value)) {
+        amxc_string_setf(str, "%s", value);
+    }
+
+    amxc_string_split_to_llist(str, &entries, ',');
+    amxc_llist_for_each(it, &entries) {
+        amxc_string_t* list_str = NULL;
+        amxc_string_t* list_hexstr = NULL;
+
+        list_str = amxc_container_of(it, amxc_string_t, it);
+        if(str_empty(value)) {
+            continue;
+        }
+
+        list_hexstr = option_cnv_str2hexstr(opt, amxc_string_get(list_str, 0));
+
+        if(list_hexstr == NULL) {
+            continue;
+        }
+
+        format_rfc6334_domain_name_representation(list_hexstr);
+
+        if(str_empty(amxc_string_get(list_hexstr, 0))) {
+            amxc_string_delete(&list_hexstr);
+            continue;
+        }
+
+        if(hexstr == NULL) {
+            amxc_string_new(&hexstr, 0);
+        }
+        amxc_string_appendf(hexstr, "%s00", amxc_string_get(list_hexstr, 0));
+        amxc_string_delete(&list_hexstr);
+    }
+
+    when_null(hexstr, exit);
+
+exit:
+    amxc_llist_clean(&entries, amxc_string_list_it_free);
+    amxc_string_delete(&str);
+    return hexstr;
 }
 
 static amxc_string_t* option_64_str2hexstr(uint32_t opt,

@@ -233,6 +233,8 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     } else if(strcmp(func_name, "options-add") == 0) {
         const char* exp_args = "Interface:Device.IP.Interface.2.,ReceivedOption:" \
             "Tag:21,Value:74657374," \
+            "Tag:24,Value:0262650A736F66746174686F6D6503636F6D000A7" \
+            "36F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00," \
             "Tag:23,Value:2A021802009437F0DAFB5EFFFE5CE090," \
             "Tag:3,Value:0000000100000460000007030005001" \
             "820010470D39B9100D11DDB22996869A4000008C000000E06," \

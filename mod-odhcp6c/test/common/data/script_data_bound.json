@@ -2,7 +2,7 @@
     "ADDRESSES": "2001:470:d39b:9100:d11d:db22:9968:69a4/128,2240,3590",
     "AFTR": "",
     "CER": "",
-    "DOMAINS": "",
+    "DOMAINS": "be.softathome.com,softathome.com,rd.softathome.com",
     "ENV": "/etc/shinit",
     "HOME": "/root",
     "LOGNAME": "root",
