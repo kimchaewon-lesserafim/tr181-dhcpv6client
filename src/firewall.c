@@ -79,6 +79,7 @@ static int firewall_add_service(const char* alias,
     int retval = 0;
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_var_t* tmp = NULL;
     amxc_string_t interface_path;
 
     amxc_string_init(&interface_path, 0);
@@ -91,7 +92,8 @@ static int firewall_add_service(const char* alias,
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "alias", alias);
-    amxc_var_add_key(cstring_t, &args, "interface", amxc_string_get(&interface_path, 0));
+    tmp = amxc_var_add_new_key(&args, "interface");
+    amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&interface_path));
     amxc_var_add_key(cstring_t, &args, "ipversion", "6");
     amxc_var_add_key(cstring_t, &args, "protocol", "UDP"); // Only UDP
     amxc_var_add_key(uint32_t, &args, "destinationPort", DHCP_CLIENT_PORT);
