@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.9.5 - 2023-01-26(07:54:19 +0000)
+
+### Changes
+
+- update DNS data model with hosts from DHCP server pool
+
 ## Release v0.9.4 - 2023-01-09(10:20:08 +0000)
 
 ### Fixes
