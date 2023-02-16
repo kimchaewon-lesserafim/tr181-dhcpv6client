@@ -112,6 +112,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info,
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
+    amxc_var_add_key(bool, &data, "RequestAddresses", info->request_addr);
+    amxc_var_add_key(bool, &data, "RequestPrefixes", info->request_pref);
     if(start == true) {
         char* reqopts = amxd_object_get_value(cstring_t, info->obj, "RequestedOptions", NULL);
         amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);

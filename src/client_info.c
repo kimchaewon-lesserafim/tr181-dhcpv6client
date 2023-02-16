@@ -198,6 +198,8 @@ void client_info_create(amxd_object_t* obj) {
     obj->priv = info;
     info->obj = obj;
     info->intf_path = intf_path;
+    info->request_addr = amxd_object_get_value(bool, obj, "RequestAddresses", NULL);
+    info->request_pref = amxd_object_get_value(bool, obj, "RequestPrefixes", NULL);
     if(amxd_object_get_value(bool, obj, "Enable", NULL) == true) {
         client_info_update(obj, true);
     }

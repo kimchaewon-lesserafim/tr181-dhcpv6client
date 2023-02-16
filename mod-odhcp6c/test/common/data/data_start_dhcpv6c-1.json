@@ -1,6 +1,8 @@
 {
     "Enable" : true,
     "Interface" : "Device.IP.Interface.2.",
+    "RequestAddresses" : false,
+    "RequestPrefixes" : true,
     "RequestedOptions" : "31",
     "SentOption" : [
         { "Tag" : "23", "Value" : "2a021802009437f0dafb5efffe5ce090" },

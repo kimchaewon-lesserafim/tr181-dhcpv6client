@@ -106,7 +106,13 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     amxc_array_append_data(&cmd, (void*) "-f");
     amxc_array_append_data(&cmd, (void*) "-s");
     amxc_array_append_data(&cmd, (void*) "/etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh");
-    amxc_array_append_data(&cmd, (void*) "-P0");
+    if(GET_BOOL(odhcp6c->used_args, "RequestAddresses") == false) {
+        amxc_array_append_data(&cmd, (void*) "-N");
+        amxc_array_append_data(&cmd, (void*) "none");
+    }
+    if(GET_BOOL(odhcp6c->used_args, "RequestPrefixes")) {
+        amxc_array_append_data(&cmd, (void*) "-P0");
+    }
     amxc_array_append_data(&cmd, (void*) "-t120");
     amxc_array_append_data(&cmd, (void*) ifname);
     amxc_array_append_data(&cmd, (void*) "-R");
