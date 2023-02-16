@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.10.0 - 2023-02-16(11:48:14 +0000)
+
+### New
+
+- [dhcpv6client] Implement RequestAddresses and RequestPrefixes parameters
+
 ## Release v0.9.5 - 2023-01-26(07:54:19 +0000)
 
 ### Changes
