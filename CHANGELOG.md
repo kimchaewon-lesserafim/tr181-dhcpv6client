@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.11.0 - 2023-03-13(15:55:18 +0000)
+
+### Fixes
+
+- [DHCPv6] Split client and server plugin
+
 ## Release v0.10.1 - 2023-03-09(09:17:19 +0000)
 
 ### Other
