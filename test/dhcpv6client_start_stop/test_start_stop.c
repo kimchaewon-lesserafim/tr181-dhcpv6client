@@ -166,10 +166,10 @@ void test_can_start_plugin(UNUSED void** state) {
     assert_non_null(dhcpv6c_get_config());
     assert_ptr_equal(dhcpv6c_get_config(), &parser.config);
 
-    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
 
-    server = amxd_dm_findf(&dm, "DHCPv6.Client.1.Server");
+    server = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.Server");
     assert_non_null(server);
 
     str_interface = amxd_object_get_value(cstring_t, client, "Interface", NULL);

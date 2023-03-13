@@ -15,4 +15,4 @@ done
 data='"phys_interf": "'$1'", "action": "'$2'"'$json
 fncdata='{ "mod_name": "mod-odhcp6c", "fnc": "odhcp6c-script", "data": { '$data' } }'
 
-ubus call DHCPv6 update "$fncdata" 
+ubus call DHCPv6Client update "$fncdata" 

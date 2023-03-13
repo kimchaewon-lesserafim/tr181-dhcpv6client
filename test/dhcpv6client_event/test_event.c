@@ -186,8 +186,8 @@ void test_enable_event(UNUSED void** state) {
 
     amxc_var_init(&event_data);
     amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6.Client.cpe-Client-1.");
-    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6.Client.1.");
+    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6Client.Client.cpe-Client-1.");
+    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6Client.Client.1.");
     parameters = amxc_var_add_key(amxc_htable_t, &event_data, "parameters", NULL);
     enable = amxc_var_add_key(amxc_htable_t, parameters, "Enable", NULL);
     enable_from = amxc_var_add_key(bool, enable, "from", true);

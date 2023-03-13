@@ -99,7 +99,7 @@ amxo_parser_t* dhcpv6c_get_parser(void) {
 
 static int dhcpv6c_load_controllers(void) {
     int retval = -1;
-    amxd_object_t* dhcpv6_obj = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6");
+    amxd_object_t* dhcpv6_obj = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client");
     const char* module_dir = GET_CHAR(dhcpv6c_get_config(), "module-client-dir");
     const amxc_var_t* controllers =
         amxd_object_get_param_value(dhcpv6_obj, "ClientSupportedControllers");
@@ -157,7 +157,7 @@ exit:
 }
 
 static void unsubscribe_all_clients_netmodel(void) {
-    amxd_object_t* clients = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.");
+    amxd_object_t* clients = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.");
     when_null_trace(clients, exit, ERROR, "No client(s) found!");
 
     amxd_object_for_each(instance, it, clients) {

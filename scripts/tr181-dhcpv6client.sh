@@ -1,25 +1,19 @@
 #!/bin/sh
 [ -f /etc/environment ] && source /etc/environment
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
-name_c="tr181-dhcpv6client"
-name_s="dhcpv6s-manager"
-#client and manager share the smae pidfile. only one should be started at once
-name_pid="tr181-dhcpv6"
-pid_file="/var/run/${name_pid}.pid"
+name="tr181-dhcpv6client"
 
 case $1 in
     start|boot)
-        if [ ! -f $pid_file ]; then
-            ${name_c} -D
-        fi
+        ${name} -D
         ;;
     stop|shutdown)
-        if [ -f $pid_file ]; then
-            kill `cat $pid_file`
+        if [ -f "/var/run/${name}.pid" ]; then
+            kill $(cat "/var/run/${name}.pid")
         fi
         ;;
     debuginfo)
-        ubus-cli "DHCPv6.?"
+        ubus-cli "DHCPv6Client.?"
         ;;
     restart)
         $0 stop

@@ -14,7 +14,7 @@
 include "../../odl/dhcpv6c_definition.odl";
 
 %populate {
-    object DHCPv6 {
+    object DHCPv6Client {
         object 'Client' {
             instance add(1, 'wan', 'Alias' = "wan") {
                 parameter 'Enable' = true;

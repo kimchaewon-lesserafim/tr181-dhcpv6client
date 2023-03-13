@@ -216,7 +216,7 @@ void test_method_client_started(UNUSED void** state) {
     assert_int_equal(dm_client_started("dm_client_started", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
 
-    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
     assert_string_equal(str_status, "Error_Misconfigured");
@@ -252,7 +252,7 @@ void test_method_client_misconfigured(UNUSED void** state) {
     assert_int_equal(dm_client_misconfigured("dm_client_misconfigured", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
 
-    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
     assert_string_equal(str_status, "Error_Misconfigured");
@@ -263,7 +263,7 @@ void test_method_client_misconfigured(UNUSED void** state) {
 }
 
 void test_method_client_renew(UNUSED void** state) {
-    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     amxc_var_t retval;
     amxc_var_t args;
 
@@ -279,7 +279,7 @@ void test_method_client_renew(UNUSED void** state) {
 }
 
 void test_method_client_update(UNUSED void** state) {
-    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6.");
+    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.");
     amxc_var_t* data = NULL;
     amxc_var_t retval;
     amxc_var_t args;
@@ -344,7 +344,7 @@ void test_method_client_stopped(UNUSED void** state) {
     assert_int_equal(dm_client_stopped("dm_client_stopped", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
 
-    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
     assert_string_equal(str_status, "Disabled");

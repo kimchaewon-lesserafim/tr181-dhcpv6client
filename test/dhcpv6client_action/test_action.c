@@ -167,13 +167,13 @@ void test_object_delete(UNUSED void** state) {
     amxd_trans_t trans;
 
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Client.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.");
     amxd_trans_del_inst(&trans, 0, "ETH1");
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
     amxd_trans_clean(&trans);
 
     amxd_trans_init(&trans);
-    amxd_trans_select_pathf(&trans, "DHCPv6.Client.");
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.");
     amxd_trans_del_inst(&trans, 1, NULL);
     assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_invalid_action);
     amxd_trans_clean(&trans);

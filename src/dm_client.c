@@ -93,7 +93,7 @@ amxd_object_t* dm_get_client(amxc_var_t* args) {
     amxd_object_t* dm_client = NULL;
     const char* interface = GET_CHAR(args, "Interface");
     when_str_empty_trace(interface, exit, ERROR, "Interface args is null");
-    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
+    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']",
                               interface);
 exit:
     return dm_client;

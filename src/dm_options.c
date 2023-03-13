@@ -92,8 +92,8 @@ int dm_options_add(UNUSED const char* function_name,
     when_str_empty(server, exit);
     client_path = strdup(server);
     when_str_empty(client_path, exit);
-    // server = "DHCPv6.Client.1.Server.1." - > "DHCPv6.Client.1."
-    client_path[16] = '\0';
+    // server = "DHCPv6Client.Client.1.Server.1." - > "DHCPv6Client.Client.1."
+    client_path[22] = '\0';
     option = amxd_dm_findf(dhcpv6c_get_dm(), "%s.ReceivedOption.", client_path);
 
     amxd_trans_init(&trans);

@@ -87,7 +87,7 @@ amxd_status_t _client_renew(amxd_object_t* object,
     amxc_var_init(&params);
     amxd_object_get_params(object, &params, amxd_dm_access_public);
 
-    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.%s.",
+    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.%s.",
                               GET_CHAR(&params, "Alias"));
     when_null(dm_client, exit);
     mod_name = amxd_object_get_value(cstring_t, dm_client, "Controller", NULL);
@@ -178,7 +178,7 @@ int dm_client_stopped(UNUSED const char* function_name,
     interface = GET_CHAR(args, "Interface");
     when_str_empty(interface, exit);
 
-    dm_dhcp_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']",
+    dm_dhcp_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']",
                                    interface);
     when_null(dm_dhcp_client, exit);
 
@@ -203,7 +203,7 @@ int dm_client_started(UNUSED const char* function_name,
     int retval = -1;
     const char* interface = GET_CHAR(args, "Interface");
     amxd_object_t* dm_dhcp_client =
-        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']", interface);
+        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']", interface);
 
     when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
                     "for %s not found", interface);
@@ -227,7 +227,7 @@ int dm_client_misconfigured(UNUSED const char* function_name,
     int retval = -1;
     const char* interface = GET_CHAR(args, "Interface");
     amxd_object_t* dm_dhcp_client =
-        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.[Interface=='%s']", interface);
+        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']", interface);
     when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
                     "for %s not found", interface);
 

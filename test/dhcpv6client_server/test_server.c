@@ -173,7 +173,7 @@ void test_server_add(UNUSED void** state) {
     amxc_var_t data;
     amxc_var_t ret;
 
-    assert_non_null(amxd_dm_findf(&dm, "DHCPv6.Client.1.Server"));
+    assert_non_null(amxd_dm_findf(&dm, "DHCPv6Client.Client.1.Server"));
 
     amxc_var_init(&data);
     amxc_var_init(&ret);
@@ -188,7 +188,7 @@ void test_server_add(UNUSED void** state) {
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
 
-    amxd_object_t* server = amxd_dm_findf(&dm, "DHCPv6.Client.1.Server.1.");
+    amxd_object_t* server = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.Server.1.");
     assert_non_null(server);
     duid = amxd_object_get_value(cstring_t, server, "DUID", NULL);
     assert_string_equal(duid, expected_duid);

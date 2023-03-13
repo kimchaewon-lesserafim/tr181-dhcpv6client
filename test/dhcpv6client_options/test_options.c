@@ -193,17 +193,17 @@ void test_options_add(UNUSED void** state) {
     amxc_var_delete(&data);
     amxc_var_clean(&ret);
 
-    option_obj = amxd_dm_findf(&dm, "DHCPv6.Client.1.ReceivedOption.1");
+    option_obj = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.ReceivedOption.1");
     server_path = amxd_object_get_value(cstring_t, option_obj, "Server", NULL);
-    assert_string_equal(server_path, "DHCPv6.Client.1.Server.1.");
+    assert_string_equal(server_path, "DHCPv6Client.Client.1.Server.1.");
     free(server_path);
 
-    option_obj = amxd_dm_findf(&dm, "DHCPv6.Client.1.ReceivedOption.5");
+    option_obj = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.ReceivedOption.5");
     server_path = amxd_object_get_value(cstring_t, option_obj, "Server", NULL);
-    assert_string_equal(server_path, "DHCPv6.Client.1.Server.2.");
+    assert_string_equal(server_path, "DHCPv6Client.Client.1.Server.2.");
     free(server_path);
 
-    client = amxd_dm_findf(&dm, "DHCPv6.Client.1.");
+    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
     assert_string_equal(str_status, "Enabled");
@@ -214,15 +214,15 @@ void test_options_removed(UNUSED void** state) {
     amxd_object_t* client = NULL;
     amxd_object_t* option_obj = NULL;
 
-    client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6.Client.1");
+    client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.1");
     assert_non_null(client);
 
-    dm_options_remove("DHCPv6.Client.1.Server.2.", client);
+    dm_options_remove("DHCPv6Client.Client.1.Server.2.", client);
     // should be removed
-    option_obj = amxd_dm_findf(&dm, "DHCPv6.Client.1.ReceivedOption.5");
+    option_obj = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.ReceivedOption.5");
     assert_null(option_obj);
     // should NOT be removed
-    option_obj = amxd_dm_findf(&dm, "DHCPv6.Client.1.ReceivedOption.1");
+    option_obj = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.ReceivedOption.1");
     assert_non_null(option_obj);
 }
 
@@ -233,8 +233,8 @@ void test_options_change_interface_event(UNUSED void** state) {
 
     amxc_var_init(&event_data);
     amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6.Client.cpe-Client-1.");
-    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6.Client.1.");
+    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6Client.Client.cpe-Client-1.");
+    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6Client.Client.1.");
     parameters = amxc_var_add_key(amxc_htable_t, &event_data, "parameters", NULL);
     intf = amxc_var_add_key(amxc_htable_t, parameters, "Interface", NULL);
     amxc_var_add_key(cstring_t, intf, "from", "Device.IP.Interface.2.");
