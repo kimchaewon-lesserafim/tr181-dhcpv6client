@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.12.0 - 2023-03-28(12:10:17 +0000)
+
+### New
+
+- [DHCPv6 client] Client does not go in error when interface is down
+
 ## Release v0.11.0 - 2023-03-13(15:55:18 +0000)
 
 ### Fixes
