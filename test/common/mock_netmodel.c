@@ -59,6 +59,8 @@
 ****************************************************************************/
 
 #include "mock_netmodel.h"
+#include "mock_amxp.h"
+#include "client_info.h"
 
 #include <setjmp.h>
 #include <cmocka.h>
@@ -93,9 +95,10 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
                                                      UNUSED const char* flag,
                                                      const char* traverse,
                                                      amxp_slot_fn_t handler,
-                                                     UNUSED void* userdata) {
+                                                     void* userdata) {
     amxc_var_t data;
     amxc_var_t* ht_data = NULL;
+
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_LIST);
 
@@ -107,7 +110,6 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
     openQuery_isUp_callback = handler;
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
-
     // 1. call function with no data
     handler("NetModel.Intf.ip-wan.Query.1.", &data, userdata);
     // 2. call function with empty strings
@@ -139,8 +141,9 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
                                                               UNUSED const char* flag,
                                                               const char* traverse,
                                                               amxp_slot_fn_t handler,
-                                                              UNUSED void* userdata) {
+                                                              void* userdata) {
     amxc_var_t data;
+    client_info_t* info = (client_info_t*) userdata;
     amxc_var_init(&data);
 
     assert_non_null(traverse);
@@ -164,6 +167,21 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
         amxc_var_set(cstring_t, &data, "01:02:03:04:05:06");
         handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
         // 4. call with same data
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    } else if(strcmp(name, "NetDevName") == 0) {
+        // 1. call function with no data
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+        // 2. call with usefull data
+        amxc_var_set(cstring_t, &data, "eth0");
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+        // 3. call function with empty string, expect timer
+        amxc_var_set(cstring_t, &data, "");
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+        mock_amxp_trigger_timer(info->timer_physdown);
+        // 4. call with usefull data
+        amxc_var_set(cstring_t, &data, "eth0");
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+        // 5. call with same data
         handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
     } else {
         assert_string_equal(name, "unknown");

@@ -73,6 +73,59 @@
 
 #define ME "dhcpv6c"
 
+static void client_isup_netmodel_cb(UNUSED const char* sig_name,
+                                    const amxc_var_t* data,
+                                    void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    const char* intf_name = NULL;
+
+    when_null(data, exit);
+    when_null(info, exit);
+    when_null(info->obj, exit);
+
+    intf_name = amxc_var_constcast(cstring_t, data);
+    SAH_TRACEZ_INFO(ME, "intf_path %s: intf_name %s -> %s",
+                    info->intf_path, info->intf_name, intf_name);
+
+    when_null_trace(info->intf_name, update, INFO, "No interface previously set so backend not started");
+
+    // If interface is not up, start the timer to stop the backend
+    if((intf_name == NULL ) || (intf_name[0] == '\0')) {
+        int32_t time = amxd_object_get_value(int32_t, info->obj, "ResetOnPhysDownTimeout", NULL);
+        SAH_TRACEZ_INFO(ME, "%s stopping client on intf %s", info->intf_path, info->intf_name);
+        amxp_timer_stop(info->timer_physdown);
+
+        if(time > 0) {
+            SAH_TRACEZ_INFO(ME, "Timer started");
+            amxp_timer_start(info->timer_physdown, time);
+        }
+        // directly shutdown if timer == 0
+        if(time == 0) {
+            SAH_TRACEZ_INFO(ME, "Directly stopped");
+            dm_dhcpv6c_start_stop_client(info, false);
+        }
+        // otherwise, never shutdown
+    } else {
+        // If interface name have changed stop backend
+        when_false_trace(strcmp(info->intf_name, intf_name) != 0, exit, INFO, "No change in interface name");
+        SAH_TRACEZ_INFO(ME, "Directly stopped to be restarted");
+        dm_dhcpv6c_start_stop_client(info, false);
+    }
+    free(info->intf_name);
+    info->intf_name = NULL;
+
+update:
+    if((intf_name != NULL) && (intf_name[0] != '\0')) {
+        amxp_timer_stop(info->timer_physdown);
+
+        info->intf_name = strdup(intf_name);
+        dm_dhcpv6c_start(info);
+    }
+
+exit:
+    return;
+}
+
 static void client_intf_netmodel_cb(UNUSED const char* sig_name,
                                     const amxc_var_t* data,
                                     void* priv) {
@@ -89,21 +142,39 @@ static void client_intf_netmodel_cb(UNUSED const char* sig_name,
     SAH_TRACEZ_INFO(ME, "intf_path %s: intf_name %s -> %s",
                     info->intf_path, info->intf_name, intf_name);
 
-    if((info->intf_name != NULL) && (intf_name != NULL)) {
-        if(strcmp(info->intf_name, intf_name) == 0) {
-            goto exit;
-        }
-    }
+    if((intf_name == NULL) || (ll_addr == NULL)) {
+        // Stop backend if the interface is removed
+        SAH_TRACEZ_INFO(ME, "%s stop client on intf %s", info->intf_path, info->intf_name);
 
-    if((info->intf_name != NULL) || (ll_addr == NULL)) {
+        if(info->q_isup != NULL) {
+            netmodel_closeQuery(info->q_isup);
+            info->q_isup = NULL;
+        }
+
+        amxp_timer_stop(info->timer_physdown);
+
         dm_dhcpv6c_start_stop_client(info, false);
         free(info->intf_name);
         info->intf_name = NULL;
+
+    } else {
+        // else interface have changed, will be handle by the isup query
+        if(info->q_isup == NULL) {
+            info->q_isup = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
+                                                                "tr181-dhcpv6client", "NetDevName",
+                                                                "ipv6 && netdev-up",
+                                                                netmodel_traverse_down,
+                                                                client_isup_netmodel_cb, (void*) info);
+            if(info->q_isup != NULL) {
+                SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for isup %s",
+                                info->intf_path);
+            } else {
+                SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel");
+            }
+        }
+        // else the query is already open for the interface
     }
-    if((intf_name != NULL) && (intf_name[0] != '\0') && (ll_addr != NULL)) {
-        info->intf_name = strdup(intf_name);
-        dm_dhcpv6c_start(info);
-    }
+
 exit:
     return;
 }
@@ -126,19 +197,20 @@ static void client_lladdr_netmodel_cb(UNUSED const char* sig_name,
     }
     info->ll_addr = strdup(ll_addr);
     dm_client_duid_set(info->obj, ll_addr);
-    if(info->q_lladdr != NULL) {
-        netmodel_closeQuery(info->q_lladdr);
-        info->q_lladdr = NULL;
-    }
+
 exit:
     return;
 }
 
 void client_info_clear(client_info_t* info) {
     when_null(info, exit);
+    amxp_timer_delete(&(info->timer_physdown));
     if(info->q_name != NULL) {
         dm_dhcpv6c_start_stop_client(info, false);
         netmodel_closeQuery(info->q_name);
+    }
+    if(info->q_isup != NULL) {
+        netmodel_closeQuery(info->q_isup);
     }
     if(info->q_lladdr != NULL) {
         amxd_object_set_value(cstring_t, info->obj, "DUID", "");
@@ -161,7 +233,6 @@ void client_info_update(amxd_object_t* obj, bool enabled) {
     when_null_trace(obj->priv, exit, ERROR, "info ptr not set in obj->priv");
     info = (client_info_t*) obj->priv;
     if(enabled == true) {
-
         info->q_name = netmodel_openQuery_getAddrs((const char*) info->intf_path,
                                                    "tr181-dhcpv6client", "ipv6 && link", netmodel_traverse_down,
                                                    client_intf_netmodel_cb, (void*) info);
@@ -172,14 +243,31 @@ void client_info_update(amxd_object_t* obj, bool enabled) {
             SAH_TRACEZ_ERROR(ME, "Failed to add a query to netmodel");
         }
     } else {
+        amxp_timer_stop(info->timer_physdown);
+
         dm_dhcpv6c_start_stop_client(info, false);
         if(info->q_name != NULL) {
             netmodel_closeQuery(info->q_name);
             info->q_name = NULL;
         }
+        if(info->q_isup != NULL) {
+            netmodel_closeQuery(info->q_isup);
+            info->q_isup = NULL;
+        }
         free(info->intf_name);
         info->intf_name = NULL;
     }
+exit:
+    return;
+}
+
+static void dhcpv6c_delay_stop_phys_down(UNUSED amxp_timer_t* local_timer,
+                                         void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    when_null_trace(info, exit, ERROR, "No private data for delayed shutdown in client");
+
+    dm_dhcpv6c_start_stop_client(info, false);
+
 exit:
     return;
 }
@@ -200,6 +288,7 @@ void client_info_create(amxd_object_t* obj) {
     info->intf_path = intf_path;
     info->request_addr = amxd_object_get_value(bool, obj, "RequestAddresses", NULL);
     info->request_pref = amxd_object_get_value(bool, obj, "RequestPrefixes", NULL);
+    amxp_timer_new(&(info->timer_physdown), dhcpv6c_delay_stop_phys_down, info);
     if(amxd_object_get_value(bool, obj, "Enable", NULL) == true) {
         client_info_update(obj, true);
     }

@@ -84,8 +84,10 @@ extern "C"
 
 typedef struct _client_info {
     netmodel_query_t* q_name;
+    netmodel_query_t* q_isup;
     netmodel_query_t* q_lladdr;
     amxd_object_t* obj;
+    amxp_timer_t* timer_physdown;
     char* ll_addr;
     char* intf_name;
     char* intf_path;

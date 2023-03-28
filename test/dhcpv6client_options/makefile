@@ -11,7 +11,10 @@ MOCK_WRAP=amxm_so_open \
           netmodel_openQuery_getAddrs \
           netmodel_cleanup \
           netmodel_initialize \
-          netmodel_closeQuery
+          netmodel_closeQuery \
+          amxp_timer_new \
+          amxp_timer_delete \
+          amxp_timer_start
 
 LDFLAGS += -g $(addprefix $(WRAP_FUNC),$(MOCK_WRAP))
 

@@ -82,6 +82,21 @@
             %unique %key string Alias;
 
             /**
+             * A DHCP client is never started before its lower layers are up. Whether and
+             * when the DHCP client should be shut down again when one of the lower layers
+             * go down can be configured by this parameter. If it is set to zero, which is
+             * the default, the DHCP client is shut down immediately after a lower layer
+             * went down. A positive value indicates a timeout in milliseconds:
+             * the DHCP client will only be shut down if a lower layer remains down for at
+             * least ResetOnPhysDownTimeout milliseconds. A negative value indicates that
+             * the DHCP client should never be shut down based on lower layer states.
+             * In any case, when the lower layers are up again, the DHCP client is always
+             * restarted if it was down.
+             * @version V1.0
+             */
+            %protected %persistent int32 ResetOnPhysDownTimeout = 1000;
+
+            /**
              * The value MUST be the Path Name of a row in the IP.Interface table.
              * If the referenced object is deleted, the parameter value MUST be set to an empty string.
              * The IP Interface associated with the Client entry. This will reference an IPv6-capable interface
@@ -392,6 +407,10 @@
     on event "dm:object-changed" call dhcpv6c_enable_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" &&
                 contains("parameters.Enable")';
+    
+    on event "dm:object-changed" call dhcpv6c_timer_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
+                    contains("parameters.ResetOnPhysDownTimeout")';
 
     on event "dm:object-changed" call dhcpv6c_object_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and

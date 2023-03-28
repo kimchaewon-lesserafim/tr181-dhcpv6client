@@ -85,7 +85,9 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                     (client_is_enabled ? "true" : "false"));
 
     dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", datapath);
+
     when_null(dm_client, exit);
+
     client_info_update(dm_client, client_is_enabled);
 
     intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
@@ -132,6 +134,35 @@ void _dhcpv6c_instance_added(UNUSED const char* const event_name,
     when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
 
     client_info_create(instance);
+exit:
+    return;
+}
+
+void _dhcpv6c_timer_changed(UNUSED const char* const event_name,
+                            const amxc_var_t* const event_data,
+                            UNUSED void* const priv) {
+    amxd_object_t* client = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    int32_t time = GET_UINT32(event_data, "parameters.ResetOnPhysDownTimeout.to");
+    client_info_t* info = NULL;
+    when_null_trace(client, exit, ERROR, "object is null");
+    info = (client_info_t*) client->priv;
+
+    SAH_TRACEZ_INFO(ME, "time <%d> changed", time);
+
+    //timer is started need to restart it with good timing
+    if((amxp_timer_get_state(info->timer_physdown) == amxp_timer_started) || (amxp_timer_get_state(info->timer_physdown) == amxp_timer_running)) {
+        amxp_timer_stop(info->timer_physdown);
+        if(time > 0) {
+            SAH_TRACEZ_INFO(ME, "Timer started");
+            amxp_timer_start(info->timer_physdown, time);
+        }
+        // directly shutdown if timer == 0
+        if(time == 0) {
+            SAH_TRACEZ_INFO(ME, "Directly stopped");
+            dm_dhcpv6c_start_stop_client(info, false);
+        }
+        // otherwise, never shutdown
+    }
 exit:
     return;
 }
