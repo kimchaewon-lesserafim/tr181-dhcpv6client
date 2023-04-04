@@ -99,11 +99,19 @@ int dm_options_add(UNUSED const char* function_name,
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxc_var_for_each(var, GET_ARG(args, "ReceivedOption")) {
+        amxd_object_t* option_obj = amxd_object_findf(option, ".[Tag == '%u' && Server == '%s'].", GET_UINT32(var, "Tag"), server);
+        amxc_ts_t ts;
+        amxc_ts_now(&ts);
         amxd_trans_select_object(&trans, option);
-        amxd_trans_add_inst(&trans, 0, NULL);
-        amxd_trans_set_value(cstring_t, &trans, "Server", server);
+        if(option_obj == NULL) {
+            amxd_trans_add_inst(&trans, 0, NULL);
+            amxd_trans_set_value(cstring_t, &trans, "Server", server);
+        } else {
+            amxd_trans_select_object(&trans, option_obj);
+        }
         amxd_trans_set_value(uint32_t, &trans, "Tag", GET_UINT32(var, "Tag"));
         amxd_trans_set_value(cstring_t, &trans, "Value", GET_CHAR(var, "Value"));
+        amxd_trans_set_value(amxc_ts_t, &trans, "LastUpdate", &ts);
     }
     retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
     amxd_trans_clean(&trans);
@@ -112,11 +120,11 @@ int dm_options_add(UNUSED const char* function_name,
     client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", client_path);
     when_null(client, exit);
     dm_client_status(client, dhcpv6c_status_enabled);
-    retval = 0;
+
 exit:
     amxc_var_set(int32_t, ret, retval);
     free(client_path);
-    return 0;
+    return retval;
 }
 
 int dm_options_remove(const char* server,

@@ -233,18 +233,33 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
         const char* exp_args = "DUID:00030001d8fb5e5ce090,Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "options-add") == 0) {
-        const char* exp_args = "Interface:Device.IP.Interface.2.,ReceivedOption:" \
-            "Tag:21,Value:74657374," \
-            "Tag:24,Value:0262650A736F66746174686F6D6503636F6D000A7" \
-            "36F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00," \
-            "Tag:23,Value:2A021802009437F0DAFB5EFFFE5CE090," \
-            "Tag:3,Value:0000000100000460000007030005001" \
-            "820010470D39B9100D11DDB22996869A4000008C000000E06," \
-            "Tag:1,Value:00030001021018010C01," \
-            "Tag:2,Value:00030001D8FB5E5CE090,Tag:7,Value:FF," \
-            "Tag:25,Value:000000010000046500000708001A0019" \
-            "000008CA00000E103C20010470D39B91E00000000000000000," \
-            "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
+        static int nr_add_called = 0;
+        const char* exp_args = NULL;
+        // The second time this function is called should come from the update function
+        if(++nr_add_called == 1) {
+            exp_args = "Interface:Device.IP.Interface.2.,ReceivedOption:" \
+                "Tag:21,Value:74657374," \
+                "Tag:24,Value:0262650A736F66746174686F6D6503636F6D000A7" \
+                "36F66746174686F6D6503636F6D000272640A736F66746174686F6D6503636F6D00," \
+                "Tag:23,Value:2A021802009437F0DAFB5EFFFE5CE090," \
+                "Tag:3,Value:0000000100000460000007030005001" \
+                "820010470D39B9100D11DDB22996869A4000008C000000E06," \
+                "Tag:1,Value:00030001021018010C01," \
+                "Tag:2,Value:00030001D8FB5E5CE090,Tag:7,Value:FF," \
+                "Tag:25,Value:000000010000046500000708001A0019" \
+                "000008CA00000E103C20010470D39B91E00000000000000000," \
+                "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
+        } else {
+            exp_args = "Interface:Device.IP.Interface.2.,ReceivedOption:" \
+                "Tag:32,Value:0E10," \
+                "Tag:23,Value:2A021802009437F0DAFB5EFFFE5CE090," \
+                "Tag:3,Value:0000000100000465000007080005001820010470D39B9100D11DDB22996869A4000008CA00000E10," \
+                "Tag:1,Value:00030001021018010C01," \
+                "Tag:2,Value:00030001D8FB5E5CE090," \
+                "Tag:7,Value:FF," \
+                "Tag:25,Value:000000010000046500000708001A0019000008CA00000E103C20010470D39B91E00000000000000000," \
+                "Tag:31,Value:2A021802009437F0DAFB5EFFFE5CE090";
+        }
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "client-stopped") == 0) {
         const char* exp_args = "Interface:Device.IP.Interface.2.";

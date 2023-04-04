@@ -8,7 +8,7 @@
      */
     %persistent object DHCPv6Client {
         /**
-        * Only modules that are added to this comma seperated list can be configured
+        * Only modules that are added to this comma separated list can be configured
         * in the Controller parameter under the Client.
         * The name used should be the name of the so file without the extension.
         *
@@ -398,6 +398,12 @@
                 * type string
                 */
                 %read-only string Server;
+
+                /**
+                 * Timestamp for when this ReceivedOption last received an update
+                 * @version 1.0
+                 */
+                %protected %read-only datetime LastUpdate;
             }
         }
     }

@@ -175,6 +175,7 @@ static int actions_updated(const char* interface,
     char* server = server_add(interface, GET_CHAR(args, "SERVER"),
                               GET_CHAR(args, "OPTION_2"),
                               GET_CHAR(args, "OPTION_32"));
+    received_options_add((const char*) server, interface, args);
     free(server);
     return 0;
 }
