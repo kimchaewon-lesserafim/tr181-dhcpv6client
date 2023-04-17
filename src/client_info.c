@@ -191,13 +191,17 @@ static void client_lladdr_netmodel_cb(UNUSED const char* sig_name,
     ll_addr = amxc_var_constcast(cstring_t, data);
     SAH_TRACEZ_INFO(ME, "intf_path %s: mac addr %s -> %s",
                     info->intf_path, info->ll_addr, ll_addr);
-    when_str_empty(ll_addr, exit);
+
     if(info->ll_addr != NULL) {
         free(info->ll_addr);
     }
-    info->ll_addr = strdup(ll_addr);
-    dm_client_duid_set(info->obj, ll_addr);
 
+    if(((ll_addr) == ((void*) 0)) || (*(ll_addr) == 0)) {
+        amxd_object_set_value(cstring_t, info->obj, "DUID", "");
+    } else {
+        info->ll_addr = strdup(ll_addr);
+        dm_client_duid_set(info->obj, ll_addr);
+    }
 exit:
     return;
 }

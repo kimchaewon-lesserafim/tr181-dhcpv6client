@@ -121,7 +121,6 @@ int dm_client_init(amxd_object_t* client) {
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     amxd_trans_select_object(&trans, client);
     amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
-    amxd_trans_set_value(cstring_t, &trans, "DUID", "");
 
     SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)",
                     amxd_trans_apply(&trans, dhcpv6c_get_dm()));
