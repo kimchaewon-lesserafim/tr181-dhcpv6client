@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.1 - 2023-04-17(12:05:02 +0000)
+
+### Fixes
+
+- [dhcpv6-client] DUID is sometime empty/removed in DM
+
 ## Release v0.13.0 - 2023-04-04(10:42:33 +0000)
 
 ### New
