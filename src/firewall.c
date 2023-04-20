@@ -64,15 +64,7 @@
 // sahtrace
 #define ME "firewall"
 
-static amxb_bus_ctx_t* bus = NULL;
 static amxc_var_t* services = NULL;  // database for key value pairs: interface (key) / Firewall.X_Prpl_Service.Alias
-
-static amxb_bus_ctx_t* get_bus(void) {
-    if(bus == NULL) {
-        bus = amxb_be_who_has(FIREWALL_OBJECT);
-    }
-    return bus;
-}
 
 static int firewall_add_service(const char* alias,
                                 const char* interface) {
@@ -95,11 +87,11 @@ static int firewall_add_service(const char* alias,
     tmp = amxc_var_add_new_key(&args, "interface");
     amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&interface_path));
     amxc_var_add_key(cstring_t, &args, "ipversion", "6");
-    amxc_var_add_key(cstring_t, &args, "protocol", "UDP"); // Only UDP
+    amxc_var_add_key(cstring_t, &args, "protocol", "17"); // Only UDP
     amxc_var_add_key(uint32_t, &args, "destinationPort", DHCP_CLIENT_PORT);
     amxc_var_add_key(bool, &args, "enable", true);
 
-    if(AMXB_STATUS_OK != amxb_call(get_bus(), FIREWALL_OBJECT, "setService",
+    if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "setService",
                                    &args, &ret, 5)) {
         SAH_TRACEZ_ERROR(ME, "failed to open firewall port on interface[%s]",
                          interface);
@@ -173,7 +165,7 @@ int firewall_close_dhcp_port(const char* interface,
         amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
         amxc_var_add_key(cstring_t, &args, "alias", alias);
 
-        if(AMXB_STATUS_OK != amxb_call(get_bus(), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
+        if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
             SAH_TRACEZ_ERROR(ME, "failed to remove firewall service[%s]", alias);
             goto loop;
         }
