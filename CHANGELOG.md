@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.3 - 2023-05-04(10:02:57 +0000)
+
+### Fixes
+
+- [tr181-dhcpv6client] Filling in the Client DUID sometimes crashes the plugin
+
 ## Release v0.13.2 - 2023-04-20(13:12:57 +0000)
 
 ### Fixes
