@@ -194,6 +194,7 @@ static void client_lladdr_netmodel_cb(UNUSED const char* sig_name,
 
     if(info->ll_addr != NULL) {
         free(info->ll_addr);
+        info->ll_addr = NULL;
     }
 
     if(((ll_addr) == ((void*) 0)) || (*(ll_addr) == 0)) {
@@ -289,6 +290,7 @@ void client_info_create(amxd_object_t* obj) {
     info = (client_info_t*) calloc(1, sizeof(client_info_t));
     obj->priv = info;
     info->obj = obj;
+    info->ll_addr = NULL;
     info->intf_path = intf_path;
     info->request_addr = amxd_object_get_value(bool, obj, "RequestAddresses", NULL);
     info->request_pref = amxd_object_get_value(bool, obj, "RequestPrefixes", NULL);
