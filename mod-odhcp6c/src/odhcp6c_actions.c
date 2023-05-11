@@ -113,6 +113,7 @@ static int actions_started(UNUSED const char* interface,
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
 
     retval = amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
+    (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "Fnc \"client-started\" returned %d", retval);
 
     amxc_var_clean(&data);
@@ -153,6 +154,7 @@ static char* server_add(const char* interface,
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-add", &data, &ret);
     path = amxc_var_dyncast(cstring_t, &ret);
+    (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "Fnc \"server-add\" returned %d, server %s", retval, path);
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
@@ -208,6 +210,7 @@ static int actions_unbound(const char* interface,
     amxc_var_add_key(cstring_t, &data, "DUID", GET_CHAR(args, "OPTION_2"));
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
+    (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "Fnc \"server-remove\" returned %d", retval);
 
     amxc_var_clean(&data);

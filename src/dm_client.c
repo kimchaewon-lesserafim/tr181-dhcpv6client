@@ -84,6 +84,7 @@ void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status) {
     amxd_trans_select_object(&trans, client);
     amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
     retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)", retval);
 exit:
     amxd_trans_clean(&trans);
@@ -110,6 +111,7 @@ static int dm_client_remove_children_cb(UNUSED amxd_object_t* templ,
 int dm_client_init(amxd_object_t* client) {
     amxd_trans_t trans;
     dhcpv6c_status_t status = dhcpv6c_status_error_misconfigure;
+    int retval = -1;
 
     amxd_trans_init(&trans);
     when_null_trace(client, exit, ERROR, "DM Client is null");
@@ -122,8 +124,9 @@ int dm_client_init(amxd_object_t* client) {
     amxd_trans_select_object(&trans, client);
     amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
 
-    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)",
-                    amxd_trans_apply(&trans, dhcpv6c_get_dm()));
+    retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    (void) retval;     // use variable when tracing is disabled
+    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)", retval);
 exit:
     amxd_trans_clean(&trans);
     return 0;

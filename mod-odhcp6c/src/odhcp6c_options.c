@@ -349,6 +349,7 @@ void received_options_add(const char* server,
         }
     }
     retval = amxm_execute_function(NULL, MOD_CORE, "options-add", &data, &ret);
+    (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "Fnc \"options-add\" returned %d", retval);
 
     amxc_var_clean(&data);
