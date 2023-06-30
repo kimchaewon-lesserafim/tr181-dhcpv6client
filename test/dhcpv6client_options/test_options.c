@@ -144,8 +144,6 @@ int test_setup(UNUSED void** state) {
 
     _dummy_main(0, &dm, &parser);
 
-    dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
-    dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
     handle_events();
     assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);

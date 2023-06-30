@@ -104,6 +104,16 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     return 0;
 }
 
+int __wrap_amxm_so_open(amxm_shared_object_t** so,
+                        const char* shared_object_name,
+                        const char* const path_to_so);
+
+int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
+    return 0;
+}
+
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
 
@@ -129,10 +139,6 @@ int test_setup(UNUSED void** state) {
     amxb_register(bus_ctx, &dm);
 
     _dummy_main(0, &dm, &parser);
-
-    dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
-    dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
-
     handle_events();
     return 0;
 }

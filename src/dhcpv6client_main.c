@@ -81,6 +81,7 @@
 typedef struct _dhcpv6_client {
     amxd_dm_t* dm;
     amxo_parser_t* parser;
+    amxm_shared_object_t* so;
 } _dhcpv6_client_t;
 
 static _dhcpv6_client_t app;
@@ -121,6 +122,61 @@ static int dhcpv6c_load_controllers(void) {
                           "Loading controller '%s' failed", name);
     }
 
+exit:
+    amxc_string_clean(&mod_path);
+    amxc_var_clean(&lcontrollers);
+    return retval;
+}
+
+
+static int load_module(const char* dir, const char* module, const char* controller) {
+    const char* path = NULL;
+    amxc_string_t path_str;
+    int rv = -1;
+
+    amxc_string_init(&path_str, 0);
+    when_str_empty_trace(module, exit, ERROR, "controller string is empty");
+
+    amxc_string_setf(&path_str, "%s/%s.so", dir, module);
+    path = amxc_string_get(&path_str, 0);
+
+    SAH_TRACEZ_NOTICE(ME, "Load module[%s] for %s", path, controller);
+
+    rv = amxm_so_open(&app.so, controller, path);
+    when_failed_trace(rv, exit, WARNING,
+                      "Loading controller '%s' failed", controller);
+exit:
+    amxc_string_clean(&path_str);
+    return rv;
+}
+
+static int dhcpv6c_load_fw_controllers(void) {
+    int retval = -1;
+    amxd_object_t* dhcpv6_obj = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client");
+    const char* module_dir = GET_CHAR(dhcpv6c_get_config(), "fw-directory");
+    const amxc_var_t* controllers =
+        amxd_object_get_param_value(dhcpv6_obj, "SupportedFWControllers");
+    amxc_var_t lcontrollers;
+    amxc_string_t mod_path;
+
+    amxc_var_init(&lcontrollers);
+    amxc_string_init(&mod_path, 0);
+    when_str_empty_trace(module_dir, exit, ERROR, "Missing or empty " \
+                         "parameter 'fw-directory'");
+    retval = amxd_status_parameter_not_found;
+    when_null_trace(controllers, exit, ERROR, "Missing parameter 'ClientSupportedControllers'");
+    amxc_var_convert(&lcontrollers, controllers, AMXC_VAR_ID_LIST);
+    amxc_var_for_each(controller, &lcontrollers) {
+        const char* name = GET_CHAR(controller, NULL);
+        when_null_trace(name, exit, ERROR, "Can't get controller name");
+        amxc_string_setf(&mod_path, "%s/%s.so", module_dir, name);
+        SAH_TRACEZ_INFO(ME, "Loading controller '%s' (file = %s)",
+                        name, amxc_string_get(&mod_path, 0));
+        retval = load_module(module_dir, name, "fw");
+        when_failed_trace(retval, exit, WARNING,
+                          "Loading controller '%s' failed", name);
+    }
+    retval = 0;
 exit:
     amxc_string_clean(&mod_path);
     amxc_var_clean(&lcontrollers);
@@ -178,7 +234,12 @@ static int dhcpv6c_init (amxd_dm_t* dm,
     when_failed_trace(dhcpv6c_register_func(), exit, ERROR, "failed to register " \
                       "exported functions (%d)", retval);
 
-    when_failed_trace(dhcpv6c_load_controllers(), exit, ERROR, "failed to load 1 or " \
+
+    retval = dhcpv6c_load_controllers();
+    when_failed_trace(retval, exit, ERROR, "failed to load 1 or " \
+                      "more controllers (%d)", retval);
+    retval = dhcpv6c_load_fw_controllers();
+    when_failed_trace(retval, exit, ERROR, "failed to load 1 or " \
                       "more controllers (%d)", retval);
 
     when_false_trace(netmodel_initialize(), exit, ERROR,

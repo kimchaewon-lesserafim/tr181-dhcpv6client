@@ -1,15 +1,9 @@
 %config {
-    func-return = {
-        Firewall_setService = "",
-        Firewall_deleteService = ""
-    };
+
 }
 
 %define {
-    object Firewall {
-        htable setService();
-        htable deleteService();
-    }
+
 }
 
 include "mock_ip.odl";

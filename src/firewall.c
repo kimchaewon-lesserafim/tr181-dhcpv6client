@@ -60,6 +60,8 @@
 **
 ****************************************************************************/
 #include "firewall.h"
+#include <amxm/amxm.h>
+#include <debug/sahtrace_macros.h>
 
 // sahtrace
 #define ME "firewall"
@@ -83,20 +85,20 @@ static int firewall_add_service(const char* alias,
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "alias", alias);
+    amxc_var_add_key(cstring_t, &args, "id", alias);
     tmp = amxc_var_add_new_key(&args, "interface");
     amxc_var_push(cstring_t, tmp, amxc_string_take_buffer(&interface_path));
     amxc_var_add_key(cstring_t, &args, "ipversion", "6");
     amxc_var_add_key(cstring_t, &args, "protocol", "17"); // Only UDP
-    amxc_var_add_key(uint32_t, &args, "destinationPort", DHCP_CLIENT_PORT);
+    amxc_var_add_key(uint32_t, &args, "destination_port", DHCP_CLIENT_PORT);
     amxc_var_add_key(bool, &args, "enable", true);
 
-    if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "setService",
-                                   &args, &ret, 5)) {
-        SAH_TRACEZ_ERROR(ME, "failed to open firewall port on interface[%s]",
+    if(0 != amxm_execute_function("fw", "fw", "set_service", &args, &ret)) {
+        SAH_TRACEZ_ERROR(ME, "Failed to open firewall port on interface[%s]",
                          interface);
         retval = -1;
     }
+
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
     amxc_string_clean(&interface_path);
@@ -163,12 +165,9 @@ int firewall_close_dhcp_port(const char* interface,
         amxc_var_init(&ret);
 
         amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-        amxc_var_add_key(cstring_t, &args, "alias", alias);
-
-        if(AMXB_STATUS_OK != amxb_call(amxb_be_who_has(FIREWALL_OBJECT), FIREWALL_OBJECT, "deleteService", &args, &ret, 5)) {
-            SAH_TRACEZ_ERROR(ME, "failed to remove firewall service[%s]", alias);
-            goto loop;
-        }
+        amxc_var_add_key(cstring_t, &args, "id", alias);
+        when_failed_trace(amxm_execute_function("fw", "fw", "delete_service", &args, &ret), loop, ERROR, \
+                          "failed to remove firewall service (%s)", alias);
         retval = 0;
         SAH_TRACEZ_INFO(ME, "removed firewall service[%s]", alias);
         amxc_var_take_it(var);

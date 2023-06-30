@@ -90,23 +90,18 @@ static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 static bool fail_amxc_var_new = false;
-static bool fail_amxb_call = false;
 
 int __wrap_amxc_var_new(amxc_var_t** var);
 int __real_amxc_var_new(amxc_var_t** var);
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 amxc_var_t* ret);
+int __wrap_amxm_so_open(amxm_shared_object_t** so,
+                        const char* shared_object_name,
+                        const char* const path_to_so);
 
-int __wrap_amxb_call(amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     int timeout);
-int __real_amxb_call(amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     int timeout);
 
 int __wrap_amxc_var_new(amxc_var_t** var) {
     int rv = -1;
@@ -118,20 +113,34 @@ int __wrap_amxc_var_new(amxc_var_t** var) {
     return rv;
 }
 
-int __wrap_amxb_call(UNUSED amxb_bus_ctx_t* const bus_ctx,
-                     const char* object,
-                     const char* method,
-                     amxc_var_t* args,
-                     amxc_var_t* ret,
-                     UNUSED int timeout) {
-    assert_string_equal(object, "Firewall.");
-    int rv = -1;
-    if(fail_amxb_call == true) {
-        fail_amxb_call = false;
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
+                                 amxc_var_t* args,
+                                 UNUSED amxc_var_t* ret) {
+    int rv = 0;
+    if(strcmp(shared_object_name, "fw") || strcmp(module_name, "fw")) {
+        rv = -1;
+    }
+    if(!strcmp(func_name, "set_service")) {
+        if((!GET_BOOL(args, "enable")) || (GET_UINT32(args, "destination_port") != 546) || (strcmp(GET_CHAR(args, "protocol"), "17")) || (strcmp(GET_CHAR(args, "ipversion"), "6"))) {
+            rv = -1;
+        }
+
+    } else if(!strcmp(func_name, "delete_service")) {
+        if(!GET_CHAR(args, "id")) {
+            rv = -1;
+        }
     } else {
-        rv = __real_amxb_call(bus_ctx, object, method, args, ret, timeout);
+        rv = -1;
     }
     return rv;
+}
+
+int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
+                        UNUSED const char* shared_object_name,
+                        UNUSED const char* const path_to_so) {
+    return 0;
 }
 
 int test_setup(UNUSED void** state) {
@@ -160,9 +169,6 @@ int test_setup(UNUSED void** state) {
 
     _dummy_main(0, &dm, &parser);
 
-    dummy_set_file("Firewall_setService", "../common/data/Firewall_setService-2.json", NULL);
-    dummy_set_file("Firewall_deleteService", "../common/data/none.json", NULL);
-
     handle_events();
     return 0;
 }
@@ -179,21 +185,17 @@ int test_teardown(UNUSED void** state) {
     return 0;
 }
 
+
 void test_firewall(UNUSED void** state) {
     fail_amxc_var_new = true;
-    assert_int_equal(firewall_open_dhcp_port("Device.IP.Interface.2.", "wan"), -1);
-    fail_amxb_call = true;
-    assert_int_equal(firewall_open_dhcp_port("Device.IP.Interface.2.", "wan"), -1);
-    assert_int_equal(firewall_open_dhcp_port("Device.IP.Interface.2.", "wan"), 0);
-    assert_int_equal(firewall_open_dhcp_port("Device.IP.Interface.2.", "wan"), 0);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2.", "wan"), -1);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2.", "wan"), 0);
 
-    dummy_set_file("Firewall_setService", "../common/data/Firewall_setService-3.json", NULL);
-    assert_int_equal(firewall_open_dhcp_port("Device.IP.Interface.3.", "lan"), 0);
-    assert_int_equal(firewall_close_dhcp_port("Device.IP.Interface.1.", "loopback"), -1);
-    fail_amxb_call = true;
-    assert_int_equal(firewall_close_dhcp_port("Device.IP.Interface.2.", "wan"), -1);
-    assert_int_equal(firewall_close_dhcp_port("Device.IP.Interface.2.", "wan"), 0);
-    assert_int_equal(firewall_close_dhcp_port("Device.IP.Interface.3.", "lan"), 0);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.3.", "lan"), 0);
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.1.", "loopback"), -1);
+
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.2.", "wan"), 0);
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.3.", "lan"), 0);
 
     firewall_cleanup();
 }

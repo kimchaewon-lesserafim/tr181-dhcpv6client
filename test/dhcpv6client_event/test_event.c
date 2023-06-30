@@ -64,7 +64,7 @@
 #include <setjmp.h>
 #include <stdarg.h>
 #include <cmocka.h>
-
+#include <string.h>
 #include <amxc/amxc.h>
 #include <amxp/amxp.h>
 
@@ -101,12 +101,23 @@ int __wrap_amxm_so_open(amxm_shared_object_t** so,
                         const char* shared_object_name,
                         const char* const path_to_so);
 
-int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
-                                 UNUSED const char* const module_name,
-                                 UNUSED const char* const func_name,
+int __wrap_amxm_execute_function(const char* const shared_object_name,
+                                 const char* const module_name,
+                                 const char* const func_name,
                                  UNUSED amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    return 0;
+    int rv = 0;
+    if(strcmp(shared_object_name, "fw") || strcmp(module_name, "fw")) {
+        rv = -1;
+    }
+    if(!strcmp(func_name, "set_service")) {
+        fw_port_is_open = true;
+    } else if(!strcmp(func_name, "delete_service")) {
+        fw_port_is_open = false;
+    } else {
+        rv = -1;
+    }
+    return rv;
 }
 
 int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
@@ -115,31 +126,12 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
     return 0;
 }
 
-static amxd_status_t firewall_open_function(UNUSED amxd_object_t* object,
-                                            amxd_function_t* func,
-                                            amxc_var_t* args,
-                                            amxc_var_t* ret) {
-    fw_port_is_open = true;
-    return dummy_function_get(object, func, args, ret);
-}
-
-static amxd_status_t firewall_close_function(UNUSED amxd_object_t* object,
-                                             amxd_function_t* func,
-                                             amxc_var_t* args,
-                                             amxc_var_t* ret) {
-    fw_port_is_open = false;
-    return dummy_function_get(object, func, args, ret);
-}
-
 int test_setup(UNUSED void** state) {
     amxd_object_t* root_obj = NULL;
 
     assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
     assert_int_equal(amxo_parser_init(&parser), 0);
     assert_int_equal(test_register_dummy_be(), 0);
-
-    amxo_resolver_ftab_add(&parser, "setService", AMXO_FUNC(firewall_open_function));
-    amxo_resolver_ftab_add(&parser, "deleteService", AMXO_FUNC(firewall_close_function));
 
     root_obj = amxd_dm_get_root(&dm);
     assert_non_null(root_obj);
@@ -156,9 +148,6 @@ int test_setup(UNUSED void** state) {
     amxb_register(bus_ctx, &dm);
 
     _dummy_main(0, &dm, &parser);
-
-    dummy_set_file("Firewall_setService", "../common/data/retval_0.json", NULL);
-    dummy_set_file("Firewall_deleteService", "../common/data/retval_0.json", NULL);
 
     assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
     handle_events();

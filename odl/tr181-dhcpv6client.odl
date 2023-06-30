@@ -37,6 +37,7 @@
     definition_file = "dhcpv6c_definition.odl";
 
     %global module-client-dir = "/usr/lib/amx/${name}/modules";
+    %global fw-directory = "/usr/lib/amx/modules";
 
     %global NetModel = "nm_dhcpv6";
     %global nm_dhcpv6 = {

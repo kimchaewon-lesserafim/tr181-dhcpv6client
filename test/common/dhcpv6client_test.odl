@@ -9,6 +9,7 @@
         "../../odl"
     ];
     module-client-dir = "../../output/x86_64-linux-gnu";
+    fw-directory = "../../output/x86_64-linux-gnu";
 }
 
 include "../../odl/dhcpv6c_definition.odl";

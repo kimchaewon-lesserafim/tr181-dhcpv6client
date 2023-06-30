@@ -6,6 +6,7 @@ OBJECTS = $(addprefix $(OBJDIR)/,$(notdir $(SOURCES:.c=.o)))
 
 WRAP_FUNC=-Wl,--wrap=
 MOCK_WRAP=amxm_execute_function \
+          amxm_so_open\
 		  netmodel_openQuery_getFirstParameter \
           netmodel_openQuery_getAddrs \
           netmodel_cleanup \

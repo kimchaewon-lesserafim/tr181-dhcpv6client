@@ -16,6 +16,14 @@
         */
         %protected %read-only csv_string ClientSupportedControllers = "mod-odhcp6c";
 
+
+        /**
+         * Comma-separated list of firewall modules that can be configured.
+         *
+         * @version 1.0
+         */
+        %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
+
         /**
           update is generic function to facilitate calling a function of the specified module.
           @param mod_name Module name
