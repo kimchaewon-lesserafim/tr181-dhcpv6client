@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.13.5 - 2023-06-30(15:24:18 +0000)
+
+### Fixes
+
+- [tr181-dhcpv6client] update tr181-dhcpv6client to use amx modules instead of amxb_call
+
 ## Release v0.13.4 - 2023-05-11(10:16:55 +0000)
 
 ### Other
