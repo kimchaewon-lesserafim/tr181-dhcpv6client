@@ -245,7 +245,10 @@
              * @version V1.0
              * type command
              */
-            uint32 Renew();
+            bool Renew {
+                userflags %CWMP;
+                on action write call client_renew;
+            }
 
             /**
              * This is a transitory table that lists the discovered DHCPv6 servers

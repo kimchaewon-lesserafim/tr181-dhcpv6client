@@ -115,7 +115,6 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     assert_string_equal(exp_mod_name, module_name);
     when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
-
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
         const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
@@ -267,11 +266,26 @@ void test_method_client_renew(UNUSED void** state) {
 
     amxc_var_init(&args);
     amxc_var_init(&retval);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+    amxc_var_set(int32_t, &args, 1);
 
     exp_func_name = "renew-dhcpv6c";
-    assert_int_equal(amxd_object_invoke_function(template, "Renew", &args, &retval), 0);
-    //assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_HTABLE);
+    // test Renew=1
+    assert_int_equal(_client_renew(template, NULL, action_param_write, &args, &retval, NULL), amxd_status_ok);
+    assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_INT32);
+    assert_int_equal(amxc_var_constcast(int32_t, &retval), 0);
+
+    amxc_var_clean(&args);
+    amxc_var_clean(&retval);
+
+    amxc_var_init(&args);
+    amxc_var_init(&retval);
+    amxc_var_set(int32_t, &args, 0);
+
+    // test Renew=0 (no renewing)
+    assert_int_equal(_client_renew(template, NULL, action_param_write, &args, &retval, NULL), amxd_status_ok);
+    assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_INT32);
+    assert_int_equal(amxc_var_constcast(int32_t, &retval), 1);
+
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
 }

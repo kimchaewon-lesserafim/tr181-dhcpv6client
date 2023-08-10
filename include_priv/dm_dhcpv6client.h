@@ -71,8 +71,6 @@ extern "C"
 #include "dhcpv6client.h"
 #include "client_info.h"
 
-#define _client_renew    _Client_Renew
-
 // utility functions
 //
 void dm_dhcpv6c_start_stop_client(client_info_t* info,
@@ -100,6 +98,12 @@ amxd_status_t _client_object_delete(amxd_object_t* object,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv);
+amxd_status_t _client_renew(amxd_object_t* object,
+                            amxd_param_t* param,
+                            amxd_action_t reason,
+                            const amxc_var_t* const args,
+                            amxc_var_t* const retval,
+                            void* priv);
 
 // Datamodel events
 void _dhcpv6c_enable_changed(const char* const event_name,
@@ -116,10 +120,6 @@ void _dhcpv6c_timer_changed(const char* const event_name,
                             void* const priv);
 
 // Datamodel methods
-amxd_status_t _client_renew(amxd_object_t* object,
-                            amxd_function_t* func,
-                            amxc_var_t* args,
-                            amxc_var_t* ret);
 amxd_status_t _update(amxd_object_t* object,
                       amxd_function_t* func,
                       amxc_var_t* args,

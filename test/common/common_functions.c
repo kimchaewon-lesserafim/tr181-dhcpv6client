@@ -95,8 +95,8 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcpv6c_object_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "update",
                                             AMXO_FUNC(_update)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "Renew",
-                                            AMXO_FUNC(_Client_Renew)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "client_renew",
+                                            AMXO_FUNC(_client_renew)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "matches_regexp",
                                             AMXO_FUNC(_matches_regexp)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",

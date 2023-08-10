@@ -71,53 +71,6 @@
 #include "dm_server.h"
 #include "firewall.h"
 
-amxd_status_t _client_renew(amxd_object_t* object,
-                            UNUSED amxd_function_t* func,
-                            UNUSED amxc_var_t* args,
-                            UNUSED amxc_var_t* ret) {
-    int retval = 1;
-    amxd_status_t status = amxd_status_ok;
-    amxd_object_t* dm_client = NULL;
-    amxc_var_t params;
-    amxc_var_t data;
-    char* mod_name = NULL;
-    char* interface = NULL;
-
-    amxc_var_init(&data);
-    amxc_var_init(&params);
-    amxd_object_get_params(object, &params, amxd_dm_access_public);
-
-    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.%s.",
-                              GET_CHAR(&params, "Alias"));
-    when_null(dm_client, exit);
-    mod_name = amxd_object_get_value(cstring_t, dm_client, "Controller", NULL);
-    interface = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-    when_str_empty(mod_name, exit);
-    when_str_empty(interface, exit);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-
-    if(GET_BOOL(&params, "Enable") == false) {
-        // Do nothing if DHCPv6 client is disabled
-        SAH_TRACEZ_INFO(ME, "func renew for %s disabled", interface);
-    } else {
-        retval = amxm_execute_function(mod_name, mod_name, "renew-dhcpv6c",
-                                       &data, ret);
-        SAH_TRACEZ_INFO(ME, "%s renew for %s returned %d", mod_name,
-                        interface, retval);
-        if(retval != 0) {
-            status = amxd_status_unknown_error;
-        }
-    }
-
-exit:
-    free(mod_name);
-    free(interface);
-    amxc_var_clean(&data);
-    amxc_var_clean(&params);
-    return status;
-}
-
 /*
    example
    args = {
