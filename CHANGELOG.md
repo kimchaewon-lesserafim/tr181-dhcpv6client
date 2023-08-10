@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.0.0 - 2023-08-10(07:58:34 +0000)
+
+### Breaking
+
+- [DHCPv6][CWMP versus USP DM] Add Renew parameter
+
 ## Release v0.13.5 - 2023-06-30(15:24:18 +0000)
 
 ### Fixes
