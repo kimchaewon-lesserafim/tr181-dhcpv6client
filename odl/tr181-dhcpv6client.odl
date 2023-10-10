@@ -23,6 +23,10 @@
         directory = "${storage-path}/odl"
     };
 
+    privileges = {
+        keep-all = true
+    };
+    
     sahtrace = {
         type = "syslog",
         level = 200
