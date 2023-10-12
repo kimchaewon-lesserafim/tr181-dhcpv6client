@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.1.1 - 2023-10-12(11:27:45 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6Client] Received prefix lifetimes are 10 seconds off
+
 ## Release v1.1.0 - 2023-10-11(12:37:17 +0000)
 
 ### New
