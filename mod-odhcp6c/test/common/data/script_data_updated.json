@@ -15,7 +15,7 @@
     "OPTION_7": "ff",
     "PASSTHRU": "001700102a021802009437f0dafb5efffe5ce090001f00102a021802009437f0dafb5efffe5ce090",
     "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
-    "PREFIXES": "2001:470:d39b:91e0::/60,2240,3590",
+    "PREFIXES": "2001:470:d39b:91e0::/60,2250,3600",
     "PS1": "[e]0;u@h: wa]u@h:w$ ",
     "PWD": "/root",
     "RA_ADDRESSES": "",
