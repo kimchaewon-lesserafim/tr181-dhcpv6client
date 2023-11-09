@@ -64,7 +64,56 @@
 #include <string.h>
 
 static amxb_bus_ctx_t ip_ctx;
-static amxp_slot_fn_t openQuery_isUp_callback;
+static amxp_slot_fn_t managed_flag_callback;
+static amxp_slot_fn_t other_flag_callback;
+static amxp_slot_fn_t ip_router_up_callback;
+
+typedef struct _ra_config {
+    bool ip_router_up;
+    bool managed;
+    bool other;
+} ra_config_t;
+
+static ra_config_t ra_config = {1, 1, 1};
+
+void ra_config_set_ip_router(bool flag, void* userdata) {
+    amxc_var_t data;
+    amxc_var_init(&data);
+
+    ra_config.ip_router_up = flag;
+
+    amxc_var_set(bool, &data, flag);
+    ip_router_up_callback("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    amxc_var_clean(&data);
+}
+
+void ra_config_set_managed(bool flag, void* userdata) {
+    amxc_var_t data;
+    amxc_var_init(&data);
+
+    ra_config.managed = flag;
+
+    amxc_var_set(bool, &data, flag);
+    managed_flag_callback("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    amxc_var_clean(&data);
+}
+
+void ra_config_set_other(bool flag, void* userdata) {
+    amxc_var_t data;
+    amxc_var_init(&data);
+
+    ra_config.other = flag;
+
+    amxc_var_set(bool, &data, flag);
+    other_flag_callback("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    amxc_var_clean(&data);
+}
+
+void ra_config_set(bool router_up_flag, bool managed_flag, bool other_flag, void* userdata) {
+    ra_config_set_ip_router(router_up_flag, userdata);
+    ra_config_set_managed(managed_flag, userdata);
+    ra_config_set_other(other_flag, userdata);
+}
 
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path) {
     amxb_bus_ctx_t* ret_ctx = NULL;
@@ -100,8 +149,6 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
     assert_non_null(handler);
     assert_true(strcmp(subscriber, "tr181-dhcpv6client") == 0);
     assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
-
-    openQuery_isUp_callback = handler;
 
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
     // 1. call function with no data
@@ -146,10 +193,7 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
     assert_true(strcmp(subscriber, "tr181-dhcpv6client") == 0);
     assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
 
-    openQuery_isUp_callback = handler;
-
     netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
-
 
     if(strcmp(name, "MACAddress") == 0) {
         // 1. call function with no data
@@ -177,8 +221,43 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
         handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
         // 5. call with same data
         handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    } else if(strcmp(name, "IPv6Router.Managed") == 0) {
+        managed_flag_callback = handler;
+        amxc_var_set(bool, &data, ra_config.managed);
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
+    } else if(strcmp(name, "IPv6Router.Other") == 0) {
+        other_flag_callback = handler;
+        amxc_var_set(bool, &data, ra_config.other);
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
     } else {
         assert_string_equal(name, "unknown");
+    }
+    amxc_var_clean(&data);
+    return q;
+}
+
+netmodel_query_t* __wrap_netmodel_openQuery_hasFlag(const char* intf,
+                                                    const char* subscriber,
+                                                    const char* name,
+                                                    UNUSED const char* flag,
+                                                    const char* traverse,
+                                                    amxp_slot_fn_t handler,
+                                                    void* userdata) {
+    amxc_var_t data;
+    netmodel_query_t* q = malloc(sizeof(netmodel_query_t*));
+
+    amxc_var_init(&data);
+
+    assert_non_null(traverse);
+    assert_non_null(handler);
+    assert_non_null(name);
+    assert_true(strcmp(subscriber, "tr181-dhcpv6client") == 0);
+    assert_true(strncmp(intf, "Device.IP.Interface.", 20) == 0);
+
+    if(strcmp(name, "iprouter-up") == 0) {
+        ip_router_up_callback = handler;
+        amxc_var_set(bool, &data, ra_config.ip_router_up);
+        handler("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
     }
     amxc_var_clean(&data);
     return q;
@@ -187,9 +266,3 @@ netmodel_query_t* __wrap_netmodel_openQuery_getFirstParameter(const char* intf,
 void __wrap_netmodel_closeQuery(netmodel_query_t* query) {
     free(query);
 }
-
-amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void) {
-    return openQuery_isUp_callback;
-}
-
-

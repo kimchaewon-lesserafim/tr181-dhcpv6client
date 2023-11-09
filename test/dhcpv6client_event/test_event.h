@@ -67,5 +67,7 @@ int test_setup(void** state);
 int test_teardown(void** state);
 
 void test_enable_event(void** state);
+void test_change_ia_parameters(void** state);
+void test_receive_ra(void** state);
 
 #endif // __TEST_EVENT_H__

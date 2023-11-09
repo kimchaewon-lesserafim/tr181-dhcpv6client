@@ -251,6 +251,36 @@
             }
 
             /**
+             * The status of the client regarding the requesting of IANA.
+             *  - Disabled
+             *  - Enabled
+             *
+             * This status is a combination of the M flag in received Router Advertisements and the value of RequestAdresses.
+             * @version V1.0
+             * type string
+             */
+            %protected %read-only string RequestAddressesStatus {
+                default "Disabled";
+                on action validate call check_enum
+                    [ "Disabled", "Enabled"];
+            }
+
+            /**
+             * The status of the client regarding the requesting of IAPD.
+             *  - Disabled
+             *  - Enabled
+             *
+             * This status is a combination of the M or O flag in received Router Advertisements and the value of RequestPrefixes.
+             * @version V1.0
+             * type string
+             */
+            %protected %read-only string RequestPrefixesStatus {
+                default "Disabled";
+                on action validate call check_enum
+                    [ "Disabled", "Enabled"];
+            }
+
+            /**
              * This is a transitory table that lists the discovered DHCPv6 servers
              * (it does not model a local DHCP server). Table entries are automatically
              * created to correspond with these servers. However, it is a local matter

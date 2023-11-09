@@ -70,6 +70,8 @@
 int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_enable_event),
+        cmocka_unit_test(test_change_ia_parameters),
+        cmocka_unit_test(test_receive_ra),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

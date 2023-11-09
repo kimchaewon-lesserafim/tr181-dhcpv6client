@@ -179,6 +179,42 @@ exit:
     return;
 }
 
+static void client_managed_flag_netmodel_cb(UNUSED const char* sig_name,
+                                            const amxc_var_t* data,
+                                            void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    when_null_trace(info, exit, ERROR, "DHCPv6Client private info struct is NULL");
+
+    info->ra_info.ra_managed_flag = GET_BOOL(data, NULL);
+    SAH_TRACEZ_INFO(ME, "Received Managed flag value of %u", info->ra_info.ra_other_flag);
+
+    // An update of this flag should not trigger the backend to start if it was stopped. Therefore, only reconfigure the backend if it was already running.
+    if(info->running) {
+        dm_dhcpv6c_start_stop_client(info, false);
+        dm_dhcpv6c_start(info);
+    }
+exit:
+    return;
+}
+
+static void client_other_flag_netmodel_cb(UNUSED const char* sig_name,
+                                          const amxc_var_t* data,
+                                          void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    when_null_trace(info, exit, ERROR, "DHCPv6Client private info struct is NULL");
+
+    info->ra_info.ra_other_flag = GET_BOOL(data, NULL);
+    SAH_TRACEZ_INFO(ME, "Received OtherConfig flag value of %u", info->ra_info.ra_other_flag);
+
+    // An update of this flag should not trigger the backend to start if it was stopped. Therefore, only reconfigure the backend if it was already running.
+    if(info->running) {
+        dm_dhcpv6c_start_stop_client(info, false);
+        dm_dhcpv6c_start(info);
+    }
+exit:
+    return;
+}
+
 static void client_lladdr_netmodel_cb(UNUSED const char* sig_name,
                                       const amxc_var_t* data,
                                       void* priv) {
@@ -221,6 +257,16 @@ void client_info_clear(client_info_t* info) {
         amxd_object_set_value(cstring_t, info->obj, "DUID", "");
         netmodel_closeQuery(info->q_lladdr);
     }
+    if(info->ra_info.q_ra_received != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_received);
+    }
+    if(info->ra_info.q_ra_managed_flag != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_managed_flag);
+    }
+    if(info->ra_info.q_ra_other_flag != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_other_flag);
+    }
+
     if(info->obj != NULL) {
         info->obj->priv = NULL;
     }
@@ -232,7 +278,7 @@ exit:
     return;
 }
 
-void client_info_update(amxd_object_t* obj, bool enabled) {
+static void client_info_update(amxd_object_t* obj, bool enabled) {
     client_info_t* info = NULL;
     when_null(obj, exit);
     when_null_trace(obj->priv, exit, ERROR, "info ptr not set in obj->priv");
@@ -277,9 +323,72 @@ exit:
     return;
 }
 
+static void client_ra_received_netmodel_cb(UNUSED const char* sig_name,
+                                           const amxc_var_t* data,
+                                           void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    bool ra_received = GET_BOOL(data, NULL);
+
+    when_null_trace(info, exit, ERROR, "Private DHCPv6 client info struct is NULL");
+    when_null_trace(info->obj, exit, ERROR, "DHCPv6 client object is NULL");
+
+    if(ra_received) {
+        if(info->ra_info.q_ra_managed_flag != NULL) {
+            netmodel_closeQuery(info->ra_info.q_ra_managed_flag);
+        }
+        info->ra_info.q_ra_managed_flag = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
+                                                                               "tr181-dhcpv6client",
+                                                                               "IPv6Router.Managed", NULL,
+                                                                               netmodel_traverse_down,
+                                                                               client_managed_flag_netmodel_cb, (void*) info);
+        if(info->ra_info.q_ra_other_flag != NULL) {
+            netmodel_closeQuery(info->ra_info.q_ra_other_flag);
+        }
+        info->ra_info.q_ra_other_flag = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
+                                                                             "tr181-dhcpv6client",
+                                                                             "IPv6Router.Other", NULL,
+                                                                             netmodel_traverse_down,
+                                                                             client_other_flag_netmodel_cb, (void*) info);
+    }
+    client_info_update(info->obj, ra_received);
+
+exit:
+    return;
+}
+
+void open_ra_received_query(client_info_t* info) {
+    when_null_trace(info, exit, ERROR, "DHCPv6 client info is NULL");
+    when_not_null_trace(info->ra_info.q_ra_received, exit, WARNING, "RA received query was already opened");
+
+    info->ra_info.q_ra_received = netmodel_openQuery_hasFlag((const char*) info->intf_path,
+                                                             "tr181-dhcpv6client",
+                                                             "iprouter-up", "",
+                                                             netmodel_traverse_down,
+                                                             client_ra_received_netmodel_cb, (void*) info);
+    when_null_trace(info->ra_info.q_ra_received, exit, ERROR, "Failed to add a query to netmodel");
+
+    SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel, for intf %s", info->intf_path);
+exit:
+    return;
+}
+
+void close_ra_received_query(client_info_t* info) {
+    when_null_trace(info, exit, ERROR, "DHCPv6 client info struct is NULL");
+    if(info->ra_info.q_ra_received != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_received);
+        info->ra_info.q_ra_received = NULL;
+    } else {
+        SAH_TRACEZ_WARNING(ME, "RA received query was already closed");
+    }
+    client_info_update(info->obj, false);
+exit:
+    return;
+}
+
 void client_info_create(amxd_object_t* obj) {
     client_info_t* info = NULL;
     char* intf_path = NULL;
+    when_null_trace(obj, exit, ERROR, "Object is NULL");
     when_false_trace(obj->priv == NULL, exit, ERROR, "Failed to subscribe on netmodel," \
                      " priv was not null. For object: %s", obj->name);
     intf_path = amxd_object_get_value(cstring_t, obj, "Interface", NULL);
@@ -295,8 +404,9 @@ void client_info_create(amxd_object_t* obj) {
     info->request_addr = amxd_object_get_value(bool, obj, "RequestAddresses", NULL);
     info->request_pref = amxd_object_get_value(bool, obj, "RequestPrefixes", NULL);
     amxp_timer_new(&(info->timer_physdown), dhcpv6c_delay_stop_phys_down, info);
+
     if(amxd_object_get_value(bool, obj, "Enable", NULL) == true) {
-        client_info_update(obj, true);
+        open_ra_received_query(info);
     }
     info->q_lladdr = netmodel_openQuery_getFirstParameter((const char*) intf_path,
                                                           "tr181-dhcpv6client",

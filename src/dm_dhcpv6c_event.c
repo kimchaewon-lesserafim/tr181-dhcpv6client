@@ -77,6 +77,7 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
                              UNUSED void* const priv) {
     const char* datapath = NULL;
     amxd_object_t* dm_client = NULL;
+    client_info_t* info = NULL;
     char* intf = NULL;
     char* alias = NULL;
     bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
@@ -88,15 +89,16 @@ void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
 
     when_null(dm_client, exit);
 
-    client_info_update(dm_client, client_is_enabled);
-
+    info = dm_client->priv;
     intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
     alias = amxd_object_get_value(cstring_t, dm_client, "Alias", NULL);
 
     if(client_is_enabled) {
+        open_ra_received_query(info);
         firewall_open_dhcp_port(intf, alias);
         dm_client_status(dm_client, dhcpv6c_status_error_misconfigure);
     } else {
+        close_ra_received_query(info);
         firewall_close_dhcp_port(intf, alias);
         dm_client_status(dm_client, dhcpv6c_status_disabled);
     }

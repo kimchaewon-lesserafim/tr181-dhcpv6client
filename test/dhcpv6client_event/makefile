@@ -9,6 +9,7 @@ MOCK_WRAP=amxm_so_open \
           amxm_execute_function \
 		  netmodel_openQuery_getFirstParameter \
           netmodel_openQuery_getAddrs \
+          netmodel_openQuery_hasFlag \
           netmodel_cleanup \
           netmodel_initialize \
           netmodel_closeQuery

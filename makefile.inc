@@ -42,3 +42,4 @@ INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/tr181-dhcpv6client
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
+

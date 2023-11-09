@@ -61,6 +61,11 @@
 
 amxb_bus_ctx_t* __wrap_amxb_be_who_has(const cstring_t path);
 
+void ra_config_set(bool router_up_flag, bool managed_flag, bool other_flag, void* userdata);
+void ra_config_set_ip_router(bool flag, void* userdata);
+void ra_config_set_managed(bool flag, void* userdata);
+void ra_config_set_other(bool flag, void* userdata);
+
 bool __wrap_netmodel_initialize(void);
 
 void __wrap_netmodel_cleanup(void);
@@ -80,8 +85,14 @@ netmodel_query_t* __wrap_netmodel_openQuery_getAddrs(const char* intf,
                                                      amxp_slot_fn_t handler,
                                                      void* userdata);
 
-void __wrap_netmodel_closeQuery(netmodel_query_t* query);
+netmodel_query_t* __wrap_netmodel_openQuery_hasFlag(const char* intf,
+                                                    const char* subscriber,
+                                                    const char* name,
+                                                    const char* flag,
+                                                    const char* traverse,
+                                                    amxp_slot_fn_t handler,
+                                                    void* userdata);
 
-amxp_slot_fn_t get_netmodel_openQuery_isUp_callback(void);
+void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 
 #endif // __MOCK_NETMODEL_H__

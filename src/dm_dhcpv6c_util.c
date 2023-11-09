@@ -70,6 +70,7 @@
 
 #include "dm_dhcpv6client.h"
 #include "client_info.h"
+#include "dm_client.h"
 #include "firewall.h"
 
 static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
@@ -112,8 +113,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info,
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
-    amxc_var_add_key(bool, &data, "RequestAddresses", info->request_addr);
-    amxc_var_add_key(bool, &data, "RequestPrefixes", info->request_pref);
+    amxc_var_add_key(bool, &data, "RequestAddresses", info->request_addr && info->ra_info.ra_managed_flag);
+    amxc_var_add_key(bool, &data, "RequestPrefixes", info->request_pref && (info->ra_info.ra_managed_flag || info->ra_info.ra_other_flag));
     if(start == true) {
         char* reqopts = amxd_object_get_value(cstring_t, info->obj, "RequestedOptions", NULL);
         amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
@@ -127,6 +128,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info,
         SAH_TRACEZ_WARNING(ME, "Mod %s, func '%s', returned %d",
                            module, func, retval);
     }
+    dm_client_set_ia_status(info->obj, &data);
+    info->running = start;
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);

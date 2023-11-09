@@ -82,10 +82,19 @@ extern "C"
 
 #include "netmodel/client.h"
 
+typedef struct _ra_info {
+    netmodel_query_t* q_ra_received;
+    netmodel_query_t* q_ra_managed_flag;
+    netmodel_query_t* q_ra_other_flag;
+    bool ra_managed_flag;
+    bool ra_other_flag;
+} ra_info_t;
+
 typedef struct _client_info {
     netmodel_query_t* q_name;
     netmodel_query_t* q_isup;
     netmodel_query_t* q_lladdr;
+    ra_info_t ra_info;
     amxd_object_t* obj;
     amxp_timer_t* timer_physdown;
     char* ll_addr;
@@ -93,11 +102,14 @@ typedef struct _client_info {
     char* intf_path;
     bool request_addr;
     bool request_pref;
+    bool running;
 } client_info_t;
 
 void client_info_clear(client_info_t* info);
-void client_info_update(amxd_object_t* obj, bool enabled);
 void client_info_create(amxd_object_t* obj);
+
+void open_ra_received_query(client_info_t* info);
+void close_ra_received_query(client_info_t* info);
 
 #ifdef __cplusplus
 }

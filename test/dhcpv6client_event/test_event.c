@@ -76,6 +76,7 @@
 
 #include "../common/mock.h"
 #include "../common/common_functions.h"
+#include "../common/mock_netmodel.h"
 
 #include "dhcpv6client.h"
 #include "dm_dhcpv6client.h"
@@ -172,6 +173,9 @@ void test_enable_event(UNUSED void** state) {
     amxc_var_t* enable = NULL;
     amxc_var_t* enable_from = NULL;
     amxc_var_t* enable_to = NULL;
+    amxd_object_t* client_obj = amxd_dm_findf(&dm, "%s", "DHCPv6Client.Client.1.");
+
+    client_info_create(client_obj);
 
     amxc_var_init(&event_data);
     amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
@@ -192,4 +196,106 @@ void test_enable_event(UNUSED void** state) {
     assert_true(fw_port_is_open);
 
     amxc_var_clean(&event_data);
+}
+
+void test_change_ia_parameters(UNUSED void** state) {
+    amxc_var_t event_data;
+    amxd_object_t* client_obj = amxd_dm_findf(&dm, "%s", "DHCPv6Client.Client.1.");
+    char* request_addr_status = NULL;
+    char* request_prefix_status = NULL;
+
+    client_info_create(client_obj);
+
+    amxc_var_init(&event_data);
+    amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6Client.Client.cpe-Client-1.");
+    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6Client.Client.1.");
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Disabled");
+    assert_string_equal(request_prefix_status, "Enabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    amxd_object_set_value(bool, client_obj, "RequestAddresses", true);
+
+    _dhcpv6c_object_changed(NULL, &event_data, NULL);
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Enabled");
+    assert_string_equal(request_prefix_status, "Enabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    ra_config_set_managed(false, client_obj->priv);
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Disabled");
+    assert_string_equal(request_prefix_status, "Enabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    ra_config_set_other(false, client_obj->priv);
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Disabled");
+    assert_string_equal(request_prefix_status, "Disabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    ra_config_set_managed(true, client_obj->priv);
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Enabled");
+    assert_string_equal(request_prefix_status, "Enabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    amxd_object_set_value(bool, client_obj, "RequestPrefixes", false);
+
+    _dhcpv6c_object_changed(NULL, &event_data, NULL);
+
+    request_addr_status = amxd_object_get_value(cstring_t, client_obj, "RequestAddressesStatus", NULL);
+    request_prefix_status = amxd_object_get_value(cstring_t, client_obj, "RequestPrefixesStatus", NULL);
+
+    assert_string_equal(request_addr_status, "Enabled");
+    assert_string_equal(request_prefix_status, "Disabled");
+    free(request_addr_status);
+    free(request_prefix_status);
+
+    amxc_var_clean(&event_data);
+}
+
+void test_receive_ra(UNUSED void** state) {
+    amxd_object_t* client_obj = amxd_dm_findf(&dm, "%s", "DHCPv6Client.Client.1.");
+    client_info_t* info = NULL;
+
+    client_info_create(client_obj);
+    info = client_obj->priv;
+    assert_non_null(info);
+
+    ra_config_set_ip_router(false, client_obj->priv);
+
+    assert_null(info->q_name);
+    assert_null(info->q_isup);
+    assert_null(info->intf_name);
+    assert_false(info->running);
+    assert_int_equal(amxp_timer_get_state(info->timer_physdown), amxp_timer_off);
+
+    ra_config_set_ip_router(true, client_obj->priv);
+
+    assert_non_null(info->q_name);
+    assert_non_null(info->q_isup);
+    assert_non_null(info->intf_name);
+    assert_true(info->running);
 }

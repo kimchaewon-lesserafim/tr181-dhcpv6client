@@ -90,6 +90,23 @@ exit:
     amxd_trans_clean(&trans);
 }
 
+void dm_client_set_ia_status(amxd_object_t* client, amxc_var_t* data) {
+    amxd_trans_t trans;
+    amxd_trans_init(&trans);
+    when_null_trace(client, exit, ERROR, "Client object is NULL");
+    when_null_trace(data, exit, ERROR, "Data variant is NULL");
+
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, client);
+    amxd_trans_set_value(cstring_t, &trans, "RequestAddressesStatus", GET_BOOL(data, "RequestAddresses") ? "Enabled" : "Disabled");
+    amxd_trans_set_value(cstring_t, &trans, "RequestPrefixesStatus", GET_BOOL(data, "RequestPrefixes") ? "Enabled" : "Disabled");
+
+    when_failed_trace(amxd_trans_apply(&trans, dhcpv6c_get_dm()), exit, ERROR, "Transaction failed");
+
+exit:
+    amxd_trans_clean(&trans);
+}
+
 amxd_object_t* dm_get_client(amxc_var_t* args) {
     amxd_object_t* dm_client = NULL;
     const char* interface = GET_CHAR(args, "Interface");
