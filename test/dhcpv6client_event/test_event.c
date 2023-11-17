@@ -289,7 +289,6 @@ void test_receive_ra(UNUSED void** state) {
     assert_null(info->q_name);
     assert_null(info->q_isup);
     assert_null(info->intf_name);
-    assert_false(info->running);
     assert_int_equal(amxp_timer_get_state(info->timer_physdown), amxp_timer_off);
 
     ra_config_set_ip_router(true, client_obj->priv);
@@ -297,5 +296,4 @@ void test_receive_ra(UNUSED void** state) {
     assert_non_null(info->q_name);
     assert_non_null(info->q_isup);
     assert_non_null(info->intf_name);
-    assert_true(info->running);
 }

@@ -102,7 +102,6 @@ typedef struct _client_info {
     char* intf_path;
     bool request_addr;
     bool request_pref;
-    bool running;
 } client_info_t;
 
 void client_info_clear(client_info_t* info);

@@ -129,7 +129,6 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info,
                            module, func, retval);
     }
     dm_client_set_ia_status(info->obj, &data);
-    info->running = start;
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);
