@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.2.1 - 2023-11-17(14:47:07 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6Client] DHCPv6Client MOP tests are failing
+
 ## Release v1.2.0 - 2023-11-09(15:49:02 +0000)
 
 ### New
