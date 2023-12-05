@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.0 - 2023-12-05(15:47:11 +0000)
+
+### New
+
+- [DHCPv6Client] [API] Provide a Renew and Release API's
+
 ## Release v1.2.1 - 2023-11-17(14:47:07 +0000)
 
 ### Fixes
