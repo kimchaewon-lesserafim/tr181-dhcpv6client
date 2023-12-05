@@ -133,6 +133,14 @@ int dm_client_started(const char* function_name,
 int dm_client_misconfigured(const char* function_name,
                             amxc_var_t* args,
                             amxc_var_t* ret);
+amxd_status_t _Renew(amxd_object_t* object,
+                     amxd_function_t* func,
+                     amxc_var_t* args,
+                     amxc_var_t* ret);
+amxd_status_t _Release(amxd_object_t* object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

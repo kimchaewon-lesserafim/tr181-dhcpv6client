@@ -191,3 +191,22 @@ exit:
 
     return retval;
 }
+
+amxd_status_t _Renew(UNUSED amxd_object_t* root_object,
+                     UNUSED amxd_function_t* func,
+                     UNUSED amxc_var_t* args,
+                     UNUSED amxc_var_t* ret) {
+
+    return amxd_status_ok;
+
+}
+
+amxd_status_t _Release(UNUSED amxd_object_t* root_object,
+                       UNUSED amxd_function_t* func,
+                       UNUSED amxc_var_t* args,
+                       UNUSED amxc_var_t* ret) {
+
+    return amxd_status_ok;
+
+}
+

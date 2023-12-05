@@ -4,6 +4,7 @@
     name = "tr181-dhcpv6client";
     storage-type- = "odl";
     storage-path = "${rw_data_path}/${name}";
+    prefix_ = "X_PRPL_COM_";
 
     import-dbg = false;
     import-dirs = [

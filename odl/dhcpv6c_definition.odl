@@ -36,7 +36,6 @@
           @version V1.0
          */
         %protected void update(%in %strict string mod_name, %in string fnc, %strict htable data);
-
         /**
          * This object contains DHCPv6 client settings for an associated IP Interface indicated by Interface.
          *
@@ -238,6 +237,18 @@
             %persistent csv_string RequestedOptions = "23,31,32,64,65";
 
             /**
+            * The DHCP client will renew its DHCP lease.
+            * @version V1.0
+            */
+            void Renew();
+
+            /**
+            * The DHCP client shutdown and trigger a new negotiation.
+            * @version V1.0
+            */
+            void "${prefix_}Release"() <!import:${name}:_Release!>;
+
+            /**
              * The Client will renew its DHCPv6-supplied information
              * (i.e. the Agent will do a renew or information request as needed,
              * updating both stateful and stateless parameter
@@ -248,6 +259,15 @@
             bool Renew {
                 userflags %CWMP;
                 on action write call client_renew;
+            }
+
+            /**
+             * The DHCP client shutdown and trigger a new negotiation
+             * @version V1.0
+             * type command
+             */
+            bool "${prefix_}Release" {
+                userflags %CWMP;
             }
 
             /**

@@ -1,0 +1,488 @@
+%define {
+    /**
+     * The Dynamic Host Configuration Protocol (DHCP) IPv6 object [RFC3315].
+     * This entire object applies to IPv6 only.
+     * It contains the Client and Server objects.
+     * @version V1.0
+     * type object
+     */
+    %persistent object DHCPv6Client {
+        /**
+        * Only modules that are added to this comma separated list can be configured
+        * in the Controller parameter under the Client.
+        * The name used should be the name of the so file without the extension.
+        *
+        * @version V1.0
+        */
+        %protected %read-only csv_string ClientSupportedControllers = "mod-odhcp6c";
+
+
+        /**
+         * Comma-separated list of firewall modules that can be configured.
+         *
+         * @version 1.0
+         */
+        %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
+
+        /**
+          update is generic function to facilitate calling a function of the specified module.
+          @param mod_name Module name
+          @param fnc name of function to call
+          @param data specific to the calling function
+          @error error_invalid_function : invalid function name
+          @error error_invalid_module : invalid module
+          @error error_invalid_parameter : data error
+          @error != 0 : error return value of function 
+          @version V1.0
+         */
+        %protected void update(%in %strict string mod_name, %in string fnc, %strict htable data);
+        /**
+         * This object contains DHCPv6 client settings for an associated IP Interface indicated by Interface.
+         *
+         * For enabled table entries, if Interface is not a valid reference
+         * to an IPv6-capable interface (that is attached to the IPv6 stack),
+         * then the table entry is inoperable and the CPE MUST set Status to Error_Misconfigured.
+         *
+         * Note: The Client table includes a unique key parameter that is a strong reference.
+         * If a strongly referenced object is deleted, the CPE will set the referencing parameter
+         * to an empty string. However, doing so under these circumstances might cause the updated
+         * Client row to then violate the table's unique key constraint;
+         * if this occurs, the CPE MUST set Status to Error_Misconfigured and disable the offending Client row.
+         * @version V1.0
+         * type object
+         */
+        %persistent object Client[] {
+            /**
+             * The number of entries in the Client table.
+             * @version V1.0
+             * type unsignedInt
+             */
+            counted with ClientNumberOfEntries;
+
+            // Minimum number of instances of object Client is 1
+            on action del-inst call object_delete;
+            on action destroy call client_object_delete;
+
+            /**
+            * Configures the module that should be used to apply this Client configuration 
+            * can only be one of the supported controllers configured in DHCPv6Client.ClientSupportedControllers
+            *
+            * @version V1.0
+            */
+            %persistent %private string Controller = "mod-odhcp6c" {
+                on action validate call dhcpv6c_check_is_empty_or_in "DHCPv6Client.ClientSupportedControllers";
+            }
+
+            /**
+             * Enables or disables the DHCP Client entry.
+             * @version V1.0
+             * type boolean
+             */
+            %persistent bool Enable = false;
+
+            /**
+             * A non-volatile unique key used to reference this instance.
+             * Alias provides a mechanism for a Controller to label this instance for future reference.
+             * @version V1.0
+             * type string­(64)
+             */
+            %unique %key string Alias;
+
+            /**
+             * A DHCP client is never started before its lower layers are up. Whether and
+             * when the DHCP client should be shut down again when one of the lower layers
+             * go down can be configured by this parameter. If it is set to zero, which is
+             * the default, the DHCP client is shut down immediately after a lower layer
+             * went down. A positive value indicates a timeout in milliseconds:
+             * the DHCP client will only be shut down if a lower layer remains down for at
+             * least ResetOnPhysDownTimeout milliseconds. A negative value indicates that
+             * the DHCP client should never be shut down based on lower layer states.
+             * In any case, when the lower layers are up again, the DHCP client is always
+             * restarted if it was down.
+             * @version V1.0
+             */
+            %protected %persistent int32 ResetOnPhysDownTimeout = 1000;
+
+            /**
+             * The value MUST be the Path Name of a row in the IP.Interface table.
+             * If the referenced object is deleted, the parameter value MUST be set to an empty string.
+             * The IP Interface associated with the Client entry. This will reference an IPv6-capable interface
+             * (that is attached to the IPv6 stack), otherwise the table entry will be inoperable.
+             * @version V1.0
+             * type string­(256)
+             */
+            %persistent string Interface {
+                default "";
+                on action validate call check_maximum_length 256;
+            }
+
+            /**
+             * The status of this table entry. Enumeration of:
+             *  - Disabled
+             *  - Enabled
+             *  - Error_Misconfigured
+             *
+             * The Error_Misconfigured value indicates that a necessary configuration value is undefined or invalid.
+             * The Error value MAY be used by the CPE to indicate a locally defined error condition.
+             * @version V1.0
+             * type string
+             */
+            %read-only string Status {
+                default "Disabled";
+                on action validate call check_enum
+                    [ "Disabled", "Enabled", "Error_Misconfigured" ];
+            }
+
+            /**
+             * The client's DHCP Unique Identifier (DUID) [Section 9/RFC3315]. DUID is set by the CPE.
+             * A hexbinary encoded value.
+             * @version V1.0
+             * type hexBinary­(130)
+             */
+            %read-only string DUID {
+                default "";
+                on action validate call matches_regexp "^[0-9a-fA-F]*$";
+                on action validate call check_maximum_length 260;
+            }
+
+            /**
+             * Enables or disables inclusion of the Identity Association (IA)
+             * for Non-Temporary Address option OPTION_IA_NA(3) [Section 22.4/RFC3315] in Solicit messages.
+             * @version V1.0
+             * type boolean
+             */
+            %persistent bool RequestAddresses = true;
+
+            /**
+             * Enables or disables inclusion of the Identity Association (IA)
+             * for Prefix Delegation option OPTION_IA_PD(25) [Section 10/RFC3633] in Solicit messages.
+             *
+             * Note that this is only appropriate for an upstream interface
+             * on a requesting router, e.g. for an RG WAN interface.
+             * @version V1.0
+             * type boolean
+             */
+            %persistent bool RequestPrefixes = false;
+
+            /**
+             * Enables or disables inclusion of the Rapid Commit option OPTION_RAPID_COMMIT(14)
+             * [Section 22.14/RFC3315] in Solicit messages.
+             * @version V1.0
+             * type boolean
+             */
+            %persistent bool RapidCommit = false;
+
+            /**
+             * T1 value, in seconds, that the client SHOULD use when sending IA options,
+             * e.g. OPTION_IA_NA [Section 22.4/RFC3315] and OPTION_IA_PD [Section 10/RFC3633].
+             *
+             * A value of -1 indicates that no T1 value is specified.
+             * @version V1.0
+             * type int­[-1:]
+             */
+            %persistent int32 SuggestedT1 {
+                default -1;
+                on action validate call check_minimum -1;
+            }
+
+            /**
+             * T1 value, in seconds, that the client SHOULD use when sending IA options,
+             * e.g. OPTION_IA_NA [Section 22.4/RFC3315] and OPTION_IA_PD [Section 10/RFC3633].
+             *
+             * A value of -1 indicates that no T2 value is specified.
+             * @version V1.0
+             * type int­[-1:]
+             */
+            %persistent int32 SuggestedT2 {
+                default -1;
+                on action validate call check_minimum -1;
+            }
+
+            /**
+             * Comma-separated list of unsigned integers.
+             * The options that the client is able to process in server responses.
+             * This list MUST include both top-level and encapsulated options,
+             * e.g. if the client is able to process OPTION_IA_NA (3) with an
+             * encapsulated OPTION_IAADDR (5), the list would be
+             * expected to include both 3 and 5.
+             * @version V1.0
+             * type string
+             */
+            %read-only csv_string SupportedOptions = "23,31";
+
+            /**
+             * Comma-separated list of unsigned integers. An ordered list of the top-level
+             * options (i.e. not encapsulated options) that the client will
+             * explicitly request from the server.
+             *
+             * This parameter is intended only for options that are not necessary
+             * for the basic operation of the protocol, and are not modeled elsewhere.
+             * For example, it is appropriate for OPTION_DNS_SERVERS [RFC3646] but is not
+             * appropriate for OPTION_SERVERID (which is part of the protocol),
+             * OPTION_IA_NA (which is modeled via RequestAddresses) or OPTION_IA_PD
+             * (which is modeled via RequestPrefixes). However, the CPE MUST NOT
+             * reject an attempt to set this parameter to a value that includes options
+             * that it regards as inappropriate; instead, it MUST accept
+             * the requested options and handle them as best it can.
+             *
+             * Loosely speaking, these are the options that the client will include
+             * in OPTION_ORO [RFC3315] but the client is free to decide
+             * (in accordance with [RFC3315]) in which messages to request which option,
+             * whether also to request additional options, whether not to request
+             * inappropriate options, and in which order to request any options
+             * that are also in SupportedOptions.
+             * @version V1.0
+             * type string
+             */
+            %persistent csv_string RequestedOptions = "23,31,32,64,65";
+
+            /**
+            * The DHCP client will renew its DHCP lease.
+            * @version V1.0
+            */
+            void Renew();
+
+            /**
+            * The DHCP client shutdown and trigger a new negotiation.
+            * @version V1.0
+            */
+            void "${prefix_}Release"();
+
+            /**
+             * The Client will renew its DHCPv6-supplied information
+             * (i.e. the Agent will do a renew or information request as needed,
+             * updating both stateful and stateless parameter
+             * values discovered by this Client instance).
+             * @version V1.0
+             * type command
+             */
+            bool Renew {
+                userflags %CWMP;
+                on action write call client_renew;
+            }
+
+            /**
+             * The DHCP client shutdown and trigger a new negotiation
+             * @version V1.0
+             * type command
+             */
+            bool "${prefix_}Release" {
+                userflags %CWMP;
+            }
+
+            /**
+             * The status of the client regarding the requesting of IANA.
+             *  - Disabled
+             *  - Enabled
+             *
+             * This status is a combination of the M flag in received Router Advertisements and the value of RequestAdresses.
+             * @version V1.0
+             * type string
+             */
+            %protected %read-only string RequestAddressesStatus {
+                default "Disabled";
+                on action validate call check_enum
+                    [ "Disabled", "Enabled"];
+            }
+
+            /**
+             * The status of the client regarding the requesting of IAPD.
+             *  - Disabled
+             *  - Enabled
+             *
+             * This status is a combination of the M or O flag in received Router Advertisements and the value of RequestPrefixes.
+             * @version V1.0
+             * type string
+             */
+            %protected %read-only string RequestPrefixesStatus {
+                default "Disabled";
+                on action validate call check_enum
+                    [ "Disabled", "Enabled"];
+            }
+
+            /**
+             * This is a transitory table that lists the discovered DHCPv6 servers
+             * (it does not model a local DHCP server). Table entries are automatically
+             * created to correspond with these servers. However, it is a local matter
+             * to the CPE when to delete old table entries.
+             *
+             * At most one entry in this table can exist with a given value for SourceAddress.
+             * @version V1.0
+             * type object
+             */
+            %read-only object Server[] {
+                /**
+                * The number of entries in the Server table.
+                * @version V1.0
+                * type: unsignedInt
+                */
+                counted with ServerNumberOfEntries;
+
+                /**
+                * [IPv6Address] The IP address from which the message most recently
+                * received from this server was sent.
+                * @version V1.0
+                * type: string(45)
+                */
+                %read-only string SourceAddress = "" {
+                    on action validate call is_valid_ipv6;
+                }
+
+                /**
+                * The server's DHCP Unique Identifier (DUID) [Section 9/RFC3315]
+                * as received via OPTION_SERVERID.
+                * @version V1.0
+                * type hexBinary(130)
+                */
+                %read-only string DUID = "" {
+                    on action validate call check_maximum_length 260;
+                    on action validate call matches_regexp "^[0-9A-Fa-f]+$";
+                }
+
+                /**
+                * The OPTION_INFORMATION_REFRESH_TIME value [RFC4242] that was most
+                * recently received from this server, converted to the dateTime at
+                * which the associated information will expire.
+                * If no such option has been received, the parameter value MUST be
+                * the "Unknown Time" 0001-01-01T00:00:00Z.
+                * If the information will never expire, the parameter value MUST be
+                * infinite time 9999-12-31T23:59:59Z.
+                * @version V1.0
+                * type datetime
+                */
+                %read-only datetime InformationRefreshTime = "0001-01-01T00:00:00Z";
+            }
+
+            /**
+             * The top-level options and option values (including any encapsulated options)
+             * that the client will send to the server.
+             *
+             * This table is intended only for options that are not part of the
+             * basic operation of the protocol, and whose values are simple,
+             * do not often change and are not modeled elsewhere. For example,
+             * it is appropriate for OPTION_USER_CLASS (whose value is a list
+             * of user classes) but is not appropriate for
+             * OPTION_RECONF_MSG (which is part of the protocol),
+             * OPTION_IA_NA (which is modeled via RequestAddresses) or
+             * OPTION_RAPID_COMMIT (which is modeled via RapidCommit).
+             * @version V1.0
+             * type object
+             */
+            %persistent object SentOption[] {
+                /**
+                * The number of entries in the SentOption table.
+                * @version V1.0
+                * type unsignedInt
+                */
+                counted with SentOptionNumberOfEntries;
+
+                /**
+                 * Enables or disables this SentOption table entry.
+                 * @version V1.0
+                 * type boolean
+                 */
+                %persistent bool Enable = false;
+
+                /**
+                * A non-volatile unique key used to reference this instance.
+                * Alias provides a mechanism for a Controller to label this instance for future reference.
+                * @version V1.0
+                * type string­(64)
+                */
+                %unique %key string Alias;
+
+                /**
+                 * Option tag (code) [Section 22.1/RFC3315].
+                 * @version V1.0
+                 * type unsignedInt­[0:65535]
+                 */
+                %persistent uint16 Tag;
+
+                /**
+                 * A hexbinary encoded option data [Section 22.1/RFC3315].
+                 * @version V1.0
+                 * type hexBinary­(65535)
+                 */
+                %persistent string Value {
+                    default "";
+                    on action validate call matches_regexp "^[0-9a-fA-F]*$";
+                    on action validate call check_maximum_length 131070;
+                }
+            }
+
+            /**
+             * This is a transitory table that lists all the options received
+             * from all servers. Table entries are automatically created to
+             * correspond with received options. However, it is a local matter
+             * to the CPE when to delete old table entries.
+             *
+             * If the same option is received multiple times, whether from one
+             * or more servers, it is up to the CPE to decide which entries to
+             * include (i.e. whether the same option will be present multiple times).
+             * In order to allow for the same option to be present multiple times
+             * within the table, this table has no unique key defined.
+             * @version V1.0
+             * type object
+             */
+            %read-only object ReceivedOption[] {
+                /**
+                * The number of entries in the ReceivedOption table.
+                * @version V1.0
+                * type unsignedInt
+                */
+                counted with ReceivedOptionNumberOfEntries;
+
+                /**
+                * Option tag (code) [Section 22.1/RFC3315].
+                * @version V1.0
+                * type unsignedInt­[0:65535]
+                */
+                %read-only uint16 Tag;
+
+                /**
+                * A hexbinary encoded option data [Section 22.1/RFC3315].
+                * @version V1.0
+                * type hexBinary­(65535)
+                */
+                %read-only string Value {
+                    default "";
+                    on action validate call matches_regexp "^[0-9a-fA-F]*$";
+                    on action validate call check_maximum_length 131070;
+                }
+
+                /**
+                * The value MUST be the Path Name of a row in the Server table.
+                * If the referenced object is deleted, the parameter value MUST
+                * be set to an empty string. This is the server that sent the option
+                * to the client. Each ReceivedOption entry MUST have an associated server.
+                * @version V1.0
+                * type string
+                */
+                %read-only string Server;
+
+                /**
+                 * Timestamp for when this ReceivedOption last received an update
+                 * @version 1.0
+                 */
+                %protected %read-only datetime LastUpdate;
+            }
+        }
+    }
+}
+
+%populate {
+    on event "dm:object-changed" call dhcpv6c_enable_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" &&
+                contains("parameters.Enable")';
+    
+    on event "dm:object-changed" call dhcpv6c_timer_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
+                    contains("parameters.ResetOnPhysDownTimeout")';
+
+    on event "dm:object-changed" call dhcpv6c_object_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
+                    (contains("parameters.Interface") or contains("parameters.RequestAddresses") or contains("parameters.RequestPrefixes"))';
+
+    on event "dm:instance-added" call dhcpv6c_instance_added
+        filter 'path matches "DHCPv6Client\.Client\.$"';
+}
