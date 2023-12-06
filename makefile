@@ -33,8 +33,24 @@ install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(DEST)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
-	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
-	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
+ifeq ($(CONFIG_ACCESSPOINT),y)
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults-ap/* $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap/
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults-gw/* $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw/
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+endif
+ifeq ($(CONFIG_ACCESSPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(DEST)/etc/amx/$(COMPONENT)
+	ln -sfr $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+endif
+endif
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(DEST)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
@@ -45,8 +61,24 @@ package: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/mod-odhcp6c.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/modules/mod-odhcp6c.so
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT).odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT).odl
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
-	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
-	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
+ifeq ($(CONFIG_ACCESSPOINT),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults-ap/* $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap/
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults-gw/* $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw/
+endif
+ifeq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-gw $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+endif
+ifeq ($(CONFIG_ACCESSPOINT),y)
+ifneq ($(CONFIG_GATEWAY),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)/etc/amx/$(COMPONENT)
+	ln -sfr $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults-ap $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+endif
+endif
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/odhcpv6c-script.sh $(PKGDIR)/etc/amx/$(COMPONENT)/odhcpv6c-script.sh
@@ -63,8 +95,6 @@ doc:
 
 	$(eval ODLFILES += odl/$(COMPONENT).odl)
 	$(eval ODLFILES += odl/dhcpv6c_definition.odl)
-	# expand/substitute source wildcard instead of using destination directory: the destination directory can contain files from another artifact not intended for pcb_docgen use
-	$(eval ODLFILES += $(wildcard odl/defaults.d/*.odl))
 
 	mkdir -p output/xml
 	mkdir -p output/html

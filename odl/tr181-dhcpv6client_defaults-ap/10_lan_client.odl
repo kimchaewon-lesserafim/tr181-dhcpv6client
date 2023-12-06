@@ -1,0 +1,12 @@
+%populate {
+    object DHCPv6Client {
+        object 'Client' {
+            instance add('lan') {
+                parameter 'Enable' = true;
+                parameter 'Interface' = "Device.IP.Interface.2.";
+                parameter 'RequestAddresses' = false;
+                parameter 'RequestPrefixes' = true;
+            }
+        }
+    }
+}
