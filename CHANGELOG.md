@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.3 - 2024-02-15(10:56:43 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6Client] No IA_PD is requested despite plugin being configured to do so
+
 ## Release v1.3.2 - 2023-12-12(11:34:59 +0000)
 
 ### Fixes
