@@ -82,33 +82,69 @@ extern "C"
 
 #include "netmodel/client.h"
 
+struct info_ra_flags {
+    uint8_t m_flag : 1;
+    uint8_t o_flag : 1;
+    uint8_t rsvd : 6;
+
+};
+
+struct info_flags {
+    uint8_t enable : 1;
+    uint8_t intf_exist : 1;
+    uint8_t mac_ok : 1;
+    uint8_t firewall_up : 1;
+    uint8_t req_addr : 1;
+    uint8_t req_pref : 1;
+    uint8_t client_started : 1;
+    uint8_t rsvd : 1;
+};
+
+struct timer_reason {
+    uint8_t r_intf : 1;
+    uint8_t r_ra_m : 1;
+    uint8_t r_ra_o : 1;
+    uint8_t rsvd : 5;
+};
+
 typedef struct _ra_info {
-    netmodel_query_t* q_ra_received;
     netmodel_query_t* q_ra_managed_flag;
     netmodel_query_t* q_ra_other_flag;
-    bool ra_managed_flag;
-    bool ra_other_flag;
+    union {
+        uint8_t all_flags;
+        struct info_ra_flags bit;
+    } flags;
 } ra_info_t;
 
 typedef struct _client_info {
-    netmodel_query_t* q_name;
     netmodel_query_t* q_isup;
-    netmodel_query_t* q_lladdr;
+    netmodel_query_t* q_mac;
     ra_info_t ra_info;
     amxd_object_t* obj;
     amxp_timer_t* timer_physdown;
-    char* ll_addr;
+    char* mac_addr;
     char* intf_name;
     char* intf_path;
-    bool request_addr;
-    bool request_pref;
+    int32_t time;
+    union {
+        uint8_t all_flags;
+        struct info_flags bit;
+    } flags;
+    union {
+        uint8_t all_flags;
+        struct timer_reason bit;
+    } timer_flags;
 } client_info_t;
 
 void client_info_clear(client_info_t* info);
 void client_info_create(amxd_object_t* obj);
+void client_info_enable(client_info_t* info);
 
 void open_ra_received_query(client_info_t* info);
 void close_ra_received_query(client_info_t* info);
+
+void dhcpv6c_delay_stop_phys_down(amxp_timer_t* local_timer,
+                                  void* priv);
 
 #ifdef __cplusplus
 }

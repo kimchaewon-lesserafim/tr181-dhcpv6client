@@ -83,16 +83,21 @@ void handle_events(void) {
 }
 
 void resolver_add_all_functions(amxo_parser_t* parser) {
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_check_is_empty_or_in",
-                                            AMXO_FUNC(_dhcpv6c_check_is_empty_or_in)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_enable_changed",
-                                            AMXO_FUNC(_dhcpv6c_enable_changed)), 0);
+    // events
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_interface_changed",
+                                            AMXO_FUNC(_dhcpv6c_interface_changed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_instance_added",
+                                            AMXO_FUNC(_dhcpv6c_instance_added)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_timer_changed",
+                                            AMXO_FUNC(_dhcpv6c_timer_changed)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "object_delete",
                                             AMXO_FUNC(_object_delete)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "client_object_delete",
                                             AMXO_FUNC(_client_object_delete)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_object_changed",
                                             AMXO_FUNC(_dhcpv6c_object_changed)), 0);
+
+    // actions
     assert_int_equal(amxo_resolver_ftab_add(parser, "update",
                                             AMXO_FUNC(_update)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "client_renew",
@@ -101,4 +106,9 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_matches_regexp)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "is_valid_ipv6",
                                             AMXO_FUNC(_is_valid_ipv6)), 0);
+    // methods
+    assert_int_equal(amxo_resolver_ftab_add(parser, "_Release",
+                                            AMXO_FUNC(_Release)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "_Renew",
+                                            AMXO_FUNC(_Renew)), 0);
 }

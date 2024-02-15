@@ -96,6 +96,7 @@ void ra_config_set_managed(bool flag, void* userdata) {
     amxc_var_set(bool, &data, flag);
     managed_flag_callback("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
     amxc_var_clean(&data);
+    dhcpv6c_delay_stop_phys_down(NULL, userdata);
 }
 
 void ra_config_set_other(bool flag, void* userdata) {
@@ -107,6 +108,7 @@ void ra_config_set_other(bool flag, void* userdata) {
     amxc_var_set(bool, &data, flag);
     other_flag_callback("NetModel.Intf.ip-wan.Query.2.", &data, userdata);
     amxc_var_clean(&data);
+    dhcpv6c_delay_stop_phys_down(NULL, userdata);
 }
 
 void ra_config_set(bool router_up_flag, bool managed_flag, bool other_flag, void* userdata) {

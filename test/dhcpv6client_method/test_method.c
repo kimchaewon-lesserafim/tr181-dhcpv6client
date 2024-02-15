@@ -107,8 +107,9 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const func_name,
                                  amxc_var_t* args,
                                  UNUSED amxc_var_t* ret) {
-    const char* exp_mod_name = "mod-odhcp6c";
-    const char* exp_obj_name = "mod-odhcp6c";
+    bool firewall = strcmp(shared_object_name, "fw") == 0;
+    const char* exp_mod_name = firewall ? "fw" : "mod-odhcp6c";
+    const char* exp_obj_name = firewall ? "fw" : "mod-odhcp6c";
     char* str_args = amxc_var_dyncast(cstring_t, args);
 
     assert_string_equal(exp_obj_name, shared_object_name);
@@ -128,6 +129,18 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     } else if(strcmp(func_name, "odhcp6c-script") == 0) {
         const char* exp_args = "action:started";
         if(strcmp(str_args, exp_args) == 0) {
+            amxc_var_set(int32_t, ret, 0);
+        } else {
+            amxc_var_set(int32_t, ret, -1);
+        }
+    } else if(strcmp(func_name, "set_service")) {
+        if(firewall) {
+            amxc_var_set(int32_t, ret, 0);
+        } else {
+            amxc_var_set(int32_t, ret, -1);
+        }
+    } else if(strcmp(func_name, "delete_service")) {
+        if(firewall) {
             amxc_var_set(int32_t, ret, 0);
         } else {
             amxc_var_set(int32_t, ret, -1);
@@ -359,7 +372,7 @@ void test_method_client_stopped(UNUSED void** state) {
     client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
     assert_non_null(client);
     str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
-    assert_string_equal(str_status, "Disabled");
+    assert_string_equal(str_status, "Error_Misconfigured");
     free(str_status);
 
     amxc_var_clean(&args);

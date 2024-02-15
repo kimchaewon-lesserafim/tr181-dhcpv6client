@@ -168,34 +168,28 @@ int test_teardown(UNUSED void** state) {
 }
 
 void test_enable_event(UNUSED void** state) {
-    amxc_var_t event_data;
-    amxc_var_t* parameters = NULL;
-    amxc_var_t* enable = NULL;
-    amxc_var_t* enable_from = NULL;
-    amxc_var_t* enable_to = NULL;
-    amxd_object_t* client_obj = amxd_dm_findf(&dm, "%s", "DHCPv6Client.Client.1.");
+    amxd_trans_t trans;
 
-    client_info_create(client_obj);
+    amxd_trans_init(&trans);
 
-    amxc_var_init(&event_data);
-    amxc_var_set_type(&event_data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &event_data, "object", "DHCPv6Client.Client.cpe-Client-1.");
-    amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6Client.Client.1.");
-    parameters = amxc_var_add_key(amxc_htable_t, &event_data, "parameters", NULL);
-    enable = amxc_var_add_key(amxc_htable_t, parameters, "Enable", NULL);
-    enable_from = amxc_var_add_key(bool, enable, "from", true);
-    enable_to = amxc_var_add_key(bool, enable, "to", false);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.1.");
+    amxd_trans_set_value(bool, &trans, "Enable", false);
+    amxd_trans_apply(&trans, &dm);
 
-    _dhcpv6c_enable_changed(NULL, &event_data, NULL);
+    handle_events();
     assert_false(fw_port_is_open);
 
-    amxc_var_set(bool, enable_from, false);
-    amxc_var_set(bool, enable_to, true);
+    amxd_trans_clean(&trans);
+    amxd_trans_init(&trans);
 
-    _dhcpv6c_enable_changed(NULL, &event_data, NULL);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.1.");
+    amxd_trans_set_value(bool, &trans, "Enable", true);
+    amxd_trans_apply(&trans, &dm);
+
+    handle_events();
     assert_true(fw_port_is_open);
 
-    amxc_var_clean(&event_data);
+    amxd_trans_clean(&trans);
 }
 
 void test_change_ia_parameters(UNUSED void** state) {
@@ -276,24 +270,36 @@ void test_change_ia_parameters(UNUSED void** state) {
     amxc_var_clean(&event_data);
 }
 
-void test_receive_ra(UNUSED void** state) {
-    amxd_object_t* client_obj = amxd_dm_findf(&dm, "%s", "DHCPv6Client.Client.1.");
-    client_info_t* info = NULL;
+void test_interface_event(UNUSED void** state) {
+    amxd_trans_t trans;
 
-    client_info_create(client_obj);
-    info = client_obj->priv;
-    assert_non_null(info);
+    amxd_trans_init(&trans);
 
-    ra_config_set_ip_router(false, client_obj->priv);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.1.");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.3.");
+    amxd_trans_apply(&trans, &dm);
 
-    assert_null(info->q_name);
-    assert_null(info->q_isup);
-    assert_null(info->intf_name);
-    assert_int_equal(amxp_timer_get_state(info->timer_physdown), amxp_timer_off);
+    handle_events();
+    assert_true(fw_port_is_open);
 
-    ra_config_set_ip_router(true, client_obj->priv);
+    amxd_trans_clean(&trans);
+}
 
-    assert_non_null(info->q_name);
-    assert_non_null(info->q_isup);
-    assert_non_null(info->intf_name);
+void test_timer_event(UNUSED void** state) {
+    amxd_trans_t trans;
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+
+    assert_int_equal(amxd_object_get_value(int32_t, client, "ResetOnPhysDownTimeout", NULL), 1000);
+
+    amxd_trans_init(&trans);
+
+    amxd_trans_select_object(&trans, client);
+    amxd_trans_set_value(int32_t, &trans, "ResetOnPhysDownTimeout", 10000);
+    amxd_trans_apply(&trans, &dm);
+
+    handle_events();
+    assert_true(fw_port_is_open);
+    assert_int_equal(amxd_object_get_value(int32_t, client, "ResetOnPhysDownTimeout", NULL), 10000);
+
+    amxd_trans_clean(&trans);
 }

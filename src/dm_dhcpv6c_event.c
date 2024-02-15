@@ -72,39 +72,19 @@
 #include "client_info.h"
 #include "firewall.h"
 
-void _dhcpv6c_enable_changed(UNUSED const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             UNUSED void* const priv) {
-    const char* datapath = NULL;
-    amxd_object_t* dm_client = NULL;
+void _dhcpv6c_interface_changed(UNUSED const char* const event_name,
+                                const amxc_var_t* const event_data,
+                                UNUSED void* const priv) {
+    amxd_object_t* client = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
     client_info_t* info = NULL;
-    char* intf = NULL;
-    char* alias = NULL;
-    bool client_is_enabled = GETP_BOOL(event_data, "parameters.Enable.to");
-    datapath = GETP_CHAR(event_data, "path");
-    SAH_TRACEZ_INFO(ME, "<%s> enabled: %s", datapath,
-                    (client_is_enabled ? "true" : "false"));
 
-    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", datapath);
+    when_null_trace(client, exit, ERROR, "No client object found for change of interface");
+    when_null_trace(client->priv, exit, ERROR, "No private data for client object found");
 
-    when_null(dm_client, exit);
+    info = (client_info_t*) client->priv;
 
-    info = dm_client->priv;
-    intf = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
-    alias = amxd_object_get_value(cstring_t, dm_client, "Alias", NULL);
-
-    if(client_is_enabled) {
-        open_ra_received_query(info);
-        firewall_open_dhcp_port(intf, alias);
-        dm_client_status(dm_client, dhcpv6c_status_error_misconfigure);
-    } else {
-        close_ra_received_query(info);
-        firewall_close_dhcp_port(intf, alias);
-        dm_client_status(dm_client, dhcpv6c_status_disabled);
-    }
-
-    free(alias);
-    free(intf);
+    client_info_enable(info);
+    dm_client_init(client);
 exit:
     return;
 }
@@ -112,18 +92,27 @@ exit:
 void _dhcpv6c_object_changed(UNUSED const char* const event_name,
                              const amxc_var_t* const event_data,
                              UNUSED void* const priv) {
-    amxc_var_t* path = amxc_var_get_path(event_data, "path", AMXC_VAR_FLAG_DEFAULT);
-    amxd_object_t* client = amxd_dm_findf(dhcpv6c_get_dm(), "%s", amxc_var_constcast(cstring_t, path));
-    char* intf = NULL;
-    when_null(client, exit);
-    SAH_TRACEZ_INFO(ME, "<%s> changed", amxc_var_constcast(cstring_t, path));
-    dm_client_init(client);
-    if(client->priv != NULL) {
-        client_info_clear((client_info_t*) client->priv);
+    amxd_object_t* client = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    client_info_t* info = NULL;
+    amxc_var_t* enable_has_changed = GETP_ARG(event_data, "parameters.Enable");
+
+    when_null_trace(client, exit, ERROR, "No client object found when change detected");
+    SAH_TRACEZ_INFO(ME, "<%s> changed", amxd_object_get_name(client, AMXD_OBJECT_NAMED));
+    when_null_trace(client->priv, exit, ERROR, "No private data of the client object found");
+
+    info = (client_info_t*) client->priv;
+
+    info->flags.bit.enable = amxd_object_get_value(bool, client, "Enable", NULL);
+    info->flags.bit.req_addr = amxd_object_get_value(bool, client, "RequestAddresses", NULL);
+    info->flags.bit.req_pref = amxd_object_get_value(bool, client, "RequestPrefixes", NULL);
+
+    if(enable_has_changed != NULL) {
+        dm_client_init(client);
+    } else {
+        dm_client_status(client, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
     }
-    client_info_create(client);
+    dm_dhcpv6c_start_stop_client(info);
 exit:
-    free(intf);
     return;
 }
 
@@ -132,10 +121,16 @@ void _dhcpv6c_instance_added(UNUSED const char* const event_name,
                              UNUSED void* const priv) {
     amxd_object_t* obj = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
     amxd_object_t* instance = amxd_object_get_instance(obj, NULL, GET_UINT32(event_data, "index"));
+    client_info_t* info = NULL;
 
     when_null_trace(instance, exit, ERROR, "Failed to find the added instance");
 
     client_info_create(instance);
+    when_null_trace(instance->priv, exit, ERROR, "Cannot access private data of client object after creation");
+
+    info = (client_info_t*) instance->priv;
+
+    dm_client_status(instance, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
 exit:
     return;
 }
@@ -161,7 +156,8 @@ void _dhcpv6c_timer_changed(UNUSED const char* const event_name,
         // directly shutdown if timer == 0
         if(time == 0) {
             SAH_TRACEZ_INFO(ME, "Directly stopped");
-            dm_dhcpv6c_start_stop_client(info, false);
+            info->flags.bit.intf_exist = 0;
+            dm_dhcpv6c_start_stop_client(info);
         }
         // otherwise, never shutdown
     }

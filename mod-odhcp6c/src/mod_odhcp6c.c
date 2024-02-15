@@ -93,6 +93,8 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     amxc_array_t cmd;
     const char* ifname = NULL;
 
+    amxc_array_init(&cmd, nr_args);
+
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input value");
     when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
     when_false_trace(!amxp_subproc_is_running(odhcp6c->subproc), exit, ERROR, "trying to start the subproc, but the subproc is already running");
@@ -100,12 +102,12 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     ifname = GET_CHAR(odhcp6c->used_args, "ifname");
     when_null_trace(ifname, exit, ERROR, "Could not find the odhcp ifname");
 
-    amxc_array_init(&cmd, nr_args);
     amxc_array_append_data(&cmd, (void*) "odhcp6c");
     amxc_array_append_data(&cmd, (void*) "-v");
     amxc_array_append_data(&cmd, (void*) "-f");
     amxc_array_append_data(&cmd, (void*) "-s");
     amxc_array_append_data(&cmd, (void*) "/etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh");
+
     if(GET_BOOL(odhcp6c->used_args, "RequestAddresses") == false) {
         amxc_array_append_data(&cmd, (void*) "-N");
         amxc_array_append_data(&cmd, (void*) "none");
@@ -129,8 +131,8 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     retval = amxp_subproc_astart(odhcp6c->subproc, &cmd);
     when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
     SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
-    amxc_array_clean(&cmd, NULL);
 exit:
+    amxc_array_clean(&cmd, NULL);
     return retval;
 }
 
@@ -367,52 +369,17 @@ exit:
     return 0;
 }
 
-static int compare_variant(const amxc_var_t* const var1, const amxc_var_t* const var2, int max_depth) {
-    int ret = 1;
-    int result_cmp = -1;
-    const amxc_htable_t* ht_params1 = NULL;
-    const amxc_htable_t* ht_params2 = NULL;
-    const amxc_var_t* var1_value = NULL;
-    const amxc_var_t* var2_value = NULL;
-
-    when_true_status(var1 == var2, exit, ret = 0);
-    when_null(var1, exit);
-    when_null(var2, exit);
-
-    ht_params1 = amxc_var_constcast(amxc_htable_t, var1);
-    ht_params2 = amxc_var_constcast(amxc_htable_t, var2);
-    when_false(amxc_htable_size(ht_params1) == amxc_htable_size(ht_params2), exit);
-    amxc_htable_for_each(hit, ht_params1) {
-        const cstring_t key = amxc_htable_it_get_key(hit);
-        var2_value = GET_ARG(var2, key);
-        when_null(var2_value, exit);
-        var1_value = GET_ARG(var1, key);
-
-        if(amxc_var_compare(var1_value, var2_value, &result_cmp) != 0) {
-            if(max_depth == 0) {
-                ret = -1;
-                SAH_TRACEZ_ERROR(ME, "Failed to compare two variants");
-                goto exit;
-            }
-            //vars of the type htable or list cannot be compared using amxc_var_compare, use function compare_variant instead
-            result_cmp = compare_variant(var1_value, var2_value, max_depth - 1);
-        }
-        when_false(result_cmp == 0, exit);
-    }
-    ret = 0;
-exit:
-    return ret;
-}
-
 static void update_state(odhcp6c_t* odhcp6c) {
-    int cmp = -1;
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
 
     if((odhcp6c->state == ODHCP_STARTED) || (odhcp6c->state == ODHCP_STOPPED)) {
-        cmp = compare_variant(odhcp6c->used_args, odhcp6c->latest_args, 2);
-        when_false_trace(cmp != -1, exit, ERROR, "Failed to compare two variants");
-        when_false_trace(cmp != 0, exit, INFO, "Changed to the correct state %d", odhcp6c->state);
+        if((amxc_var_get_first(odhcp6c->used_args) != NULL) && (amxc_var_get_first(odhcp6c->latest_args) != NULL)) {
+            int cmp = -1;
+            int ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
+            when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
+            when_false_trace(cmp != 0, exit, INFO, "Changed to the correct state %d", odhcp6c->state);
+        }
 
         //Check if the process is in process
         if(amxc_var_get_first(odhcp6c->latest_args) == NULL) {

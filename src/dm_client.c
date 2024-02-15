@@ -85,7 +85,7 @@ void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status) {
     amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
     retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
     (void) retval; // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)", retval);
+    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d) %s", retval, str_status[status]);
 exit:
     amxd_trans_clean(&trans);
 }
@@ -125,7 +125,14 @@ static int dm_client_remove_children_cb(UNUSED amxd_object_t* templ,
     return 0;
 }
 
-int dm_client_init(amxd_object_t* client) {
+/**
+ * @brief
+ * Reinitialise the DM of a client
+ *
+ * @param client The client object to reinitialise the DM
+ * @return int
+ */
+void dm_client_init(amxd_object_t* client) {
     amxd_trans_t trans;
     dhcpv6c_status_t status = dhcpv6c_status_error_misconfigure;
     int retval = -1;
@@ -134,7 +141,7 @@ int dm_client_init(amxd_object_t* client) {
     when_null_trace(client, exit, ERROR, "DM Client is null");
     amxd_object_for_all(client, ".Server.*", dm_client_remove_children_cb, NULL);
     amxd_object_for_all(client, ".ReceivedOption.*", dm_client_remove_children_cb, NULL);
-    if(amxd_object_get_value(bool, client, "Enabled", NULL) == false) {
+    if(!amxd_object_get_value(bool, client, "Enable", NULL)) {
         status = dhcpv6c_status_disabled;
     }
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
@@ -142,9 +149,7 @@ int dm_client_init(amxd_object_t* client) {
     amxd_trans_set_value(cstring_t, &trans, "Status", str_status[status]);
 
     retval = amxd_trans_apply(&trans, dhcpv6c_get_dm());
-    (void) retval;     // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d)", retval);
+    when_failed_trace(retval, exit, ERROR, "Unable to clean client DM %d", retval);
 exit:
     amxd_trans_clean(&trans);
-    return 0;
 }

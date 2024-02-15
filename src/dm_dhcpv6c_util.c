@@ -95,49 +95,64 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
     }
     amxc_llist_clean(&options, amxc_string_list_it_free);
 }
-
-void dm_dhcpv6c_start_stop_client(client_info_t* info,
-                                  bool start) {
-    const char* func = start ? "start-dhcpv6c" : "stop-dhcpv6c";
-    char* module = NULL;
+/**
+ * @brief
+ * Check condition to start or stop the back-end client if needed
+ *
+ * @param info the private client information
+ */
+void dm_dhcpv6c_start_stop_client(client_info_t* info) {
+    bool should_start = true;
+    const char* module = NULL;
     int retval = -1;
     amxc_var_t result;
     amxc_var_t data;
 
     amxc_var_init(&result);
     amxc_var_init(&data);
-    when_null(info, exit);
-    when_null(info->obj, exit);
-    module = amxd_object_get_value(cstring_t, info->obj, "Controller", NULL);
-    when_str_empty(module, exit);
+
+    when_null_trace(info, exit, ERROR, "Cannot get private data from client object");
+    when_null_trace(info->obj, exit, ERROR, "Cannot get client object");
+
+    module = GET_CHAR(amxd_object_get_param_value(info->obj, "Controller"), NULL);
+    when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
+
+    // check that we have enough information to start the client
+    should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok;
+
+    if(info->flags.bit.enable && !info->flags.bit.firewall_up) {
+        firewall_open_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
+        info->flags.bit.firewall_up = 1;
+    } else if(!info->flags.bit.enable && info->flags.bit.firewall_up) {
+        firewall_close_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
+        info->flags.bit.firewall_up = 0;
+    }
+
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
-    amxc_var_add_key(bool, &data, "RequestAddresses", info->request_addr && info->ra_info.ra_managed_flag);
-    amxc_var_add_key(bool, &data, "RequestPrefixes", info->request_pref && (info->ra_info.ra_managed_flag || info->ra_info.ra_other_flag));
-    if(start == true) {
-        char* reqopts = amxd_object_get_value(cstring_t, info->obj, "RequestedOptions", NULL);
+    amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
+    amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
+    if(should_start) {
+        const char* reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
         amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
-        free(reqopts);
         dm_dhcpv6c_add_sent_options(info->obj, &data);
+        retval = amxm_execute_function(module, module, "start-dhcpv6c", &data, &result);
+        info->flags.bit.client_started = 1;
+    } else if(info->flags.bit.client_started) {
+        retval = amxm_execute_function(module, module, "stop-dhcpv6c", &data, &result);
+        info->flags.bit.client_started = 0;
+    } else {
+        retval = 0;
     }
 
-    retval = amxm_execute_function(module, module, func, &data, &result);
     if(retval != 0) {
         // if module exists, function should be implemented
-        SAH_TRACEZ_WARNING(ME, "Mod %s, func '%s', returned %d",
-                           module, func, retval);
+        SAH_TRACEZ_ERROR(ME, "Mod %s, start '%d', returned %d",
+                         module, should_start, retval);
     }
     dm_client_set_ia_status(info->obj, &data);
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);
-    free(module);
-}
-
-void dm_dhcpv6c_start(client_info_t* info) {
-    char* alias = amxd_object_get_value(cstring_t, info->obj, "Alias", NULL);
-    firewall_open_dhcp_port(info->intf_path, alias);
-    free(alias);
-    dm_dhcpv6c_start_stop_client(info, true);
 }

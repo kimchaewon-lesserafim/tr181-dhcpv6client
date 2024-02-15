@@ -69,28 +69,6 @@
 #include "dm_dhcpv6client.h"
 #include "client_info.h"
 
-amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
-                                            amxd_param_t* param,
-                                            amxd_action_t reason,
-                                            const amxc_var_t* const args,
-                                            amxc_var_t* const retval,
-                                            void* priv) {
-    amxd_status_t rv = amxd_status_unknown_error;
-
-    rv = amxd_action_param_check_is_in(object, param, reason,
-                                       args, retval, priv);
-
-    if(rv != amxd_status_ok) {
-        char* input = amxc_var_dyncast(cstring_t, args);
-        if((input == NULL) || (*input == 0)) {
-            rv = amxd_status_ok;
-        }
-        free(input);
-    }
-
-    return rv;
-}
-
 amxd_status_t _object_delete(amxd_object_t* object,
                              UNUSED amxd_param_t* param,
                              amxd_action_t reason,

@@ -70,7 +70,7 @@
             * @version V1.0
             */
             %persistent %private string Controller = "mod-odhcp6c" {
-                on action validate call dhcpv6c_check_is_empty_or_in "DHCPv6Client.ClientSupportedControllers";
+                on action validate call check_is_empty_or_in "DHCPv6Client.ClientSupportedControllers";
             }
 
             /**
@@ -471,17 +471,19 @@
 }
 
 %populate {
-    on event "dm:object-changed" call dhcpv6c_enable_changed
-        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" &&
-                contains("parameters.Enable")';
-    
     on event "dm:object-changed" call dhcpv6c_timer_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.ResetOnPhysDownTimeout")';
 
     on event "dm:object-changed" call dhcpv6c_object_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
-                    (contains("parameters.Interface") or contains("parameters.RequestAddresses") or contains("parameters.RequestPrefixes"))';
+                    (contains("parameters.RequestAddresses") or
+                    contains("parameters.RequestPrefixes") or
+                    contains("parameters.Enable"))';
+    
+    on event "dm:object-changed" call dhcpv6c_interface_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
+                    contains("parameters.Interface")';
 
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';

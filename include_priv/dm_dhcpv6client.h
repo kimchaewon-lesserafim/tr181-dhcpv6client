@@ -73,11 +73,7 @@ extern "C"
 
 // utility functions
 //
-void dm_dhcpv6c_start_stop_client(client_info_t* info,
-                                  bool start);
-
-//void dm_dhcpv6c_start(amxd_dm_t* dm);
-void dm_dhcpv6c_start(client_info_t* info);
+void dm_dhcpv6c_start_stop_client(client_info_t* info);
 
 // Action handlers
 amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
@@ -106,9 +102,9 @@ amxd_status_t _client_renew(amxd_object_t* object,
                             void* priv);
 
 // Datamodel events
-void _dhcpv6c_enable_changed(const char* const event_name,
-                             const amxc_var_t* const event_data,
-                             void* const priv);
+void _dhcpv6c_interface_changed(const char* const event_name,
+                                const amxc_var_t* const event_data,
+                                void* const priv);
 void _dhcpv6c_object_changed(const char* const event_name,
                              const amxc_var_t* const event_data,
                              void* const priv);
