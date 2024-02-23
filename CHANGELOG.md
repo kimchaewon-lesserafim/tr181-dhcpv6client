@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.4 - 2024-02-23(09:45:54 +0000)
+
+### Fixes
+
+- [TR181-DHCPv6Client] When neither IA_NA or IA_PD is requested, the DHCPv6Client stays in Error_Misconfigured
+
 ## Release v1.3.3 - 2024-02-15(10:56:43 +0000)
 
 ### Fixes
