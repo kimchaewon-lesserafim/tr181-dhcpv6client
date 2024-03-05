@@ -303,3 +303,23 @@ void test_timer_event(UNUSED void** state) {
 
     amxd_trans_clean(&trans);
 }
+
+void test_ipv6_going_down(UNUSED void** state) {
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxc_var_t data;
+    char* status = NULL;
+
+    amxc_var_init(&data);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, &data, "Interface", "");
+    _dhcpv6c_ipv6_going_down(NULL, &data, NULL);
+
+    handle_events();
+
+    status = amxd_object_get_value(cstring_t, client, "Status", NULL);
+    assert_string_equal(status, "Error_Misconfigured");
+
+    free(status);
+    amxc_var_clean(&data);
+}

@@ -73,6 +73,7 @@ int main(void) {
         cmocka_unit_test(test_change_ia_parameters),
         cmocka_unit_test(test_interface_event),
         cmocka_unit_test(test_timer_event),
+        cmocka_unit_test(test_ipv6_going_down)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

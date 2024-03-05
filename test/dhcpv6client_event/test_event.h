@@ -70,5 +70,6 @@ void test_enable_event(void** state);
 void test_change_ia_parameters(void** state);
 void test_interface_event(void** state);
 void test_timer_event(void** state);
+void test_ipv6_going_down(void** state);
 
 #endif // __TEST_EVENT_H__

@@ -225,6 +225,18 @@ exit:
     return;
 }
 
+static int dhcpv6c_subscribe_signals(void) {
+    int ret = 1;
+    amxb_bus_ctx_t* ip_ctx = amxb_be_who_has("IP.");
+
+    when_null_trace(ip_ctx, exit, ERROR, "No bus found for IP");
+
+    ret = amxb_subscribe(ip_ctx, "IP.", "notification == 'ip:ipv6_going_down'", _dhcpv6c_ipv6_going_down, NULL);
+    when_failed_trace(ret, exit, ERROR, "Failed to subscribe to IP events");
+exit:
+    return ret;
+}
+
 static int dhcpv6c_init (amxd_dm_t* dm,
                          amxo_parser_t* parser) {
     int retval = -1;
@@ -244,6 +256,10 @@ static int dhcpv6c_init (amxd_dm_t* dm,
 
     when_false_trace(netmodel_initialize(), exit, ERROR,
                      "Failed to init netmodel");
+
+    retval = dhcpv6c_subscribe_signals();
+    when_failed_trace(retval, exit, ERROR, "Failed to subscribe to signals");
+
     retval = 0;
 exit:
     return retval;

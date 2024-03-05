@@ -120,6 +120,9 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     // check that we have enough information to start the client
     should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok;
 
+    // force to send a release message by shutting down the back-end
+    should_start &= !info->flags.bit.force_stop;
+
     if(info->flags.bit.enable && !info->flags.bit.firewall_up) {
         firewall_open_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
         info->flags.bit.firewall_up = 1;

@@ -72,6 +72,8 @@
 #include "client_info.h"
 #include "firewall.h"
 
+#define str_empty(x) (x == NULL || *x == 0)
+
 void _dhcpv6c_interface_changed(UNUSED const char* const event_name,
                                 const amxc_var_t* const event_data,
                                 UNUSED void* const priv) {
@@ -163,4 +165,27 @@ void _dhcpv6c_timer_changed(UNUSED const char* const event_name,
     }
 exit:
     return;
+}
+
+static int instance_release(UNUSED amxd_object_t* templ,
+                            amxd_object_t* instance,
+                            UNUSED void* priv) {
+    return _Release(instance, NULL, NULL, NULL);
+}
+
+void _dhcpv6c_ipv6_going_down(UNUSED const char* const event_name,
+                              const amxc_var_t* const event_data,
+                              UNUSED void* const priv) {
+    amxc_string_t path;
+
+    amxc_string_init(&path, 0);
+
+    if(!str_empty(GET_CHAR(event_data, "Interface"))) {
+        amxc_string_setf(&path, "[Interface=='Device.%s' && Enable==true].", GET_CHAR(event_data, "Interface"));
+    } else {
+        amxc_string_setf(&path, "[Enable==true].");
+    }
+
+    amxd_object_for_all(amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client."), amxc_string_get(&path, 0), instance_release, NULL);
+    amxc_string_clean(&path);
 }

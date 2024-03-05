@@ -114,6 +114,9 @@ void _dhcpv6c_instance_added(const char* const event_name,
 void _dhcpv6c_timer_changed(const char* const event_name,
                             const amxc_var_t* const event_data,
                             void* const priv);
+void _dhcpv6c_ipv6_going_down(const char* const event_name,
+                              const amxc_var_t* const event_data,
+                              void* const priv);
 
 // Datamodel methods
 amxd_status_t _update(amxd_object_t* object,
