@@ -118,7 +118,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     // check that we have enough information to start the client
-    should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok;
+    should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
 
     // force to send a release message by shutting down the back-end
     should_start &= !info->flags.bit.force_stop;

@@ -85,6 +85,7 @@ extern "C"
 struct info_ra_flags {
     uint8_t m_flag : 1;
     uint8_t o_flag : 1;
+    uint8_t up_flag : 1;
     uint8_t rsvd : 6;
 
 };
@@ -102,12 +103,12 @@ struct info_flags {
 
 struct timer_reason {
     uint8_t r_intf : 1;
-    uint8_t r_ra_m : 1;
-    uint8_t r_ra_o : 1;
-    uint8_t rsvd : 5;
+    uint8_t r_ra_up : 1;
+    uint8_t rsvd : 6;
 };
 
 typedef struct _ra_info {
+    netmodel_query_t* q_ra_up;
     netmodel_query_t* q_ra_managed_flag;
     netmodel_query_t* q_ra_other_flag;
     union {

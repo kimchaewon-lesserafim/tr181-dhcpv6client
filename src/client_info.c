@@ -174,23 +174,38 @@ exit:
     return;
 }
 
+static void client_ra_up_netmodel_cb(UNUSED const char* sig_name,
+                                     const amxc_var_t* data,
+                                     void* priv) {
+    client_info_t* info = (client_info_t*) priv;
+    bool flag_up = GET_BOOL(data, NULL);
+    when_null_trace(info, exit, ERROR, "DHCPv6Client private info struct is NULL");
+    when_null_trace(info->obj, exit, ERROR, "Private info does not have a valid client object");
+
+    if(info->ra_info.flags.bit.up_flag & !flag_up) {
+        info->timer_flags.bit.r_ra_up = 1;
+        client_handle_timer(info, true);
+    } else {
+        info->timer_flags.bit.r_ra_up = 0;
+        client_handle_timer(info, false);
+        info->ra_info.flags.bit.up_flag = flag_up;
+    }
+    SAH_TRACEZ_INFO(ME, "Received iprouter-up flag value of %u", flag_up);
+
+    dm_dhcpv6c_start_stop_client(info);
+exit:
+    return;
+}
+
 static void client_managed_flag_netmodel_cb(UNUSED const char* sig_name,
                                             const amxc_var_t* data,
                                             void* priv) {
     client_info_t* info = (client_info_t*) priv;
-    bool flag_m = GET_BOOL(data, NULL);
     when_null_trace(info, exit, ERROR, "DHCPv6Client private info struct is NULL");
     when_null_trace(info->obj, exit, ERROR, "Private info does not have a valid client object");
 
-    if(info->ra_info.flags.bit.m_flag & !flag_m) {
-        info->timer_flags.bit.r_ra_m = 1;
-        client_handle_timer(info, true);
-    } else {
-        info->timer_flags.bit.r_ra_m = 0;
-        client_handle_timer(info, false);
-        info->ra_info.flags.bit.m_flag = flag_m;
-    }
-    SAH_TRACEZ_INFO(ME, "Received Managed flag value of %u", flag_m);
+    info->ra_info.flags.bit.m_flag = GET_BOOL(data, NULL);
+    SAH_TRACEZ_INFO(ME, "Received Managed flag value of %u", info->ra_info.flags.bit.m_flag);
 
     dm_dhcpv6c_start_stop_client(info);
 exit:
@@ -201,19 +216,11 @@ static void client_other_flag_netmodel_cb(UNUSED const char* sig_name,
                                           const amxc_var_t* data,
                                           void* priv) {
     client_info_t* info = (client_info_t*) priv;
-    bool flag_o = GET_BOOL(data, NULL);
     when_null_trace(info, exit, ERROR, "DHCPv6Client private info struct is NULL");
     when_null_trace(info->obj, exit, ERROR, "Private info does not have a valid client object");
 
-    if(info->ra_info.flags.bit.o_flag & !flag_o) {
-        info->timer_flags.bit.r_ra_o = 1;
-        client_handle_timer(info, true);
-    } else {
-        info->timer_flags.bit.r_ra_o = 0;
-        client_handle_timer(info, false);
-        info->ra_info.flags.bit.o_flag = flag_o;
-    }
-    SAH_TRACEZ_INFO(ME, "Received OtherConfig flag value of %u", flag_o);
+    info->ra_info.flags.bit.o_flag = GET_BOOL(data, NULL);
+    SAH_TRACEZ_INFO(ME, "Received OtherConfig flag value of %u", info->ra_info.flags.bit.o_flag);
 
     dm_dhcpv6c_start_stop_client(info);
 exit:
@@ -259,6 +266,12 @@ void client_info_enable(client_info_t* info) {
         info->intf_name = NULL;
     }
 
+    if(info->ra_info.q_ra_up != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_up);
+        info->ra_info.q_ra_up = NULL;
+        info->ra_info.flags.bit.up_flag = 0;
+
+    }
     if(info->ra_info.q_ra_managed_flag != NULL) {
         netmodel_closeQuery(info->ra_info.q_ra_managed_flag);
         info->ra_info.q_ra_managed_flag = NULL;
@@ -300,9 +313,23 @@ void client_info_enable(client_info_t* info) {
 
     // ra flag queries
 
+    info->ra_info.q_ra_up = netmodel_openQuery_hasFlag((const char*) info->intf_path,
+                                                       "tr181-dhcpv6client",
+                                                       "iprouter-up", "",
+                                                       netmodel_traverse_down,
+                                                       client_ra_up_netmodel_cb, (void*) info);
+
+    if(info->ra_info.q_ra_up != NULL) {
+        SAH_TRACEZ_INFO(ME, "Successfully added a query to netmodel for iprouter-up %s",
+                        info->intf_path);
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Failed to add ra_up query to netmodel");
+    }
+
+
     info->ra_info.q_ra_managed_flag = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
                                                                            "tr181-dhcpv6client",
-                                                                           "IPv6Router.Managed", "iprouter-up",
+                                                                           "IPv6Router.Managed", NULL,
                                                                            netmodel_traverse_down,
                                                                            client_managed_flag_netmodel_cb, (void*) info);
 
@@ -315,7 +342,7 @@ void client_info_enable(client_info_t* info) {
 
     info->ra_info.q_ra_other_flag = netmodel_openQuery_getFirstParameter((const char*) info->intf_path,
                                                                          "tr181-dhcpv6client",
-                                                                         "IPv6Router.Other", "iprouter-up",
+                                                                         "IPv6Router.Other", NULL,
                                                                          netmodel_traverse_down,
                                                                          client_other_flag_netmodel_cb, (void*) info);
     if(info->ra_info.q_ra_other_flag != NULL) {
@@ -343,11 +370,8 @@ void dhcpv6c_delay_stop_phys_down(UNUSED amxp_timer_t* local_timer,
     if(info->timer_flags.bit.r_intf) {
         info->flags.bit.intf_exist = 0;
     }
-    if(info->timer_flags.bit.r_ra_m) {
-        info->ra_info.flags.bit.m_flag = 0;
-    }
-    if(info->timer_flags.bit.r_ra_o) {
-        info->ra_info.flags.bit.o_flag = 0;
+    if(info->timer_flags.bit.r_ra_up) {
+        info->ra_info.flags.bit.up_flag = 0;
     }
 
     dm_dhcpv6c_start_stop_client(info);
@@ -418,6 +442,9 @@ void client_info_clear(client_info_t* info) {
         netmodel_closeQuery(info->q_mac);
     }
 
+    if(info->ra_info.q_ra_up != NULL) {
+        netmodel_closeQuery(info->ra_info.q_ra_up);
+    }
     if(info->ra_info.q_ra_managed_flag != NULL) {
         netmodel_closeQuery(info->ra_info.q_ra_managed_flag);
     }
