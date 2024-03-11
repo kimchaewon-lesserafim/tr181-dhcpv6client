@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.3.5 - 2024-03-11(08:20:29 +0000)
+
+### Fixes
+
+- CLONE - [IPv6] After deactivating IPv6, the DUT does not send a DHCPv6 Release message.
+- [PRPL CHR2][IPv6]Wrong ipv6 behavior
+
 ## Release v1.3.4 - 2024-02-23(09:45:54 +0000)
 
 ### Fixes
