@@ -3,7 +3,7 @@
         object 'Client' {
             instance add('lan') {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "Device.IP.Interface.2.";
+                parameter 'Interface' = "${ip_intf_lan}";
                 parameter 'RequestAddresses' = false;
                 parameter 'RequestPrefixes' = false;
             }

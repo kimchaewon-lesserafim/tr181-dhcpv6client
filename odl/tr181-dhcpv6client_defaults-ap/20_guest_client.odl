@@ -3,7 +3,7 @@
         object 'Client' {
             instance add('guest') {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "Device.IP.Interface.3.";
+                parameter 'Interface' = "${ip_intf_guest}";
                 parameter 'RequestAddresses' = false;
                 parameter 'RequestPrefixes' = false;
             }
