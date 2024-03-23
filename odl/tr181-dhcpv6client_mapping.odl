@@ -1,0 +1,3 @@
+%config {
+    %global "proxy-object.'Device.DHCPv6.Client.'" = "DHCPv6Client.Client.";
+}
