@@ -176,3 +176,35 @@ void test_object_delete(UNUSED void** state) {
     amxd_trans_clean(&trans);
     handle_events();
 }
+
+void test_client_renew(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Renew", 1);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    amxd_trans_clean(&trans);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Renew", 0);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    amxd_trans_clean(&trans);
+}
+
+void test_client_release(UNUSED void** state) {
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Release", 1);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    amxd_trans_clean(&trans);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Release", 0);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+    amxd_trans_clean(&trans);
+}

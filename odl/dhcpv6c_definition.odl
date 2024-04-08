@@ -259,6 +259,7 @@
             bool Renew {
                 userflags %CWMP;
                 on action write call client_renew;
+                on action read call return_false;
             }
 
             /**
@@ -268,6 +269,8 @@
              */
             bool "${prefix_}Release" {
                 userflags %CWMP;
+                on action write call client_release;
+                on action read call return_false;
             }
 
             /**

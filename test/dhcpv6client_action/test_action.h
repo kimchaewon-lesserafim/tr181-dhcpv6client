@@ -68,5 +68,7 @@ int test_teardown(void** state);
 
 void test_check_is_empty(void** state);
 void test_object_delete(void** state);
+void test_client_renew(void** state);
+void test_client_release(void** state);
 
 #endif // __TEST_ACTION_H__

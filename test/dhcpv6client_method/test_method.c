@@ -92,6 +92,7 @@ static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
 static char* exp_func_name = NULL;
+static bool exp_restart = false;
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
@@ -153,6 +154,10 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
         amxc_var_dump(args, STDOUT_FILENO);
         // Assert here
         assert_string_equal(func_name, " unknown-function ");
+    }
+    if(exp_restart) {
+        exp_restart = false;
+        exp_func_name = "start-dhcpv6c";
     }
 exit:
     free(str_args);
@@ -279,25 +284,28 @@ void test_method_client_renew(UNUSED void** state) {
 
     amxc_var_init(&args);
     amxc_var_init(&retval);
-    amxc_var_set(int32_t, &args, 1);
+
 
     exp_func_name = "renew-dhcpv6c";
-    // test Renew=1
-    assert_int_equal(_client_renew(template, NULL, action_param_write, &args, &retval, NULL), amxd_status_ok);
-    assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_INT32);
-    assert_int_equal(amxc_var_constcast(int32_t, &retval), 0);
+
+    assert_int_equal(_Renew(template, NULL, &args, &retval), amxd_status_ok);
 
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
+}
+
+void test_method_client_release(UNUSED void** state) {
+    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxc_var_t retval;
+    amxc_var_t args;
 
     amxc_var_init(&args);
     amxc_var_init(&retval);
-    amxc_var_set(int32_t, &args, 0);
 
-    // test Renew=0 (no renewing)
-    assert_int_equal(_client_renew(template, NULL, action_param_write, &args, &retval, NULL), amxd_status_ok);
-    assert_int_equal(amxc_var_type_of(&retval), AMXC_VAR_ID_INT32);
-    assert_int_equal(amxc_var_constcast(int32_t, &retval), 1);
+    exp_func_name = "stop-dhcpv6c";
+    exp_restart = true;
+
+    assert_int_equal(_Release(template, NULL, &args, &retval), amxd_status_ok);
 
     amxc_var_clean(&args);
     amxc_var_clean(&retval);

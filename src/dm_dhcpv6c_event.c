@@ -170,7 +170,20 @@ exit:
 static int instance_release(UNUSED amxd_object_t* templ,
                             amxd_object_t* instance,
                             UNUSED void* priv) {
-    return _Release(instance, NULL, NULL, NULL);
+    client_info_t* info = NULL;
+    int status = 1;
+
+    when_null_trace(instance, exit, ERROR, "No DHCPv6 client object given to release");
+    info = (client_info_t*) instance->priv;
+    when_null_trace(info, exit, ERROR, "No internal data found for the client");
+    status = 0;
+    when_false(info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
+    info->flags.bit.force_stop = 1;
+    dm_client_status(instance, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
+    dm_dhcpv6c_start_stop_client(info);
+    info->flags.bit.force_stop = 0;
+exit:
+    return status;
 }
 
 void _dhcpv6c_ipv6_going_down(UNUSED const char* const event_name,

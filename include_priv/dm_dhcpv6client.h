@@ -74,6 +74,7 @@ extern "C"
 // utility functions
 //
 void dm_dhcpv6c_start_stop_client(client_info_t* info);
+void dm_dhcpv6c_renew_client(client_info_t* info);
 
 // Action handlers
 amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
@@ -95,6 +96,20 @@ amxd_status_t _client_object_delete(amxd_object_t* object,
                                     amxc_var_t* const retval,
                                     void* priv);
 amxd_status_t _client_renew(amxd_object_t* object,
+                            amxd_param_t* param,
+                            amxd_action_t reason,
+                            const amxc_var_t* const args,
+                            amxc_var_t* const retval,
+                            void* priv);
+
+amxd_status_t _client_release(amxd_object_t* object,
+                              amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              amxc_var_t* const retval,
+                              void* priv);
+
+amxd_status_t _return_false(amxd_object_t* object,
                             amxd_param_t* param,
                             amxd_action_t reason,
                             const amxc_var_t* const args,

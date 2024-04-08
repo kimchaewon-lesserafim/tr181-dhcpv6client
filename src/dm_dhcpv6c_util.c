@@ -95,6 +95,7 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
     }
     amxc_llist_clean(&options, amxc_string_list_it_free);
 }
+
 /**
  * @brief
  * Check condition to start or stop the back-end client if needed
@@ -155,6 +156,45 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
                          module, should_start, retval);
     }
     dm_client_set_ia_status(info->obj, &data);
+exit:
+    amxc_var_clean(&result);
+    amxc_var_clean(&data);
+}
+
+/**
+ * @brief
+ * Check condition to start or stop the back-end client if needed
+ *
+ * @param info the private client information
+ */
+void dm_dhcpv6c_renew_client(client_info_t* info) {
+    const char* module = NULL;
+    int retval = -1;
+    amxc_var_t result;
+    amxc_var_t data;
+
+    amxc_var_init(&result);
+    amxc_var_init(&data);
+
+    when_null_trace(info, exit, ERROR, "Cannot get private data from client object");
+    when_null_trace(info->obj, exit, ERROR, "Cannot get client object");
+
+    module = GET_CHAR(amxd_object_get_param_value(info->obj, "Controller"), NULL);
+    when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
+    amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
+
+    if(info->flags.bit.client_started) {
+        retval = amxm_execute_function(module, module, "renew-dhcpv6c", &data, &result);
+    }
+
+    if(retval != 0) {
+        // if module exists, function should be implemented
+        SAH_TRACEZ_ERROR(ME, "Mod %s, renew '%d', returned %d",
+                         module, info->flags.bit.client_started, retval);
+    }
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);

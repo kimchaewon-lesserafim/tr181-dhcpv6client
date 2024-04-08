@@ -67,6 +67,7 @@
 #include <debug/sahtrace.h>
 
 #include "dm_dhcpv6client.h"
+#include "dm_client.h"
 #include "client_info.h"
 
 amxd_status_t _object_delete(amxd_object_t* object,
@@ -111,55 +112,78 @@ amxd_status_t _client_renew(amxd_object_t* object,
                             amxc_var_t* const retval,
                             UNUSED void* priv) {
     int ret = 1;
-    amxd_status_t status = amxd_status_ok;
-    amxd_object_t* dm_client = NULL;
+    amxd_status_t status = amxd_status_unknown_error;
     bool renew_enabled = false;
-    amxc_var_t params;
-    amxc_var_t data;
-    amxc_var_t func_retval;
-    char* mod_name = NULL;
-    char* interface = NULL;
 
     if(reason != action_param_write) {
         return amxd_status_function_not_implemented;
     }
 
-    amxc_var_init(&data);
-    amxc_var_init(&params);
-    amxc_var_init(&func_retval);
-    amxd_object_get_params(object, &params, amxd_dm_access_public);
+    client_info_t* info = (client_info_t*) object->priv;
+    when_null_trace(info, exit, ERROR, "No private data linked to the client");
 
-    dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.%s.",
-                              GET_CHAR(&params, "Alias"));
-    when_null(dm_client, exit);
-    mod_name = amxd_object_get_value(cstring_t, dm_client, "Controller", NULL);
-    interface = amxd_object_get_value(cstring_t, dm_client, "Interface", NULL);
+    status = amxd_status_ok;
     renew_enabled = amxc_var_dyncast(bool, args);
     when_false(renew_enabled, exit);
-    when_str_empty(mod_name, exit);
-    when_str_empty(interface, exit);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
 
-    if(GET_BOOL(&params, "Enable") == false) {
+    if(!info->flags.bit.enable || (!info->flags.bit.req_addr && !info->flags.bit.req_pref)) {
         // Do nothing if DHCPv6 client is disabled
-        SAH_TRACEZ_INFO(ME, "func renew for %s disabled", interface);
+        SAH_TRACEZ_INFO(ME, "func renew disabled");
     } else {
-        ret = amxm_execute_function(mod_name, mod_name, "renew-dhcpv6c",
-                                    &data, &func_retval);
-        SAH_TRACEZ_INFO(ME, "%s renew for %s returned %d", mod_name,
-                        interface, ret);
-        if(ret != 0) {
-            status = amxd_status_unknown_error;
-        }
+        dm_dhcpv6c_renew_client(info);
     }
 
 exit:
     amxc_var_set(int32_t, retval, ret);
-    free(mod_name);
-    free(interface);
-    amxc_var_clean(&data);
-    amxc_var_clean(&params);
-    amxc_var_clean(&func_retval);
     return status;
+}
+
+amxd_status_t _client_release(amxd_object_t* object,
+                              UNUSED amxd_param_t* param,
+                              amxd_action_t reason,
+                              const amxc_var_t* const args,
+                              amxc_var_t* const retval,
+                              UNUSED void* priv) {
+    int ret = 1;
+    amxd_status_t status = amxd_status_unknown_error;
+    bool renew_enabled = false;
+
+    if(reason != action_param_write) {
+        return amxd_status_function_not_implemented;
+    }
+
+    client_info_t* info = (client_info_t*) object->priv;
+    when_null_trace(info, exit, ERROR, "No private dat link to the client");
+
+    status = amxd_status_ok;
+    renew_enabled = amxc_var_dyncast(bool, args);
+    when_false(renew_enabled, exit);
+
+    if(!info->flags.bit.enable || (!info->flags.bit.req_addr && !info->flags.bit.req_pref)) {
+        // Do nothing if DHCPv6 client is disabled
+        SAH_TRACEZ_INFO(ME, "func release disabled");
+    } else {
+        info->flags.bit.force_stop = 1;
+        dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
+        dm_dhcpv6c_start_stop_client(info);
+        info->flags.bit.force_stop = 0;
+        dm_dhcpv6c_start_stop_client(info);
+    }
+
+exit:
+    amxc_var_set(int32_t, retval, ret);
+    return status;
+}
+
+amxd_status_t _return_false(UNUSED amxd_object_t* object,
+                            UNUSED amxd_param_t* param,
+                            amxd_action_t reason,
+                            UNUSED const amxc_var_t* const args,
+                            amxc_var_t* const retval,
+                            UNUSED void* priv) {
+    if(reason != action_param_read) {
+        return amxd_status_function_not_implemented;
+    }
+    amxc_var_set(bool, retval, false);
+    return amxd_status_ok;
 }

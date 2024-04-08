@@ -192,12 +192,19 @@ exit:
     return retval;
 }
 
-amxd_status_t _Renew(UNUSED amxd_object_t* root_object,
+amxd_status_t _Renew(amxd_object_t* object,
                      UNUSED amxd_function_t* func,
                      UNUSED amxc_var_t* args,
                      UNUSED amxc_var_t* ret) {
+    client_info_t* info = (client_info_t*) object->priv;
+    amxd_status_t status = amxd_status_unknown_error;
 
-    return amxd_status_ok;
+    when_null_trace(info, exit, ERROR, "No internal data found for the client");
+    status = amxd_status_ok;
+    when_false(info->flags.bit.enable || info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
+    dm_dhcpv6c_renew_client(info);
+exit:
+    return status;
 
 }
 
@@ -209,12 +216,13 @@ amxd_status_t _Release(amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(info, exit, ERROR, "No internal data found for the client");
+    status = amxd_status_ok;
+    when_false(info->flags.bit.enable || info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
     info->flags.bit.force_stop = 1;
     dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
     dm_dhcpv6c_start_stop_client(info);
     info->flags.bit.force_stop = 0;
-
-    status = amxd_status_ok;
+    dm_dhcpv6c_start_stop_client(info);
 exit:
     return status;
 }
