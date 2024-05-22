@@ -153,7 +153,6 @@ int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
         "none",
         "-P0",
         "-t120",
-        "eth0",
         "-R",
         "-r",
         "31",
@@ -161,6 +160,7 @@ int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
         "23:2a02:1802:94:37f0:dafb:5eff:fe5c:e090",
         "-x",
         "500:00020001",
+        "eth0",
         NULL
     };
     while(arg != NULL) {

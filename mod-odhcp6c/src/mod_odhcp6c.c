@@ -116,7 +116,6 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
         amxc_array_append_data(&cmd, (void*) "-P0");
     }
     amxc_array_append_data(&cmd, (void*) "-t120");
-    amxc_array_append_data(&cmd, (void*) ifname);
     amxc_array_append_data(&cmd, (void*) "-R");
     if(req_opt != NULL) {
         amxc_array_append_data(&cmd, (void*) "-r");
@@ -128,6 +127,9 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
         index++;
         nr_sent_opts--;
     }
+
+    /* Interface name should always be last */
+    amxc_array_append_data(&cmd, (void*) ifname);
     retval = amxp_subproc_astart(odhcp6c->subproc, &cmd);
     when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
     SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
