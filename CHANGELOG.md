@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.0 - 2024-05-22(07:19:11 +0000)
+
+### New
+
+- [Time] Synchronize the LocalTimeZone using the DHCPv6 option 41
+
 ## Release v1.4.2 - 2024-04-10(10:05:14 +0000)
 
 ### Changes
