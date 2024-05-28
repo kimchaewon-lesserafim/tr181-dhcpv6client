@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.1 - 2024-05-28(14:37:31 +0000)
+
+### Other
+
+- - CRSP shall support Device.Services.X_PRPL-COM_DeviceConfig.IPv6. TR181 data model parameters - only DM
+
 ## Release v1.5.0 - 2024-05-22(07:19:11 +0000)
 
 ### New
