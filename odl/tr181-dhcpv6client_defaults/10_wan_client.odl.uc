@@ -1,4 +1,5 @@
 %populate {
+{% if (BDfn.hasAnyUpstream()) : %}
     object DHCPv6Client {
         object 'Client' {
             instance add('wan') {
@@ -9,4 +10,5 @@
             }
         }
     }
+{% endif; %}
 }
