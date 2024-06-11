@@ -4,3 +4,4 @@ yocto/*
 **/output/*
 **/run_test
 **/modules_under_test/*
+odl/tr181-dhcpv6client_caps.odl

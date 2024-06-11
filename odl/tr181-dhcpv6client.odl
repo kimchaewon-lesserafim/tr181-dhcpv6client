@@ -27,10 +27,6 @@
         directory = "${storage-path}/odl"
     };
 
-    privileges = {
-        keep-all = true
-    };
-    
     sahtrace = {
         type = "syslog",
         level = "${default_log_level}"
@@ -65,6 +61,7 @@ import "${name}.so" as "${name}";
 
 
 include "${definition_file}";
+#include "tr181-dhcpv6client_caps.odl";
 
 %define {
     entry-point dmext.dmext_main;

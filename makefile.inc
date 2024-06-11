@@ -43,3 +43,6 @@ ACLDIR ?= /etc/acl
 DOCDIR ?= $(PREFIX)share/doc/tr181-dhcpv6client
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
+# default config options
+CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_RUN_AS_USER ?= tr181_app
+CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_RUN_AS_GROUP ?= tr181_app

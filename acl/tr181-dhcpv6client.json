@@ -1,0 +1,8 @@
+{
+	"user": "tr181_app",
+	"access": {
+		"DHCPv6Client": {
+			"methods": [ "update" ]
+		}
+	}
+}
