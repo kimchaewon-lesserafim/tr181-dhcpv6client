@@ -1,5 +1,5 @@
 %populate {
-{% if !(BDfn.hasAnyUpstream()) : %}
+{% if (!BDfn.hasAnyUpstream()) : %}
     object DHCPv6Client {
         object 'Client' {
 {% for (let Bridge in BD.Bridges) : %}
