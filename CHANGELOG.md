@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.3 - 2024-06-12(08:16:14 +0000)
+
+### Other
+
+- create odl configuration based on bridges
+
 ## Release v1.5.2 - 2024-06-06(12:34:24 +0000)
 
 ### Other
