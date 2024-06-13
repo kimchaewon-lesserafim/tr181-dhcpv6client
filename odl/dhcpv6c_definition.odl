@@ -36,6 +36,7 @@
           @version V1.0
          */
         %protected void update(%in %strict string mod_name, %in string fnc, %strict htable data);
+
         /**
          * This object contains DHCPv6 client settings for an associated IP Interface indicated by Interface.
          *
@@ -410,6 +411,28 @@
                     default "";
                     on action validate call matches_regexp "^[0-9a-fA-F]*$";
                     on action validate call check_maximum_length 131070;
+                }
+            }
+
+            /**
+            * This object enables the configurion of the DHCPv6 retransmission behavior according
+            * to the guidelines described in [Section 7.6/RFC8415].
+            * 
+            * @version 2.18
+            * @type object
+            */
+            %persistent object Retransmission {
+                
+                /**
+                * Maximum solicit timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[60:86400]
+                */
+                %persistent uint32 SolicitMaxTimeout{
+                    on action validate call check_range [60, 86400];
+                    default 3600;
+
                 }
             }
 

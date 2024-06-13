@@ -92,8 +92,11 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     size_t nr_args = 11 + 2 * nr_sent_opts + ((req_opt == NULL) ? 0 : 2);
     amxc_array_t cmd;
     const char* ifname = NULL;
+    char* sol_max_rt = NULL;
+    amxc_string_t sol_max_arg;
 
     amxc_array_init(&cmd, nr_args);
+    amxc_string_init(&sol_max_arg, 0);
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input value");
     when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
@@ -101,6 +104,11 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     when_null_trace(odhcp6c->used_args, exit, ERROR, "Could not find the odhcp used_args parameter");
     ifname = GET_CHAR(odhcp6c->used_args, "ifname");
     when_null_trace(ifname, exit, ERROR, "Could not find the odhcp ifname");
+
+    sol_max_rt = amxc_var_dyncast(cstring_t, GET_ARG(odhcp6c->used_args, "sol_max_rt"));
+    if(!str_empty(sol_max_rt)) {
+        amxc_string_setf(&sol_max_arg, "-t%s", sol_max_rt);
+    }
 
     amxc_array_append_data(&cmd, (void*) "odhcp6c");
     amxc_array_append_data(&cmd, (void*) "-v");
@@ -115,7 +123,7 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     if(GET_BOOL(odhcp6c->used_args, "RequestPrefixes")) {
         amxc_array_append_data(&cmd, (void*) "-P0");
     }
-    amxc_array_append_data(&cmd, (void*) "-t120");
+    amxc_array_append_data(&cmd, (void*) amxc_string_get(&sol_max_arg, 0));
     amxc_array_append_data(&cmd, (void*) "-R");
     if(req_opt != NULL) {
         amxc_array_append_data(&cmd, (void*) "-r");
@@ -134,6 +142,8 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
     SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
 exit:
+    free(sol_max_rt);
+    amxc_string_clean(&sol_max_arg);
     amxc_array_clean(&cmd, NULL);
     return retval;
 }
