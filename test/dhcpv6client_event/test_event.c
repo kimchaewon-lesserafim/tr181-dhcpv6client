@@ -78,6 +78,7 @@
 #include "../common/common_functions.h"
 #include "../common/mock_netmodel.h"
 
+#include "dm_options.h"
 #include "dhcpv6client.h"
 #include "dm_dhcpv6client.h"
 #include "test_event.h"
@@ -86,11 +87,14 @@
 
 #define DHCPV6_TEST "../common/dhcpv6client_test.odl"
 #define DUMMY_TEST_ODL "../common/dummy.odl"
+#define DATA_ADD_OPTIONS  "../common/data/data_add_options.json"
 
 static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 static bool fw_port_is_open = false;
+static bool start_mod = false;
+static uint32_t sol_max_rt = 0;
 
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
@@ -118,6 +122,12 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     } else {
         rv = -1;
     }
+
+    if((strcmp(func_name, "start-dhcpv6c") == 0)) {
+        start_mod = true;
+        sol_max_rt = GET_UINT32(args, "sol_max_rt");
+    }
+
     return rv;
 }
 
@@ -322,4 +332,34 @@ void test_ipv6_going_down(UNUSED void** state) {
 
     free(status);
     amxc_var_clean(&data);
+}
+
+void test_change_sol_max_rt(UNUSED void** state) {
+    amxc_var_t* data = NULL;
+    amxc_var_t ret;
+    amxd_trans_t trans;
+    amxd_object_t* retransmission_obj = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.Retransmission.");
+
+    assert_int_equal(amxd_object_get_value(int32_t, retransmission_obj, "SolicitMaxTimeout", NULL), 3600);
+
+    amxc_var_init(&ret);
+    data = dummy_read_json_from_file(DATA_ADD_OPTIONS);
+    assert_non_null(data);
+    assert_int_equal(dm_options_add("dm_options_add", data, &ret), 0);
+    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
+    amxc_var_delete(&data);
+    amxc_var_clean(&ret);
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, retransmission_obj);
+
+    start_mod = false;
+    amxd_trans_set_value(uint32_t, &trans, "SolicitMaxTimeout", 60);
+    amxd_trans_apply(&trans, &dm);
+
+    handle_events();
+    assert_true(start_mod);
+    assert_int_equal(sol_max_rt, 60);
+
+    amxd_trans_clean(&trans);
 }

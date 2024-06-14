@@ -23,7 +23,7 @@
          * @version 1.0
          */
         %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
-
+        
         /**
           update is generic function to facilitate calling a function of the specified module.
           @param mod_name Module name
@@ -414,6 +414,28 @@
             }
 
             /**
+            * This object enables the configurion of the DHCPv6 retransmission behavior according
+            * to the guidelines described in [Section 7.6/RFC8415].
+            * 
+            * @version 2.18
+            * @type object
+            */
+            %persistent object Retransmission {
+                
+                /**
+                * Maximum solicit timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[60:86400]
+                */
+                %persistent uint32 SolicitMaxTimeout{
+                    on action validate call check_range [60, 86400];
+                    default 3600;
+
+                }
+            }
+
+            /**
              * This is a transitory table that lists all the options received
              * from all servers. Table entries are automatically created to
              * correspond with received options. However, it is a local matter
@@ -490,4 +512,8 @@
 
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';
+
+    on event "dm:object-changed" call dhcpv6c_sol_max_rt_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$" and
+                    contains("parameters.SolicitMaxTimeout")';
 }

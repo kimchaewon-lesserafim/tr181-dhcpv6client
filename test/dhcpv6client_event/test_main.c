@@ -71,6 +71,7 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_enable_event),
         cmocka_unit_test(test_change_ia_parameters),
+        cmocka_unit_test(test_change_sol_max_rt),
         cmocka_unit_test(test_interface_event),
         cmocka_unit_test(test_timer_event),
         cmocka_unit_test(test_ipv6_going_down)

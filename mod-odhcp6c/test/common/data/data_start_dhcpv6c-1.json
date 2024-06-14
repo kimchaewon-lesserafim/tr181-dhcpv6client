@@ -8,6 +8,7 @@
         { "Tag" : "23", "Value" : "2a021802009437f0dafb5efffe5ce090" },
         { "Tag" : "500", "Value" : "00020001" }
     ],
-    "ifname" : "eth0"
+    "ifname" : "eth0",
+    "sol_max_rt" : "120"
     }
 }
