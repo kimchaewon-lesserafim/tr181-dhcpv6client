@@ -541,6 +541,10 @@
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
 
+    on event "dm:object-changed" call dhcpv6c_sol_max_rt_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$" and
+                    contains("parameters.SolicitMaxTimeout")';
+    
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';
 }
