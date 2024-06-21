@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.5 - 2024-06-21(08:43:34 +0000)
+
+### Other
+
+- [CHR2fA][IPV6]DHCPv6 solicit packets interval exceeds expected maximum
+
 ## Release v1.5.4 - 2024-06-17(10:28:27 +0000)
 
 ### Other
