@@ -54,6 +54,7 @@
 requires "IP.Interface.";
 requires "NetModel.Intf.";
 requires "Firewall.";
+requires "Users.User.";
 
 import "mod-dmext.so" as "dmext";
 import "mod-netmodel.so" as "mnm";
