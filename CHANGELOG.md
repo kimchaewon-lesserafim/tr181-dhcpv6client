@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.7 - 2024-07-18(15:36:05 +0000)
+
+### Other
+
+- - [Prpl][CI][tr181-device] Plugins exits on start in reboot scenario (amxs synchronizaiton failed)
+
 ## Release v1.5.6 - 2024-07-08(06:56:16 +0000)
 
 ## Release v1.5.5 - 2024-06-21(08:43:34 +0000)
