@@ -73,14 +73,16 @@
 
 #include "mod_odhcp6c.h"
 #include "odhcp6c_options.h"
+#include "odhcp6c_actions.h"
 
 typedef struct {
     const char* odhcp6c_name;
     uint32_t nr;
-    amxc_string_t* (*convert)(uint32_t opt, const char* value);
+    amxc_string_t* (*convert)(const char* interface, uint32_t opt, const char* value);
 } odhcp6c_name_conv_t;
 
-static amxc_string_t* option_cnv_str2hexstr(UNUSED uint32_t opt,
+static amxc_string_t* option_cnv_str2hexstr(UNUSED const char* interface,
+                                            UNUSED uint32_t opt,
                                             const char* value) {
     uint32_t length = strlen(value);
     amxc_string_t* str_value = NULL;
@@ -92,7 +94,8 @@ exit:
     return str_value;
 }
 
-static amxc_string_t* domains_str2hexstr(uint32_t opt,
+static amxc_string_t* domains_str2hexstr(UNUSED const char* interface,
+                                         uint32_t opt,
                                          const char* value) {
     amxc_string_t* hexstr = NULL;
     amxc_var_t src;
@@ -139,7 +142,8 @@ exit:
     return varlist;
 }
 
-static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED uint32_t opt,
+static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED const char* interface,
+                                              UNUSED uint32_t opt,
                                               const char* value) {
     struct in6_addr buf;
     amxc_string_t* result = NULL;
@@ -164,13 +168,16 @@ end_loop:
     return result;
 }
 
-static amxc_string_t* option_3_str2hexstr(UNUSED uint32_t opt,
+static amxc_string_t* option_3_str2hexstr(const char* interface,
+                                          UNUSED uint32_t opt,
                                           const char* value) {
     amxc_string_t* result = NULL;
     uint32_t nr = 0;
     uint32_t bits = 0;
     uint32_t preferred = 0;
     uint32_t valid = 0;
+    uint32_t t1 = 0;
+    uint32_t t2 = 0;
     uint32_t min_preferred = UINT32_MAX;
     uint32_t min_valid = UINT32_MAX;
     struct in6_addr buf;
@@ -183,7 +190,7 @@ static amxc_string_t* option_3_str2hexstr(UNUSED uint32_t opt,
         when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
         pos = strchr(str, (int) '/');
         when_null(pos, end_loop);
-        if(sscanf(pos, "/%u,%u,%u", &bits, &preferred, &valid) != 3) {
+        if(sscanf(pos, "/%u,%u,%u,%u,%u", &bits, &preferred, &valid, &t1, &t2) != 5) {
             goto end_loop;
         }
         *pos = '\0';
@@ -204,24 +211,24 @@ end_loop:
         free(str);
     }
     if(nr > 0) {
-        /* Since we don't have any means to get the T1 and T2 values from odhcp6c
-           we use the minimum values received for preferred and valid values
-           divided by 2
-         */
-        amxc_string_prependf(result, "00000001%08X%08X", min_preferred / 2,
-                             min_valid / 2);
+        amxc_string_prependf(result, "00000001%08X%08X", t1,
+                             t2);
+        send_action(interface, DHCPV6_ACTION_TIMING);
     }
     amxc_var_delete(&list);
     return result;
 }
 
-static amxc_string_t* option_25_str2hexstr(UNUSED uint32_t opt,
+static amxc_string_t* option_25_str2hexstr(const char* interface,
+                                           UNUSED uint32_t opt,
                                            const char* value) {
     amxc_string_t* result = NULL;
     uint32_t nr = 0;
     uint32_t bits = 0;
     uint32_t preferred = 0;
     uint32_t valid = 0;
+    uint32_t t1 = 0;
+    uint32_t t2 = 0;
     uint32_t min_preferred = UINT32_MAX;
     uint32_t min_valid = UINT32_MAX;
     struct in6_addr buf;
@@ -234,7 +241,7 @@ static amxc_string_t* option_25_str2hexstr(UNUSED uint32_t opt,
         when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
         pos = strchr(str, (int) '/');
         when_null(pos, end_loop);
-        if(sscanf(pos, "/%u,%u,%u", &bits, &preferred, &valid) != 3) {
+        if(sscanf(pos, "/%u,%u,%u,%u,%u", &bits, &preferred, &valid, &t1, &t2) != 5) {
             goto end_loop;
         }
         *pos = '\0';
@@ -254,12 +261,9 @@ end_loop:
         free(str);
     }
     if(nr > 0) {
-        /* Since we don't have any means to get the T1 and T2 values from odhcp6c
-           we use the minimum values received for preferred and valid values
-           divided by 2
-         */
-        amxc_string_prependf(result, "00000001%08X%08X", min_preferred / 2,
-                             min_valid / 2);
+        amxc_string_prependf(result, "00000001%08X%08X", t1,
+                             t2);
+        send_action(interface, DHCPV6_ACTION_TIMING);
     }
     amxc_var_delete(&list);
     return result;
@@ -278,7 +282,8 @@ static odhcp6c_name_conv_t names[] = {
     { NULL, 0, NULL }
 };
 
-static bool received_option_keyword(const char* key,
+static bool received_option_keyword(const char* interface,
+                                    const char* key,
                                     const char* value,
                                     uint32_t* tag,
                                     amxc_string_t** ret) {
@@ -287,7 +292,7 @@ static bool received_option_keyword(const char* key,
     while(opt->odhcp6c_name != NULL) {
         if(strcmp(key, opt->odhcp6c_name) == 0) {
             *tag = opt->nr;
-            *ret = opt->convert(opt->nr, value);
+            *ret = opt->convert(interface, opt->nr, value);
             converted = true;
             break;
         }
@@ -331,7 +336,7 @@ void received_options_add(const char* server,
                 amxc_var_add_key(cstring_t, option, "Value", value);
                 SAH_TRACEZ_INFO(ME, "%s, value '%s'", key, value);
             }
-        } else if(received_option_keyword(key, value, &option_nr, &conv_value)) {
+        } else if(received_option_keyword(interface, key, value, &option_nr, &conv_value)) {
             if(amxc_string_is_empty(conv_value) == true) {
                 SAH_TRACEZ_INFO(ME, "%s, option %u, value '%s' -> skip", key,
                                 option_nr, value);

@@ -1,5 +1,5 @@
 {
-    "ADDRESSES": "2001:470:d39b:9100:d11d:db22:9968:69a4/128,2240,3590",
+    "ADDRESSES": "2001:470:d39b:9100:d11d:db22:9968:69a4/128,2240,3590,1120,1795",
     "AFTR": "",
     "CER": "",
     "DOMAINS": "be.softathome.com,softathome.com,rd.softathome.com",
@@ -14,7 +14,7 @@
     "OPTION_7": "ff",
     "PASSTHRU": "001700102a021802009437f0dafb5efffe5ce090001f00102a021802009437f0dafb5efffe5ce090",
     "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
-    "PREFIXES": "2001:470:d39b:91e0::/60,2250,3600,excluded=2001:470:d39b:91e1:/64",
+    "PREFIXES": "2001:470:d39b:91e0::/60,2250,3600,1125,1800,excluded=2001:470:d39b:91e1:/64",
     "PS1": "[e]0;u@h: wa]u@h:w$ ",
     "PWD": "/root",
     "RA_ADDRESSES": "",

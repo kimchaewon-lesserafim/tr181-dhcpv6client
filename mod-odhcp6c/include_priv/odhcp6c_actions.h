@@ -76,9 +76,19 @@ extern "C" {
 #define ME "m-dhcp6c"
 #endif
 
+enum action_t {
+    DHCPV6_ACTION_TIMING,
+    DHCPV6_ACTION_BOUND,
+    DHCPV6_ACTION_UPDATED,
+    DHCPV6_ACTION_REBOUND,
+    DHCPV6_ACTION_STOP,
+    DHCPV6_ACTION_NB
+};
+
 int actions_handler(const char* interface,
                     const char* action,
                     amxc_var_t* args);
+void send_action(const char* duid, enum action_t action);
 
 #ifdef __cplusplus
 }

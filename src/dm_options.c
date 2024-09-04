@@ -69,6 +69,8 @@
 #include "dm_client.h"
 #include "dm_options.h"
 
+#define UNKNOWN_TIME "0001-01-01T00:00:00Z"
+
 /*
    Contents of parameter:
    args = {
@@ -145,4 +147,64 @@ int dm_options_remove(const char* server,
 exit:
     amxc_llist_clean(&options, amxc_string_list_it_free);
     return 0;
+}
+
+int dm_config_timing_set(UNUSED const char* function_name,
+                         amxc_var_t* args,
+                         UNUSED amxc_var_t* ret) {
+    amxd_trans_t trans;
+    amxd_object_t* client = dm_get_client(args);
+    uint32_t action = GET_UINT32(args, "Action");
+    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcpv6c_get_parser(), "prefix_"), NULL);
+    amxd_object_t* config_obj = NULL;
+    char* object_path = NULL;
+    int status = 1;
+    amxc_ts_t time;
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxc_ts_now(&time);
+
+    when_null_trace(prefix, exit, ERROR, "No vendor prefix found");
+    when_null_trace(client, exit, ERROR, "No client found");
+
+    object_path = amxd_object_get_path(client, AMXD_OBJECT_TERMINATE);
+    when_str_empty_trace(object_path, exit, ERROR, "No path given for the client");
+
+    config_obj = amxd_dm_findf(dhcpv6c_get_dm(), "%s%sConfig.", object_path, prefix);
+    when_null_trace(config_obj, exit, ERROR, "No config object found for server %s", object_path);
+
+    amxd_trans_select_object(&trans, config_obj);
+
+    switch(action) {
+    case DHCPV6_ACTION_UPDATED:
+        amxd_trans_set_bool(&trans, "T1Renewed", true);
+        amxd_trans_set_amxc_ts_t(&trans, "LeaseRenewedWhen", &time);
+        break;
+    case DHCPV6_ACTION_REBOUND:
+        amxd_trans_set_bool(&trans, "T2Renewed", true);
+        break;
+    case DHCPV6_ACTION_TIMING:
+        amxd_trans_set_amxc_ts_t(&trans, "LastT1SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LastT2SentWhen", &time);
+        break;
+    case DHCPV6_ACTION_STOP:
+        amxc_ts_parse(&time, UNKNOWN_TIME, strlen(UNKNOWN_TIME));
+        amxd_trans_set_amxc_ts_t(&trans, "LastT1SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LastT2SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LeaseRenewedWhen", &time);
+        amxd_trans_set_bool(&trans, "T1Renewed", false);
+        amxd_trans_set_bool(&trans, "T2Renewed", false);
+        break;
+    default:
+        SAH_TRACEZ_ERROR(ME, "DHCPv6 action not found");
+        break;
+    }
+
+    status = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    when_failed_trace(status, exit, ERROR, "Unable to update Config of dhcpv6 client %s%sConfig. : %d", amxd_object_get_path(client, AMXD_OBJECT_TERMINATE), prefix, status);
+exit:
+    free(object_path);
+    amxd_trans_clean(&trans);
+    return status;
 }

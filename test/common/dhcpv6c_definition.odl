@@ -491,6 +491,36 @@
                  */
                 %protected %read-only datetime LastUpdate;
             }
+
+            /**
+             * Timing information send to the IPV6 Client
+             */
+            %read-only object '${prefix_}Config'{
+                /**
+                 * Last time T1 was send
+                 */
+                %persistent %read-only datetime LastT1SentWhen = "0001-01-01T00:00:00Z";
+
+                /**
+                 * Last time T2 was send
+                 */
+                %persistent %read-only datetime LastT2SentWhen = "0001-01-01T00:00:00Z";
+
+                /**
+                 * T1 was renewed successfully
+                 */
+                %persistent %read-only bool T1Renewed = 0;
+
+                /**
+                 * T2 was renewed successfully
+                 */
+                %persistent %read-only bool T2Renewed = 0;
+
+                /**
+                 * Last renewed lease
+                 */
+                %read-only datetime LeaseRenewedWhen;
+            }
         }
     }
 }

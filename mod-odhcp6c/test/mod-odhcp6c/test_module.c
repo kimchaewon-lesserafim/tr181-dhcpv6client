@@ -87,6 +87,7 @@
 
 #include "../common/mock.h"
 #include "mod_odhcp6c.h"
+#include "odhcp6c_actions.h"
 #include "test_module.h"
 
 #define DATA_START_CLIENT       "../common/data/data_start_dhcpv6c-1.json"
@@ -267,6 +268,14 @@ int __wrap_amxm_execute_function(UNUSED const char* const shared_object_name,
     } else if(strcmp(func_name, "client-misconfigured") == 0) {
         const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
+    } else if(strcmp(func_name, "update-timing") == 0) {
+        uint32_t action = GET_UINT32(args, "Action");
+        assert_string_equal("Device.IP.Interface.2.", GET_CHAR(args, "Interface"));
+        if(action == DHCPV6_ACTION_NB) {
+            printf("action not ok\n");
+            fflush(stdout);
+            assert_false(true);
+        }
     } else {
         printf("mocking amxm_execute_function: %s %s\n",
                module_name, func_name);

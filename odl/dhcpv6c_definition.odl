@@ -494,9 +494,9 @@
             }
 
             /**
-             * Timing information send to the IPV6 server
+             * Timing information send to the IPV6 Client
              */
-            %read-only object '${prefix_}DeviceConfig'{
+            %read-only object '${prefix_}Config'{
                 /**
                  * Last time T1 was send
                  */

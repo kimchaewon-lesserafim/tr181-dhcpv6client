@@ -101,6 +101,26 @@ odhcp6c_action_t action_handlers[] = {
     { NULL, NULL }
 };
 
+void send_action(const char* interface, enum action_t action) {
+    amxc_var_t data;
+    amxc_var_t ret;
+    int retval = 1;
+
+    amxc_var_init(&data);
+    amxc_var_init(&ret);
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(cstring_t, &data, "Interface", interface);
+    amxc_var_add_key(uint32_t, &data, "Action", action);
+
+    retval = amxm_execute_function(NULL, MOD_CORE, "update-timing", &data, &ret);
+    when_failed_trace(retval, exit, ERROR, "Unable to update timing, update-timing call returned : %d", retval);
+exit:
+    amxc_var_clean(&data);
+    amxc_var_clean(&ret);
+    return;
+}
+
 static int actions_started(UNUSED const char* interface,
                            UNUSED amxc_var_t* args) {
     int retval = -1;
@@ -168,6 +188,7 @@ static int actions_bound(const char* interface,
                               GET_CHAR(args, "OPTION_2"),
                               GET_CHAR(args, "OPTION_32"));
     received_options_add((const char*) server, interface, args);
+    send_action(interface, DHCPV6_ACTION_BOUND);
     free(server);
     return 0;
 }
@@ -178,6 +199,7 @@ static int actions_updated(const char* interface,
                               GET_CHAR(args, "OPTION_2"),
                               GET_CHAR(args, "OPTION_32"));
     received_options_add((const char*) server, interface, args);
+    send_action(interface, DHCPV6_ACTION_UPDATED);
     free(server);
     return 0;
 }
@@ -197,8 +219,9 @@ static int actions_ra_upd(UNUSED const char* interface,
     return 0;
 }
 
-static int actions_rebound(UNUSED const char* interface,
+static int actions_rebound(const char* interface,
                            UNUSED amxc_var_t* args) {
+    send_action(interface, DHCPV6_ACTION_REBOUND);
     return 0;
 }
 
@@ -217,7 +240,6 @@ static int actions_unbound(const char* interface,
     retval = amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
     (void) retval; // use variable when tracing is disabled
     SAH_TRACEZ_INFO(ME, "Fnc \"server-remove\" returned %d", retval);
-
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
     return 0;
@@ -226,6 +248,7 @@ static int actions_unbound(const char* interface,
 static int actions_stopped(const char* interface,
                            UNUSED amxc_var_t* args) {
     odhcp6c_client_stopped(interface);
+    send_action(interface, DHCPV6_ACTION_STOP);
     return 0;
 }
 

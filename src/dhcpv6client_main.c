@@ -206,6 +206,7 @@ static int dhcpv6c_register_func(void) {
     retval |= amxm_module_add_function(mod, "server-add", dm_server_add);
     retval |= amxm_module_add_function(mod, "server-remove", dm_server_remove);
     retval |= amxm_module_add_function(mod, "options-add", dm_options_add);
+    retval |= amxm_module_add_function(mod, "update-timing", dm_config_timing_set);
     SAH_TRACEZ_INFO(ME, "Registering functions returned %d", retval);
     retval = (retval != 0) ? 3 : 0;
 exit:
