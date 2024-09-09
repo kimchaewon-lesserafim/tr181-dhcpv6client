@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.9 - 2024-09-09(08:27:33 +0000)
+
+### Other
+
+- - [DHCPv6Client] The HGW shall support Config datamodel
+
 ## Release v1.5.8 - 2024-07-29(06:08:02 +0000)
 
 ### Other
