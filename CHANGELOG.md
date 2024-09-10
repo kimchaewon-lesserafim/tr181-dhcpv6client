@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.10 - 2024-09-10(08:13:43 +0000)
+
+### Other
+
+- [Security][AppArmor] Apparmor must be available on PRPL builds
+
 ## Release v1.5.9 - 2024-09-09(08:27:33 +0000)
 
 ### Other
