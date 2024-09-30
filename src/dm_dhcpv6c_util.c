@@ -110,6 +110,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     amxc_var_t data;
     amxd_object_t* retransmission_obj = NULL;
     uint32_t sol_max_rt = 0;
+    uint32_t dscp = 0;
 
     amxc_var_init(&result);
     amxc_var_init(&data);
@@ -119,6 +120,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
 
     module = GET_CHAR(amxd_object_get_param_value(info->obj, "Controller"), NULL);
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
+
+    dscp = amxd_object_get_value(uint32_t, info->obj, "DSCP", NULL);
 
     retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
     when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
@@ -145,6 +148,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
     amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
     amxc_var_add_key(uint32_t, &data, "sol_max_rt", sol_max_rt);
+    amxc_var_add_key(uint32_t, &data, "dscp", dscp);
     if(should_start) {
         const char* reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
         amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);

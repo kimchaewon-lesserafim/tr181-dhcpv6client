@@ -275,6 +275,16 @@
             }
 
             /**
+             * DSCP value used in DHCPv6 packets header.
+             *
+             * @version 1.0
+             * type: uint32
+             */
+            %protected %persistent uint32 'DSCP' = 0 {
+                on action validate call check_maximum 63;
+            }
+
+            /**
              * The status of the client regarding the requesting of IANA.
              *  - Disabled
              *  - Enabled
@@ -535,7 +545,8 @@
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     (contains("parameters.RequestAddresses") or
                     contains("parameters.RequestPrefixes") or
-                    contains("parameters.Enable"))';
+                    contains("parameters.Enable") or
+                    contains("parameters.DSCP"))';
     
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and

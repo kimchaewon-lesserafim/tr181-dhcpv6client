@@ -9,6 +9,7 @@
         { "Tag" : "500", "Value" : "00020001" }
     ],
     "ifname" : "eth0",
-    "sol_max_rt" : "120"
+    "sol_max_rt" : "120",
+    "dscp" : "0"
     }
 }
