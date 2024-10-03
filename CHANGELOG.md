@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.5.11 - 2024-10-03(08:39:29 +0000)
+
+### Other
+
+- [dhcpv6 client] DSCP value in dhcpv6 packet
+
 ## Release v1.5.10 - 2024-09-10(08:13:43 +0000)
 
 ### Other
