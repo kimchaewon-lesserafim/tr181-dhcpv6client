@@ -392,6 +392,28 @@ exit:
     return 0;
 }
 
+int odhcp6c_get_stats(UNUSED const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret) {
+    int retval = -1;
+    amxc_string_t object_name;
+    amxb_bus_ctx_t* odhcp6c_ctx = NULL;
+    const char* object_name_str = NULL;
+    const char* interface = GET_CHAR(args, "ifname");
+
+    amxc_string_init(&object_name, 0);
+    amxc_string_setf(&object_name, "odhcp6c.%s", interface);
+    object_name_str = amxc_string_get(&object_name, 0);
+
+    odhcp6c_ctx = amxb_be_who_has(object_name_str);
+    when_null_trace(odhcp6c_ctx, exit, ERROR, "Failed to find bus context for object %s", object_name_str);
+    retval = amxb_call(odhcp6c_ctx, object_name_str, "get_statistics", NULL, ret, 1);
+    when_failed_trace(retval, exit, ERROR, "Failed to get statistics from %s object : %d", object_name_str, retval);
+exit:
+    amxc_string_clean(&object_name);
+    return retval;
+}
+
 static void update_state(odhcp6c_t* odhcp6c) {
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
@@ -506,6 +528,7 @@ static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
     amxm_module_add_function(mod, "stop-dhcpv6c", odhcp6c_set_state_stop);
     amxm_module_add_function(mod, "odhcp6c-script", odhcp6c_script);
     amxm_module_add_function(mod, "renew-dhcpv6c", odhcp6c_renew);
+    amxm_module_add_function(mod, "get-statistics", odhcp6c_get_stats);
 
     return 0;
 }

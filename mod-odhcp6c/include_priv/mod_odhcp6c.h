@@ -73,6 +73,8 @@ extern "C" {
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 #include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
 
 #ifndef ME
 #define ME "m-dhcp6c"
@@ -96,7 +98,9 @@ int odhcp6c_script(const char* function_name,
 int odhcp6c_renew(const char* function_name,
                   amxc_var_t* args,
                   amxc_var_t* ret);
-
+int odhcp6c_get_stats(const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret);
 #ifdef __cplusplus
 }
 #endif

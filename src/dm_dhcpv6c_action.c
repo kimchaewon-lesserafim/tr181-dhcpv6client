@@ -175,6 +175,90 @@ exit:
     return status;
 }
 
+static void read_statistics(amxd_object_t* client_object, amxc_var_t* ret) {
+    amxc_var_t params;
+    const char* module = NULL;
+    client_info_t* info = NULL;
+    int retval = -1;
+
+    amxc_var_init(&params);
+
+    when_null_trace(client_object, exit, ERROR, "Client object is null");
+    when_null_trace(ret, exit, ERROR, "ret is null");
+
+    info = (client_info_t*) client_object->priv;
+    when_null_trace(info, exit, ERROR, "Cannot get private data from client object");
+
+    module = GET_CHAR(amxd_object_get_param_value(client_object, "Controller"), NULL);
+    when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
+
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &params, "ifname", info->intf_name);
+
+    retval = amxm_execute_function(module, module, "get-statistics", &params, ret);
+    when_failed_trace(retval, exit, ERROR, "Mod %s, get-statistics returned %d", module, retval);
+
+exit:
+    amxc_var_clean(&params);
+    return;
+}
+
+amxd_status_t _client_read_stats(amxd_object_t* object,
+                                 amxd_param_t* param,
+                                 amxd_action_t reason,
+                                 const amxc_var_t* const args,
+                                 amxc_var_t* const retval,
+                                 void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
+    amxd_object_t* client = amxd_object_get_parent(object);
+    amxc_var_t result;
+    amxc_var_t* stats = NULL;
+
+    amxc_var_init(&result);
+
+    when_false_status(reason == action_object_read, exit, status = amxd_status_function_not_implemented);
+
+    status = amxd_action_object_read(object, param, reason, args, retval, priv);
+    when_failed(status, exit);
+
+    read_statistics(client, &result);
+    stats = GETI_ARG(&result, 0);
+
+    amxc_var_for_each(var, retval) {
+        if(strcmp(amxc_var_key(var), "Solicit") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_solicit"));
+        } else if(strcmp(amxc_var_key(var), "Advertise") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_advertise"));
+        } else if(strcmp(amxc_var_key(var), "Request") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_request"));
+        } else if(strcmp(amxc_var_key(var), "Confirm") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_confirm"));
+        } else if(strcmp(amxc_var_key(var), "Renew") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_renew"));
+        } else if(strcmp(amxc_var_key(var), "Rebind") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_rebind"));
+        } else if(strcmp(amxc_var_key(var), "Reply") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_reply"));
+        } else if(strcmp(amxc_var_key(var), "Release") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_release"));
+        } else if(strcmp(amxc_var_key(var), "Decline") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_decline"));
+        } else if(strcmp(amxc_var_key(var), "Reconfigure") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_reconfigure"));
+        } else if(strcmp(amxc_var_key(var), "InformationRequest") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_information_request"));
+        } else if(strcmp(amxc_var_key(var), "DiscardedPackets") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_discarded_packets"));
+        } else if(strcmp(amxc_var_key(var), "TransmitFailure") == 0) {
+            amxc_var_set(uint32_t, var, GET_UINT32(stats, "dhcp_transmit_failures"));
+        }
+    }
+
+exit:
+    amxc_var_clean(&result);
+    return status;
+}
+
 amxd_status_t _return_false(UNUSED amxd_object_t* object,
                             UNUSED amxd_param_t* param,
                             amxd_action_t reason,

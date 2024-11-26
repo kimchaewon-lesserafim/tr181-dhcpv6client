@@ -504,6 +504,119 @@
             }
 
             /**
+            * Provide statistics for the embedded DHCPv6 Client.
+            * @version 2.19
+            * type object
+            */
+            %volatile %read-only object Stats {
+                on action read call client_read_stats;
+                
+                /**
+                * The total number of SOLICIT messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Solicit;
+
+                /**
+                * The total number of ADVERTISE messages received by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Advertise;
+
+                /**
+                * The total number of REQUEST messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Request;
+
+                /**
+                * The total number of CONFIRM messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Confirm;
+
+                /**
+                * The total number of RENEW messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Renew;
+
+                /**
+                * The total number of REBIND messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Rebind;
+
+                /**
+                * The total number of REPLY messages received by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Reply;
+
+                /**
+                * The total number of RELEASE messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Release;
+
+                /**
+                * The total number of DECLINE messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Decline;
+
+                /**
+                * The total number of RECONFIGURE messages received by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 Reconfigure;
+
+                /**
+                * The total number of INFORMATION-REQUEST messages sent by the client,
+                * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 InformationRequest;
+
+                /**
+                * The total number of DHCP packets discarded by the client.
+                * Packets can be discarded due to illegal message format and content, 
+                * incorrect received bytes, etc.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 DiscardedPackets;
+
+                /**
+                * The total number of DHCP messages that failed to transmit.
+                * @version 2.19
+                * type unsignedInt
+                */
+                %volatile %read-only uint64 TransmitFailure;
+            }
+
+            /**
              * Timing information send to the IPV6 Client
              */
             %read-only object '${prefix_}Config'{
