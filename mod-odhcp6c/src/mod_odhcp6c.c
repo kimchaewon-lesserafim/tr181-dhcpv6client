@@ -70,6 +70,8 @@
 #include "odhcp6c_actions.h"
 #include "v4v6option.h"
 
+#define GRACEFUL_STOP_TIMEOUT 1000
+
 /**********************************************************
 * Function Prototypes
 **********************************************************/
@@ -323,6 +325,12 @@ static int odhcp6c_stop(odhcp6c_t* odhcp6c) {
 
     retval = amxp_subproc_kill(odhcp6c->subproc, SIGTERM);
     when_false_trace(retval == 0, exit, ERROR, "Failed to kill the subproc with SIGTERM %s (%d)", strerror(errno), errno);
+    retval = amxp_subproc_wait(odhcp6c->subproc, GRACEFUL_STOP_TIMEOUT);
+    if(retval != 0) {
+        SAH_TRACEZ_ERROR(ME, "dhcpv6 client (odhcp6c) is still running after %d ms, sending SIGKILL", GRACEFUL_STOP_TIMEOUT);
+        retval = amxp_subproc_kill(odhcp6c->subproc, SIGKILL);
+        when_false_trace(retval == 0, exit, ERROR, "Failed to kill the subproc with SIGKILL %s (%d)", strerror(errno), errno);
+    }
     SAH_TRACEZ_INFO(ME, "Terminate odhcp6c[%d]", odhcp6c->subproc->pid);
 exit:
     return retval;

@@ -267,8 +267,8 @@ exit:
 }
 
 static int dhcpv6c_clean (void) {
-    firewall_cleanup();
     unsubscribe_all_clients_netmodel();
+    firewall_cleanup();
     netmodel_cleanup();
     app.dm = NULL;
     app.parser = NULL;

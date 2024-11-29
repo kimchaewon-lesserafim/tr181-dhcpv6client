@@ -134,14 +134,6 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     // force to send a release message by shutting down the back-end
     should_start &= !info->flags.bit.force_stop;
 
-    if(info->flags.bit.enable && !info->flags.bit.firewall_up) {
-        firewall_open_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
-        info->flags.bit.firewall_up = 1;
-    } else if(!info->flags.bit.enable && info->flags.bit.firewall_up) {
-        firewall_close_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
-        info->flags.bit.firewall_up = 0;
-    }
-
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
@@ -167,6 +159,15 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
         SAH_TRACEZ_ERROR(ME, "Mod %s, start '%d', returned %d",
                          module, should_start, retval);
     }
+
+    if(info->flags.bit.enable && !info->flags.bit.firewall_up) {
+        firewall_open_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
+        info->flags.bit.firewall_up = 1;
+    } else if(!info->flags.bit.enable && info->flags.bit.firewall_up) {
+        firewall_close_dhcp_port(info->intf_path, amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
+        info->flags.bit.firewall_up = 0;
+    }
+
     dm_client_set_ia_status(info->obj, &data);
 exit:
     amxc_var_clean(&result);
