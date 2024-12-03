@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.0 - 2024-12-03(17:32:47 +0000)
+
+### Other
+
+- - [tr181-dhcpv6-client] client statistics
+- Statistics integrated with ubus
+
 ## Release v1.5.11 - 2024-10-03(08:39:29 +0000)
 
 ### Other
