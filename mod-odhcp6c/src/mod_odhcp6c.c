@@ -71,6 +71,7 @@
 #include "v4v6option.h"
 
 #define GRACEFUL_STOP_TIMEOUT 1000
+#define NO_IA_PD INT32_MAX
 
 /**********************************************************
 * Function Prototypes
@@ -400,26 +401,88 @@ exit:
     return 0;
 }
 
-int odhcp6c_get_stats(UNUSED const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret) {
+static int odhcp6c_call(const char* interface, const char* method, amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
     amxc_string_t object_name;
     amxb_bus_ctx_t* odhcp6c_ctx = NULL;
     const char* object_name_str = NULL;
-    const char* interface = GET_CHAR(args, "ifname");
 
     amxc_string_init(&object_name, 0);
+    when_str_empty_trace(interface, exit, ERROR, "Interface empty");
+
     amxc_string_setf(&object_name, "odhcp6c.%s", interface);
     object_name_str = amxc_string_get(&object_name, 0);
-
     odhcp6c_ctx = amxb_be_who_has(object_name_str);
     when_null_trace(odhcp6c_ctx, exit, ERROR, "Failed to find bus context for object %s", object_name_str);
-    retval = amxb_call(odhcp6c_ctx, object_name_str, "get_statistics", NULL, ret, 1);
-    when_failed_trace(retval, exit, ERROR, "Failed to get statistics from %s object : %d", object_name_str, retval);
+
+    retval = amxb_call(odhcp6c_ctx, object_name_str, method, args, ret, 1);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute '%s' on object %s : %d", method, object_name_str, retval);
 exit:
     amxc_string_clean(&object_name);
     return retval;
+}
+
+int odhcp6c_get_stats(UNUSED const char* function_name,
+                      amxc_var_t* args,
+                      amxc_var_t* ret) {
+    return odhcp6c_call(GET_CHAR(args, "ifname"), "get_statistics", NULL, ret);
+}
+
+static void update_args(odhcp6c_t* odhcp6c) {
+    int retval = -1;
+    amxc_var_t args;
+    amxc_var_t ret;
+    amxc_var_t req_opt_csv;
+    amxc_var_t* req_opt;
+    amxc_var_t* send_opt;
+    amxc_array_t sent_opts;
+    const char* ifname = GET_CHAR(odhcp6c->latest_args, "ifname");
+    uint32_t dscp = GET_UINT32(odhcp6c->latest_args, "dscp");
+    uint32_t sol_max_rt = GET_UINT32(odhcp6c->latest_args, "sol_max_rt");
+    bool request_addresses = GET_BOOL(odhcp6c->latest_args, "RequestAddresses");
+    bool request_prefixes = GET_BOOL(odhcp6c->latest_args, "RequestPrefixes");
+    const char* request_option = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+    amxc_var_init(&req_opt_csv);
+    amxc_array_init(&sent_opts, 0);
+
+    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+
+    amxc_var_add_key(uint32_t, &args, "dscp", dscp);
+    if(sol_max_rt != 0) {
+        amxc_var_add_key(uint32_t, &args, "sol_timeout", sol_max_rt);
+    }
+    amxc_var_add_key(cstring_t, &args, "req_addresses", request_addresses ? "try" : "none");
+    amxc_var_add_key(uint32_t, &args, "req_prefixes", request_prefixes ? 0 : NO_IA_PD);
+    amxc_var_add_key(bool, &args, "opt_strict", true);
+
+    req_opt = amxc_var_add_key(amxc_llist_t, &args, "opt_requested", NULL);
+    if(!str_empty(request_option)) {
+        amxc_var_set(csv_string_t, &req_opt_csv, request_option);
+        amxc_var_cast(&req_opt_csv, AMXC_VAR_ID_LIST);
+        amxc_var_for_each(var, &req_opt_csv) {
+            amxc_var_add(uint32_t, req_opt, GET_UINT32(var, NULL));
+        }
+    }
+
+    odhcp6c_set_sent_options(GET_ARG(odhcp6c->latest_args, "SentOption"), &sent_opts);
+    send_opt = amxc_var_add_key(amxc_llist_t, &args, "opt_send", NULL);
+    for(size_t i = 0; i < amxc_array_size(&sent_opts); i++) {
+        amxc_var_add(cstring_t, send_opt, amxc_array_get_data_at(&sent_opts, i));
+    }
+
+    retval = odhcp6c_call(ifname, "reconfigure_dhcp", &args, &ret);
+    when_failed_trace(retval, exit, ERROR, "Failed to reconfigure DHCP for %s with error %d", ifname, retval);
+
+    amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
+
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    amxc_var_clean(&req_opt_csv);
+    amxc_array_clean(&sent_opts, odhcp6c_free_array_item);
 }
 
 static void update_state(odhcp6c_t* odhcp6c) {
@@ -441,13 +504,12 @@ static void update_state(odhcp6c_t* odhcp6c) {
             amxc_var_clean(odhcp6c->used_args);
         } else {
             //Should be started
-            if(amxc_var_get_first(odhcp6c->used_args) == NULL) {
+            if((amxc_var_get_first(odhcp6c->used_args) == NULL) || (odhcp6c->state == ODHCP_STOPPED)) {
                 amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
                 odhcp6c_start(odhcp6c, odhcp6c->used_args);
             } else {
                 //Started, but not with the most recent arguments
-                odhcp6c_stop(odhcp6c);
-                amxc_var_clean(odhcp6c->used_args);
+                update_args(odhcp6c);
             }
         }
     }
