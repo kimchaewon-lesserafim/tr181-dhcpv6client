@@ -155,7 +155,7 @@ int dm_config_timing_set(UNUSED const char* function_name,
     amxd_trans_t trans;
     amxd_object_t* client = dm_get_client(args);
     uint32_t action = GET_UINT32(args, "Action");
-    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcpv6c_get_parser(), "prefix_"), NULL);
+    const char* prefix = GET_CHAR(amxo_parser_get_config(dhcpv6c_get_parser(), "global_vendor_prefix_"), NULL);
     amxd_object_t* config_obj = NULL;
     char* object_path = NULL;
     int status = 1;

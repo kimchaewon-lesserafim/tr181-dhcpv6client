@@ -66,7 +66,7 @@
 // sahtrace
 #define ME "firewall"
 
-static amxc_var_t* services = NULL;  // database for key value pairs: interface (key) / Firewall.X_Prpl_Service.Alias
+static amxc_var_t* services = NULL;  // database for key value pairs: interface (key) / Firewall.Service.Alias
 
 static int firewall_add_service(const char* alias,
                                 const char* interface) {
