@@ -174,24 +174,31 @@ static void odhcp6c_set_sent_options(amxc_var_t* opts,
     amxc_array_grow(array, size);
     amxc_var_for_each(var, opts) {
         amxc_var_t* parsed_info = NULL;
+        amxc_string_t* str = NULL;
         uint32_t length = 0;
         uint16_t tag = (uint16_t) GET_UINT32(var, "Tag");
         char* param_value = NULL;
-        char* str = NULL;
-        unsigned char* option = dhcpoption_option_convert2bin(GET_CHAR(var, "Value"), &length);
+        unsigned char* option = NULL;
+
         amxc_var_new(&parsed_info);
+        amxc_string_new(&str, 0);
+
+        option = dhcpoption_option_convert2bin(GET_CHAR(var, "Value"), &length);
+        when_null_trace(option, loop_next, ERROR, "Failed to convert SentOption %u to binary, will be ignored", tag);
+
         // Convert binary buffer to string(s) (amxc_var_t)
         dhcpoption_v6parse(parsed_info, tag, length, option);
-        free(option);
         param_value = amxc_var_dyncast(cstring_t, parsed_info);
-        amxc_var_delete(&parsed_info);
+        when_str_empty_trace(param_value, loop_next, ERROR, "Failed to parse SentOption %u, will be ignored", tag);
 
-        length = 7 + strlen(param_value);
-        str = (char*) calloc(1, length);
-        sprintf(str, "%u:%s", tag, param_value);
-        free(param_value);
+        amxc_string_setf(str, "%u:%s", tag, param_value);
         // memory of 'str'' is freed when cleaning up array
-        amxc_array_append_data(array, (void*) str);
+        amxc_array_append_data(array, (void*) amxc_string_take_buffer(str));
+loop_next:
+        amxc_var_delete(&parsed_info);
+        amxc_string_delete(&str);
+        free(option);
+        free(param_value);
     }
 exit:
     return;
