@@ -186,6 +186,11 @@ static void odhcp6c_set_sent_options(amxc_var_t* opts,
         param_value = amxc_var_dyncast(cstring_t, parsed_info);
         amxc_var_delete(&parsed_info);
 
+        if(str_empty(param_value)) {
+            SAH_TRACEZ_ERROR(ME, "Failed to parse SentOption %u, will be ignored", tag);
+            continue;
+        }
+
         length = 7 + strlen(param_value);
         str = (char*) calloc(1, length);
         sprintf(str, "%u:%s", tag, param_value);
