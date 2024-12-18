@@ -84,9 +84,6 @@ artifacts:
     destination: "$(BINDIR)/$(COMPONENT)"
     symbolic: "True"
 
-  - source: "scripts/odhcpv6c-script.sh"
-    destination: "/etc/amx/$(COMPONENT)/odhcpv6c-script.sh"
-    permissions: "0755"
   - source: "scripts/$(COMPONENT).sh"
     destination: "$(INITDIR)/$(COMPONENT)"
     permissions: "0755"

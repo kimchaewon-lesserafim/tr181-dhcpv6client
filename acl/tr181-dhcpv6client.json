@@ -1,8 +1,13 @@
 {
 	"user": "tr181_app",
+	"publish": ["odhcp6c*"],
 	"access": {
 		"DHCPv6Client": {
 			"methods": [ "update" ]
-		}
-	}
+		},
+		"odhcp6c*": {
+            "methods": [ "*" ]
+        }
+	},
+	"subscribe": ["odhcp6c*"]
 }

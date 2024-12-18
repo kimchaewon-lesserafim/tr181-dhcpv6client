@@ -87,8 +87,8 @@ enum action_t {
 
 int actions_handler(const char* interface,
                     const char* action,
-                    amxc_var_t* args);
-void send_action(const char* duid, enum action_t action);
+                    const amxc_var_t* args);
+int send_action(const char* duid, enum action_t action);
 
 #ifdef __cplusplus
 }

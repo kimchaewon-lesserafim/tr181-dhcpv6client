@@ -76,9 +76,9 @@ extern "C" {
 #define ME "m-dhcp6c"
 #endif
 
-void received_options_add(const char* server,
-                          const char* interface,
-                          amxc_var_t* args);
+int received_options_add(const char* server,
+                         const char* interface,
+                         const amxc_var_t* args);
 
 #ifdef __cplusplus
 }

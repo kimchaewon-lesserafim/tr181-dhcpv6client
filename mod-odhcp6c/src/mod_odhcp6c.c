@@ -124,8 +124,7 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
     amxc_array_append_data(&cmd, (void*) "odhcp6c");
     amxc_array_append_data(&cmd, (void*) "-v");
     amxc_array_append_data(&cmd, (void*) "-f");
-    amxc_array_append_data(&cmd, (void*) "-s");
-    amxc_array_append_data(&cmd, (void*) "/etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh");
+    amxc_array_append_data(&cmd, (void*) "-E");
 
     if(GET_BOOL(odhcp6c->used_args, "RequestAddresses") == false) {
         amxc_array_append_data(&cmd, (void*) "-N");
@@ -208,12 +207,59 @@ static void odhcp6c_free_array_item(amxc_array_it_t* it) {
     free(it->data);
 }
 
+static void odhcp6c_subscribe_cb(UNUSED const char* signame,
+                                 const amxc_var_t* data,
+                                 void* priv) {
+    int retval = -1;
+    const char* action = NULL;
+    odhcp6c_t* odhcp6c = (odhcp6c_t*) priv;
+
+    when_null_trace(odhcp6c, exit, ERROR, "Bad input parameter odhcp6c struct");
+    when_str_empty_trace(odhcp6c->interface, exit, ERROR, "Interface name is empty");
+    when_null_trace(data, exit, ERROR, "Bad input parameter data");
+
+    action = GET_CHAR(data, "notification");
+    when_str_empty_trace(action, exit, ERROR, "Could not find the action name in the data");
+
+    retval = actions_handler(odhcp6c->interface, action, data);
+    when_failed_trace(retval, exit, ERROR, "Failed to handle action '%s' (%d)", action, retval);
+exit:
+    return;
+}
+
+static void odhcp6c_wait_done_cb(UNUSED const char* const signal,
+                                 UNUSED const amxc_var_t* const data,
+                                 void* const priv) {
+    int retval = -1;
+    odhcp6c_t* odhcp6c = (odhcp6c_t*) priv;
+
+    when_null_trace(odhcp6c, exit, ERROR, "Invalid odhcp6c private argument");
+    when_null_trace(odhcp6c->path, exit, ERROR, "Empty bus path");
+
+    odhcp6c->bus = amxb_be_who_has(odhcp6c->path);
+    when_null_trace(odhcp6c->bus, exit, ERROR, "Failed to find bus context for object %s", odhcp6c->path);
+
+    amxp_slot_disconnect_with_priv(NULL, odhcp6c_wait_done_cb, odhcp6c);
+
+    retval = amxb_subscribe(odhcp6c->bus, odhcp6c->path, "notification != 'ra-updated'", odhcp6c_subscribe_cb, odhcp6c);
+    when_failed_trace(retval, exit, ERROR, "Failed to subscribe on object %s : %d", odhcp6c->path, retval);
+
+    if(odhcp6c->state == ODHCP_STARTING) {
+        odhcp6c->state = ODHCP_STARTED;
+        update_state(odhcp6c);
+    }
+exit:
+    return;
+}
+
 static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
     const char* reqoptions = NULL;
     int retval = -1;
     amxc_array_t array_opts;
+    amxc_string_t wait_expr;
 
     amxc_array_init(&array_opts, 0);
+    amxc_string_init(&wait_expr, 0);
 
     when_null_trace(odhcp6c, exit, ERROR, "Invalid odhcp6c input parameter");
     when_null_trace(args, exit, ERROR, "Invalid args input parameter");
@@ -225,14 +271,21 @@ static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
     when_false_trace(retval == 0, exit, ERROR, "Failed to connect stop handler");
 
     odhcp6c_set_sent_options(GETP_ARG(args, "SentOption"), &array_opts);
+
+    amxc_string_setf(&wait_expr, "^wait:%s$", odhcp6c->path);
+    amxc_string_replace(&wait_expr, ".", "\\.", UINT32_MAX);
+    amxp_slot_connect_filtered(NULL, amxc_string_get(&wait_expr, 0), NULL, odhcp6c_wait_done_cb, odhcp6c);
+    amxb_wait_for_object(odhcp6c->path);
+
     retval = odhcp6c_start_process(odhcp6c, (str_empty(reqoptions) == false ? reqoptions : NULL), &array_opts);
     when_false_trace(retval == 0, exit, ERROR, "Failed to execute odhcp6c_start_process");
 exit:
     amxc_array_clean(&array_opts, odhcp6c_free_array_item);
+    amxc_string_clean(&wait_expr);
     return retval;
 }
 
-void odhcp6c_client_stopped(const char* interface) {
+int odhcp6c_client_stopped(const char* interface) {
     int retval = -1;
     amxc_var_t data;
     amxc_var_t ret;
@@ -245,11 +298,12 @@ void odhcp6c_client_stopped(const char* interface) {
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
     retval = amxm_execute_function(NULL, MOD_CORE, "client-stopped", &data, &ret);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to execute amxm_execute_function client-stopped");
-    SAH_TRACEZ_INFO(ME, "Fnc \"client-stopped\" returned %d", retval);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-stopped (%d)", retval);
+    retval = GET_INT32(&ret, NULL);
 exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+    return retval;
 }
 
 static void odhcp6c_misconfigured(const char* interface) {
@@ -283,6 +337,10 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
 
     retval = amxp_slot_disconnect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", odhcp6c_stop_handler);
     when_false_trace(retval == 0, exit, ERROR, "Failed to disconnect stop handler");
+
+    retval = amxb_unsubscribe(odhcp6c->bus, odhcp6c->path, odhcp6c_subscribe_cb, odhcp6c);
+    when_failed_trace(retval, exit, ERROR, "Failed to unsubscribe from object %s : %d", odhcp6c->path, retval);
+    odhcp6c->bus = NULL;
 
     if(GET_INT32(data, "ExitCode") != 0) {
         SAH_TRACEZ_ERROR(ME, "ODHCP closed with an exit error %d", GET_INT32(data, "ExitCode"));
@@ -346,44 +404,6 @@ exit:
 
 /**
    @brief
-   Function called by script
-
-   @param function_name function name
-   @param args { phys_interf = "eth0",  action = see odhcp6c_actions.c}
-   @param ret 0 (success) or -1 (error occured)
-   @return Always 0
- */
-int odhcp6c_script(UNUSED const char* function_name,
-                   amxc_var_t* args,
-                   amxc_var_t* ret) {
-    const char* ifname = NULL;
-    const char* action = NULL;
-    int retval = -1;
-    odhcp6c_t* odhcp6c = NULL;
-
-    when_null_trace(args, exit, ERROR, "Bad input args parameter");
-    action = GET_CHAR(args, "action");
-    when_str_empty_trace(action, exit, ERROR, "Could not find the action param in the args");
-    ifname = GET_CHAR(args, "phys_interf");
-    when_str_empty_trace(ifname, exit, ERROR, "Could not find the phys_interf param in the args");
-    odhcp6c = odhcp6c_list_find_intf(ifname);
-    when_null_trace(odhcp6c, exit, ERROR, "Could not find the odhcp6c struct for interface %s", ifname);
-
-    retval = actions_handler(odhcp6c->interface, action, args);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to handle the action %s", action);
-
-    if(strcmp(action, "started") == 0) {
-        odhcp6c->state = ODHCP_STARTED;
-        update_state(odhcp6c);
-    }
-    retval = 0;
-exit:
-    amxc_var_set(int32_t, ret, retval);
-    return 0;
-}
-
-/**
-   @brief
    Renew lease of one DHCPv6 client
 
    @param function_name function name
@@ -408,31 +428,30 @@ exit:
     return 0;
 }
 
-static int odhcp6c_call(const char* interface, const char* method, amxc_var_t* args, amxc_var_t* ret) {
+static int odhcp6c_call(odhcp6c_t* odhcp6c, const char* method, amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
-    amxc_string_t object_name;
-    amxb_bus_ctx_t* odhcp6c_ctx = NULL;
-    const char* object_name_str = NULL;
 
-    amxc_string_init(&object_name, 0);
-    when_str_empty_trace(interface, exit, ERROR, "Interface empty");
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c struct is null");
+    when_str_empty_trace(odhcp6c->path, exit, ERROR, "Empty bus path");
+    when_false_trace(odhcp6c->state == ODHCP_STARTED, exit, ERROR, "odhcp6c on interface %s is not started", odhcp6c->interface);
+    when_null_trace(odhcp6c->bus, exit, ERROR, "Failed to find bus context for object %s", odhcp6c->path);
 
-    amxc_string_setf(&object_name, "odhcp6c.%s", interface);
-    object_name_str = amxc_string_get(&object_name, 0);
-    odhcp6c_ctx = amxb_be_who_has(object_name_str);
-    when_null_trace(odhcp6c_ctx, exit, ERROR, "Failed to find bus context for object %s", object_name_str);
-
-    retval = amxb_call(odhcp6c_ctx, object_name_str, method, args, ret, 1);
-    when_failed_trace(retval, exit, ERROR, "Failed to execute '%s' on object %s : %d", method, object_name_str, retval);
+    retval = amxb_call(odhcp6c->bus, odhcp6c->path, method, args, ret, 1);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute '%s' on object %s : %d", method, odhcp6c->path, retval);
 exit:
-    amxc_string_clean(&object_name);
     return retval;
 }
 
 int odhcp6c_get_stats(UNUSED const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret) {
-    return odhcp6c_call(GET_CHAR(args, "ifname"), "get_statistics", NULL, ret);
+    int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
+    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
+    retval = odhcp6c_call(odhcp6c, "get_statistics", NULL, ret);
+exit:
+    return retval;
 }
 
 static void update_args(odhcp6c_t* odhcp6c) {
@@ -443,7 +462,6 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_t* req_opt;
     amxc_var_t* send_opt;
     amxc_array_t sent_opts;
-    const char* ifname = GET_CHAR(odhcp6c->latest_args, "ifname");
     uint32_t dscp = GET_UINT32(odhcp6c->latest_args, "dscp");
     uint32_t sol_max_rt = GET_UINT32(odhcp6c->latest_args, "sol_max_rt");
     bool request_addresses = GET_BOOL(odhcp6c->latest_args, "RequestAddresses");
@@ -480,8 +498,8 @@ static void update_args(odhcp6c_t* odhcp6c) {
         amxc_var_add(cstring_t, send_opt, amxc_array_get_data_at(&sent_opts, i));
     }
 
-    retval = odhcp6c_call(ifname, "reconfigure_dhcp", &args, &ret);
-    when_failed_trace(retval, exit, ERROR, "Failed to reconfigure DHCP for %s with error %d", ifname, retval);
+    retval = odhcp6c_call(odhcp6c, "reconfigure_dhcp", &args, &ret);
+    when_failed_trace(retval, exit, ERROR, "Failed to reconfigure DHCP for %s with error %d", odhcp6c->path, retval);
 
     amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
 
@@ -506,9 +524,11 @@ static void update_state(odhcp6c_t* odhcp6c) {
 
         //Check if the process is in process
         if(amxc_var_get_first(odhcp6c->latest_args) == NULL) {
-            //Should be stopped
-            odhcp6c_stop(odhcp6c);
-            amxc_var_clean(odhcp6c->used_args);
+            if(odhcp6c->state != ODHCP_STOPPED) {
+                //Should be stopped
+                odhcp6c_stop(odhcp6c);
+                amxc_var_clean(odhcp6c->used_args);
+            }
         } else {
             //Should be started
             if((amxc_var_get_first(odhcp6c->used_args) == NULL) || (odhcp6c->state == ODHCP_STOPPED)) {
@@ -603,7 +623,6 @@ static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
     amxm_module_register(&mod, so, MOD_ODHCP6C);
     amxm_module_add_function(mod, "start-dhcpv6c", odhcp6c_set_state_start);
     amxm_module_add_function(mod, "stop-dhcpv6c", odhcp6c_set_state_stop);
-    amxm_module_add_function(mod, "odhcp6c-script", odhcp6c_script);
     amxm_module_add_function(mod, "renew-dhcpv6c", odhcp6c_renew);
     amxm_module_add_function(mod, "get-statistics", odhcp6c_get_stats);
 
@@ -611,6 +630,7 @@ static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
 }
 
 static AMXM_DESTRUCTOR mod_odhcp6c_stop(void) {
+    amxp_slot_disconnect_all(odhcp6c_wait_done_cb);
     odhcp6c_list_all(odhcp6c_cleanup_process_cb);
     odhcp6c_list_delete_all();
 

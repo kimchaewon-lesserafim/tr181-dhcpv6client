@@ -1,8 +1,14 @@
 {
-    "ADDRESSES": "2001:470:d39b:9100:d11d:db22:9968:69a4/128,2240,3590,1120,1795",
+    "ADDRESSES": [
+        { "target" : "2001:470:d39b:9100:d11d:db22:9968:69a4", "length" : 128, "valid" : 3590, "preferred" : 2240, "t1" : 1120, "t2" : 1795 }
+    ],
     "AFTR": "",
     "CER": "",
-    "DOMAINS": "be.softathome.com,softathome.com,rd.softathome.com",
+    "DOMAINS": [
+        "be.softathome.com",
+        "softathome.com", 
+        "rd.softathome.com"
+    ],
     "ENV": "/etc/shinit",
     "HOME": "/root",
     "LOGNAME": "root",
@@ -14,7 +20,9 @@
     "OPTION_7": "ff",
     "PASSTHRU": "001700102a021802009437f0dafb5efffe5ce090001f00102a021802009437f0dafb5efffe5ce090",
     "PATH": "/usr/sbin:/usr/bin:/sbin:/bin",
-    "PREFIXES": "2001:470:d39b:91e0::/60,2250,3600,1125,1800,excluded=2001:470:d39b:91e1:/64",
+    "PREFIXES": [
+        { "target" : "2001:470:d39b:91e0::", "length" : 60, "preferred" : 2250, "valid" : 3600,  "t1" : 1125 , "t2" : 1800, "excluded" : "2001:470:d39b:91e1","excluded_length" : 64}
+    ],
     "PS1": "[e]0;u@h: wa]u@h:w$ ",
     "PWD": "/root",
     "RA_ADDRESSES": "",
@@ -25,13 +33,13 @@
     "RA_REACHABLE": "0",
     "RA_RETRANSMIT": "0",
     "RA_ROUTES": "",
-    "RDNSS": "2a02:1802:94:37f0:dafb:5eff:fe5c:e090",
-    "SERVER": "fe80::dafb:5eff:fe5c:e090",
+    "RDNSS": ["2a02:1802:94:37f0:dafb:5eff:fe5c:e090"],
+    "SERVER": ["fe80::dafb:5eff:fe5c:e090"],
     "SHELL": "/bin/ash",
     "SHLVL": "4",
-    "SIP_DOMAIN": "test",
+    "SIP_DOMAIN": ["test"],
     "SIP_IP": "",
-    "SNTP_IP": "2a02:1802:94:37f0:dafb:5eff:fe5c:e090",
+    "SNTP_IP": ["2a02:1802:94:37f0:dafb:5eff:fe5c:e090"],
     "SSH_CLIENT": "192.168.1.148 56550 22",
     "SSH_CONNECTION": "192.168.1.148 56550 192.168.1.1 22",
     "SSH_TTY": "/dev/pts/1",

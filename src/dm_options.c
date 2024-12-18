@@ -197,7 +197,6 @@ int dm_config_timing_set(UNUSED const char* function_name,
         amxd_trans_set_bool(&trans, "T2Renewed", false);
         break;
     default:
-        SAH_TRACEZ_ERROR(ME, "DHCPv6 action not found");
         break;
     }
 

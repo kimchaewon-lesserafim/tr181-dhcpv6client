@@ -144,10 +144,6 @@ void _dhcpv6c_sol_max_rt_changed(const char* const event_name,
                                  void* const priv);
 
 // Datamodel methods
-amxd_status_t _update(amxd_object_t* object,
-                      amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
 int dm_client_stopped(const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret);

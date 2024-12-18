@@ -88,6 +88,7 @@
 #include "../common/mock.h"
 #include "mod_odhcp6c.h"
 #include "odhcp6c_actions.h"
+#include "odhcp6c_list.h"
 #include "test_module.h"
 
 #define DATA_START_CLIENT       "../common/data/data_start_dhcpv6c-1.json"
@@ -148,8 +149,7 @@ int __wrap_amxp_subproc_astart(amxp_subproc_t* const subproc,
         "odhcp6c",
         "-v",
         "-f",
-        "-s",
-        "/etc/amx/tr181-dhcpv6client/odhcpv6c-script.sh",
+        "-E",
         "-N",
         "none",
         "-P0",
@@ -354,11 +354,12 @@ void test_2nd_start_dhcpv6(UNUSED void** state) {
     test_start_dhcpv6client(0);
 }
 
-static void test_user_script_dhcpv6(const char* phys_interf,
-                                    const char* action,
-                                    const char* data_args,
-                                    int retval) {
+static void test_ubus_event_dhcpv6(const char* phys_interf,
+                                   const char* action,
+                                   const char* data_args,
+                                   int retval) {
     amxc_var_t* data = NULL;
+    odhcp6c_t* odhcp6c = NULL;
     amxc_var_t ret;
 
     amxc_var_init(&ret);
@@ -371,30 +372,24 @@ static void test_user_script_dhcpv6(const char* phys_interf,
         amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     }
 
-    if(phys_interf != NULL) {
-        amxc_var_add_key(cstring_t, data, "phys_interf", phys_interf);
-    }
-    if(action != NULL) {
-        amxc_var_add_key(cstring_t, data, "action", action);
-    }
-    assert_int_equal(odhcp6c_script("odhcp6c_script", data, &ret), 0);
-    assert_int_equal(amxc_var_constcast(int32_t, &ret), retval);
+    odhcp6c = odhcp6c_list_find_intf(phys_interf);
+    assert_int_equal(actions_handler(odhcp6c != NULL ? odhcp6c->interface : NULL, action, data), retval);
 
     amxc_var_delete(&data);
     amxc_var_clean(&ret);
     handle_events();
 }
 
-void test_user_script_started_dhcpv6_1(UNUSED void** state) {
-    test_user_script_dhcpv6(NULL, "started", SCRIPT_DATA_STARTED, -1);
+void test_ubus_event_started_dhcpv6_1(UNUSED void** state) {
+    test_ubus_event_dhcpv6(NULL, "started", SCRIPT_DATA_STARTED, -1);
 }
 
-void test_user_script_started_dhcpv6_2(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "started", SCRIPT_DATA_STARTED, 0);
+void test_ubus_event_started_dhcpv6_2(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", "started", SCRIPT_DATA_STARTED, 0);
 }
 
-void test_user_script_bound_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "bound", SCRIPT_DATA_BOUND, 0);
+void test_ubus_event_bound_dhcpv6(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", "bound", SCRIPT_DATA_BOUND, 0);
 }
 
 void test_renew_dhcpv6(UNUSED void** state) {
@@ -414,16 +409,16 @@ void test_renew_dhcpv6(UNUSED void** state) {
     handle_events();
 }
 
-void test_user_script_updated_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "updated", SCRIPT_DATA_UPDATED, 0);
+void test_ubus_event_updated_dhcpv6(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", "updated", SCRIPT_DATA_UPDATED, 0);
 }
 
-void test_user_script_no_action_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", NULL, SCRIPT_DATA_STARTED, -1);
+void test_ubus_event_no_action_dhcpv6(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", NULL, SCRIPT_DATA_STARTED, -1);
 }
 
-void test_user_script_invalid_action_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "invalid-action", SCRIPT_DATA_STARTED, -1);
+void test_ubus_event_invalid_action_dhcpv6(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", "invalid-action", SCRIPT_DATA_STARTED, -1);
 }
 
 void test_stop_dhcpv6(UNUSED void** state) {
@@ -452,6 +447,6 @@ void test_3rd_start_dhcpv6(UNUSED void** state) {
     test_start_dhcpv6client(0);
 }
 
-void test_user_script_stopped_dhcpv6(UNUSED void** state) {
-    test_user_script_dhcpv6("eth0", "stopped", SCRIPT_DATA_STOPPED, 0);
+void test_ubus_event_stopped_dhcpv6(UNUSED void** state) {
+    test_ubus_event_dhcpv6("eth0", "stopped", SCRIPT_DATA_STOPPED, 0);
 }
