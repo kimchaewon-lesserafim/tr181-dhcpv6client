@@ -100,8 +100,6 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_dhcpv6c_sol_max_rt_changed)), 0);
 
     // actions
-    assert_int_equal(amxo_resolver_ftab_add(parser, "update",
-                                            AMXO_FUNC(_update)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "client_renew",
                                             AMXO_FUNC(_client_renew)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "client_release",

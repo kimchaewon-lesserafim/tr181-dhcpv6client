@@ -70,7 +70,6 @@ void test_method_client_started(void** state);
 void test_method_client_misconfigured(void** state);
 void test_method_client_renew(void** state);
 void test_method_client_release(void** state);
-void test_method_client_update(void** state);
 void test_method_client_stopped(void** state);
 
 #endif // __TEST_METHOD_H__

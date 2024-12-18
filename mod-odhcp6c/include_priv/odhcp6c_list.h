@@ -70,6 +70,8 @@ extern "C" {
 #include <amxc/amxc.h>
 #include <amxm/amxm.h>
 #include <amxp/amxp.h>
+#include <amxd/amxd_types.h>
+#include <amxb/amxb.h>
 
 #ifndef ME
 #define ME "m-dhcp6c"
@@ -84,6 +86,8 @@ typedef enum odhcp_state {
 
 typedef struct {
     char* interface;
+    char* path;
+    amxb_bus_ctx_t* bus;
     amxp_subproc_t* subproc; // started process
     odhcp_state_t state;
     amxc_var_t* latest_args;

@@ -22,7 +22,7 @@
     "RA_RETRANSMIT": "0",
     "RA_ROUTES": "",
     "RDNSS": "2a02:1802:94:37f0:dafb:5eff:fe5c:e090",
-    "SERVER": "fe80::dafb:5eff:fe5c:e090",
+    "SERVER": ["fe80::dafb:5eff:fe5c:e090"],
     "SHELL": "/bin/ash",
     "SHLVL": "5",
     "SIP_DOMAIN": "",
