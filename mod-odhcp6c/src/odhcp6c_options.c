@@ -78,79 +78,59 @@
 typedef struct {
     const char* odhcp6c_name;
     uint32_t nr;
-    amxc_string_t* (*convert)(const char* interface, uint32_t opt, const char* value);
+    amxc_string_t* (*convert)(const char* interface, uint32_t opt, amxc_var_t* value);
 } odhcp6c_name_conv_t;
 
 static amxc_string_t* option_cnv_str2hexstr(UNUSED const char* interface,
                                             UNUSED uint32_t opt,
-                                            const char* value) {
-    uint32_t length = strlen(value);
+                                            amxc_var_t* value) {
+    const char* string = amxc_var_constcast(cstring_t, amxc_var_get_first(value));
     amxc_string_t* str_value = NULL;
 
     amxc_string_new(&str_value, 0);
-    when_false(length != 0, exit);
-    amxc_string_bytes_2_hex_binary(str_value, value, length, NULL);
+
+    when_str_empty(string, exit);
+    amxc_string_bytes_2_hex_binary(str_value, string, strlen(string), NULL);
 exit:
     return str_value;
 }
 
 static amxc_string_t* domains_str2hexstr(UNUSED const char* interface,
                                          uint32_t opt,
-                                         const char* value) {
+                                         amxc_var_t* value) {
     amxc_string_t* hexstr = NULL;
     amxc_var_t src;
     amxc_var_t dest;
     char* buffer = NULL;
 
-    amxc_var_init(&src);
     amxc_var_init(&dest);
+    amxc_var_init(&src);
     amxc_string_new(&hexstr, 0);
 
-    amxc_var_set(cstring_t, &src, value);
-
+    amxc_var_convert(&src, value, AMXC_VAR_ID_CSV_STRING);
+    when_null_trace(&src, exit, ERROR, "Invalid format for option : %u", opt);
     when_false_trace(opt <= USHRT_MAX, exit, ERROR, "Invalid option: %u", opt);
 
     dhcpoption_v6_option_to_hex(opt, &dest, &src);
-
     buffer = amxc_var_take(cstring_t, &dest);
     when_null(buffer, exit);
 
     amxc_string_push_buffer(hexstr, buffer, strlen(buffer) + 1);
 
 exit:
-    amxc_var_clean(&src);
     amxc_var_clean(&dest);
+    amxc_var_clean(&src);
     return hexstr;
-}
-
-static amxc_var_t* option_split_string(const char* value) {
-    int retval = -1;
-    amxc_string_t str;
-    amxc_var_t* varlist = NULL;
-
-    amxc_var_new(&varlist);
-    amxc_string_init(&str, 0);
-    when_str_empty(value, exit);
-    amxc_string_set(&str, value);
-    retval = (int) amxc_string_ssv_to_var(&str, varlist, NULL);
-
-    if(retval != AMXC_STRING_SPLIT_OK) {
-        SAH_TRACEZ_WARNING(ME, "Splitting option string returned %d", retval);
-    }
-exit:
-    amxc_string_clean(&str);
-    return varlist;
 }
 
 static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED const char* interface,
                                               UNUSED uint32_t opt,
-                                              const char* value) {
+                                              amxc_var_t* value) {
     struct in6_addr buf;
     amxc_string_t* result = NULL;
-    amxc_var_t* list = option_split_string(value);
 
     amxc_string_new(&result, 0);
-    amxc_var_for_each(var, list) {
+    amxc_var_for_each(var, value) {
         char* str_ipv6 = amxc_var_dyncast(cstring_t, var);
         when_str_empty_trace(str_ipv6, end_loop, WARNING, "Got NULL or empty IPv6 string");
         if(inet_pton(AF_INET6, str_ipv6, (void*) &buf) == 1) {
@@ -164,41 +144,31 @@ static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED const char* interface,
 end_loop:
         free(str_ipv6);
     }
-    amxc_var_delete(&list);
     return result;
 }
 
 static amxc_string_t* option_3_str2hexstr(const char* interface,
                                           UNUSED uint32_t opt,
-                                          const char* value) {
+                                          amxc_var_t* value) {
     amxc_string_t* result = NULL;
     uint32_t nr = 0;
-    uint32_t bits = 0;
     uint32_t preferred = 0;
     uint32_t valid = 0;
     uint32_t t1 = 0;
     uint32_t t2 = 0;
-    uint32_t min_preferred = UINT32_MAX;
-    uint32_t min_valid = UINT32_MAX;
     struct in6_addr buf;
-    amxc_var_t* list = option_split_string(value);
+    const char* target = NULL;
 
     amxc_string_new(&result, 0);
-    amxc_var_for_each(var, list) {
-        char* str = amxc_var_dyncast(cstring_t, var);
-        char* pos = NULL;
-        when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
-        pos = strchr(str, (int) '/');
-        when_null(pos, end_loop);
-        if(sscanf(pos, "/%u,%u,%u,%u,%u", &bits, &preferred, &valid, &t1, &t2) != 5) {
-            goto end_loop;
-        }
-        *pos = '\0';
-        if(inet_pton(AF_INET6, str, (void*) &buf) == 1) {
-            amxc_string_t str_value;
+    amxc_var_for_each(var, value) {
+        target = GET_CHAR(var, "target");
+        valid = GET_UINT32(var, "valid");
+        preferred = GET_UINT32(var, "preferred");
+        t1 = GET_UINT32(var, "t1");
+        t2 = GET_UINT32(var, "t2");
 
-            min_preferred = (preferred < min_preferred) ? preferred : min_preferred;
-            min_valid = (valid < min_valid) ? valid : min_valid;
+        if(!str_empty(target) && (inet_pton(AF_INET6, target, (void*) &buf) == 1)) {
+            amxc_string_t str_value;
             amxc_string_init(&str_value, 0);
             amxc_string_bytes_2_hex_binary(&str_value, (const char*) &buf,
                                            sizeof(struct in6_addr), NULL);
@@ -207,21 +177,18 @@ static amxc_string_t* option_3_str2hexstr(const char* interface,
             amxc_string_clean(&str_value);
             nr++;
         }
-end_loop:
-        free(str);
     }
     if(nr > 0) {
         amxc_string_prependf(result, "00000001%08X%08X", t1,
                              t2);
         send_action(interface, DHCPV6_ACTION_TIMING);
     }
-    amxc_var_delete(&list);
     return result;
 }
 
 static amxc_string_t* option_25_str2hexstr(const char* interface,
                                            UNUSED uint32_t opt,
-                                           const char* value) {
+                                           amxc_var_t* value) {
     amxc_string_t* result = NULL;
     uint32_t nr = 0;
     uint32_t bits = 0;
@@ -229,26 +196,19 @@ static amxc_string_t* option_25_str2hexstr(const char* interface,
     uint32_t valid = 0;
     uint32_t t1 = 0;
     uint32_t t2 = 0;
-    uint32_t min_preferred = UINT32_MAX;
-    uint32_t min_valid = UINT32_MAX;
+    const char* target = NULL;
     struct in6_addr buf;
-    amxc_var_t* list = option_split_string(value);
 
     amxc_string_new(&result, 0);
-    amxc_var_for_each(var, list) {
-        char* str = amxc_var_dyncast(cstring_t, var);
-        char* pos = NULL;
-        when_str_empty_trace(str, end_loop, WARNING, "Got NULL or empty string");
-        pos = strchr(str, (int) '/');
-        when_null(pos, end_loop);
-        if(sscanf(pos, "/%u,%u,%u,%u,%u", &bits, &preferred, &valid, &t1, &t2) != 5) {
-            goto end_loop;
-        }
-        *pos = '\0';
-        if(inet_pton(AF_INET6, str, (void*) &buf) == 1) {
+    amxc_var_for_each(var, value) {
+        target = GET_CHAR(var, "target");
+        bits = GET_UINT32(var, "length");
+        valid = GET_UINT32(var, "valid");
+        preferred = GET_UINT32(var, "preferred");
+        t1 = GET_UINT32(var, "t1");
+        t2 = GET_UINT32(var, "t2");
+        if(!str_empty(target) && (inet_pton(AF_INET6, target, (void*) &buf) == 1)) {
             amxc_string_t str_value;
-            min_preferred = (preferred < min_preferred) ? preferred : min_preferred;
-            min_valid = (valid < min_valid) ? valid : min_valid;
             amxc_string_init(&str_value, 0);
             amxc_string_bytes_2_hex_binary(&str_value, (const char*) &buf,
                                            sizeof(struct in6_addr), NULL);
@@ -257,15 +217,12 @@ static amxc_string_t* option_25_str2hexstr(const char* interface,
             amxc_string_clean(&str_value);
             nr++;
         }
-end_loop:
-        free(str);
     }
     if(nr > 0) {
         amxc_string_prependf(result, "00000001%08X%08X", t1,
                              t2);
         send_action(interface, DHCPV6_ACTION_TIMING);
     }
-    amxc_var_delete(&list);
     return result;
 }
 
@@ -284,7 +241,7 @@ static odhcp6c_name_conv_t names[] = {
 
 static bool received_option_keyword(const char* interface,
                                     const char* key,
-                                    const char* value,
+                                    amxc_var_t* value,
                                     uint32_t* tag,
                                     amxc_string_t** ret) {
     odhcp6c_name_conv_t* opt = names;
@@ -301,10 +258,10 @@ static bool received_option_keyword(const char* interface,
     return converted;
 }
 
-void received_options_add(const char* server,
-                          const char* interface,
-                          amxc_var_t* args) {
-    int retval = 0;
+int received_options_add(const char* server,
+                         const char* interface,
+                         const amxc_var_t* args) {
+    int retval = -1;
     amxc_var_t data;
     amxc_var_t ret;
     amxc_var_t* var_opts = NULL;
@@ -317,15 +274,19 @@ void received_options_add(const char* server,
     var_opts = amxc_var_add_key(amxc_llist_t, &data, "ReceivedOption", NULL);
     amxc_var_for_each(var, args) {
         const char* key = amxc_var_key(var);
-        const char* value = amxc_var_constcast(cstring_t, var);
+        const char* value = NULL;
         amxc_string_t* conv_value = NULL;
         amxc_var_t* option = NULL;
         uint32_t option_nr = 0;
         char dummy_char = 0;
         if(sscanf(key, "OPTION_%u%c", &option_nr, &dummy_char) == 1) {
+            if((amxc_var_type_of(var) != AMXC_VAR_ID_CSTRING)) {
+                continue;
+            }
+            value = amxc_var_constcast(cstring_t, var);
             if(str_empty(value)) {
-                SAH_TRACEZ_INFO(ME, "%s, option %u, value '%s' -> skip", key,
-                                option_nr, value);
+                SAH_TRACEZ_INFO(ME, "%s, option %u, value empty -> skip", key,
+                                option_nr);
             } else {
                 // odhcp6c component gives values as hexbinary strings, no conversion needed
                 option = amxc_var_add(amxc_htable_t, var_opts, NULL);
@@ -336,10 +297,10 @@ void received_options_add(const char* server,
                 amxc_var_add_key(cstring_t, option, "Value", value);
                 SAH_TRACEZ_INFO(ME, "%s, value '%s'", key, value);
             }
-        } else if(received_option_keyword(interface, key, value, &option_nr, &conv_value)) {
+        } else if(received_option_keyword(interface, key, var, &option_nr, &conv_value)) {
             if(amxc_string_is_empty(conv_value) == true) {
-                SAH_TRACEZ_INFO(ME, "%s, option %u, value '%s' -> skip", key,
-                                option_nr, value);
+                SAH_TRACEZ_INFO(ME, "%s, option %u, value empty -> skip", key,
+                                option_nr);
             } else {
                 option = amxc_var_add(amxc_htable_t, var_opts, NULL);
                 amxc_var_add_key(uint8_t, option, "Tag", option_nr);
@@ -351,9 +312,10 @@ void received_options_add(const char* server,
         }
     }
     retval = amxm_execute_function(NULL, MOD_CORE, "options-add", &data, &ret);
-    (void) retval; // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "Fnc \"options-add\" returned %d", retval);
-
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function options-add (%d)", retval);
+    retval = GET_INT32(&ret, NULL);
+exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
+    return retval;
 }

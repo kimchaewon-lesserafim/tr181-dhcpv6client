@@ -311,58 +311,6 @@ void test_method_client_release(UNUSED void** state) {
     amxc_var_clean(&retval);
 }
 
-void test_method_client_update(UNUSED void** state) {
-    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.");
-    amxc_var_t* data = NULL;
-    amxc_var_t retval;
-    amxc_var_t args;
-
-    amxc_var_init(&args);
-    amxc_var_init(&retval);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-
-    exp_func_name = "";
-    // test missing mod_name
-    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
-    assert_int_equal(GET_INT32(&retval, NULL), -2);
-    amxc_var_clean(&retval);
-
-    // test "mod_name" ok, missing "fnc"
-    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
-    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
-    assert_int_equal(GET_INT32(&retval, NULL), -2);
-    amxc_var_clean(&retval);
-
-    // test "mod_name" ok, "fnc" ok, missing "data"
-    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
-    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
-    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
-    assert_int_equal(GET_INT32(&retval, NULL), -2);
-    amxc_var_clean(&retval);
-
-    // test "mod_name" ok, "fnc" ok, "data" exists but contains no valid data
-    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
-    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
-    data = amxc_var_add_key(amxc_htable_t, &args, "data", NULL);
-    amxc_var_add_key(cstring_t, data, "action", "no valid action");
-    exp_func_name = "odhcp6c-script";
-    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
-    assert_int_equal(GET_INT32(&retval, NULL), -1);
-    amxc_var_clean(&retval);
-
-    // test "mod_name" ok, "fnc" ok, "data" exists but contains "valid data"
-    amxc_var_add_key(cstring_t, &args, "mod_name", "mod-odhcp6c");
-    amxc_var_add_key(cstring_t, &args, "fnc", "odhcp6c-script");
-    data = amxc_var_add_key(amxc_htable_t, &args, "data", NULL);
-    amxc_var_add_key(cstring_t, data, "action", "started");
-    exp_func_name = "odhcp6c-script";
-    assert_int_equal(amxd_object_invoke_function(template, "update", &args, &retval), 0);
-    assert_int_equal(GET_INT32(&retval, NULL), 0);
-    amxc_var_clean(&retval);
-
-    amxc_var_clean(&args);
-}
-
 void test_method_client_stopped(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_t ret;

@@ -71,18 +71,18 @@
 #include "odhcp6c_list.h"
 
 typedef struct {
-    int (* func)(const char* interface, amxc_var_t* args);
+    int (* func)(const char* interface, const amxc_var_t* args);
     const char* action;
 } odhcp6c_action_t;
 
-static int actions_started (const char* interface, amxc_var_t* args);
-static int actions_bound (const char* interface, amxc_var_t* args);
-static int actions_updated (const char* interface, amxc_var_t* args);
-static int actions_informed (const char* interface, amxc_var_t* args);
-static int actions_ra_upd (const char* interface, amxc_var_t* args);
-static int actions_rebound (const char* interface, amxc_var_t* args);
-static int actions_stopped (const char* interface, amxc_var_t* args);
-static int actions_unbound (const char* interface, amxc_var_t* args);
+static int actions_started (const char* interface, const amxc_var_t* args);
+static int actions_bound (const char* interface, const amxc_var_t* args);
+static int actions_updated (const char* interface, const amxc_var_t* args);
+static int actions_informed (const char* interface, const amxc_var_t* args);
+static int actions_ra_upd (const char* interface, const amxc_var_t* args);
+static int actions_rebound (const char* interface, const amxc_var_t* args);
+static int actions_stopped (const char* interface, const amxc_var_t* args);
+static int actions_unbound (const char* interface, const amxc_var_t* args);
 
 odhcp6c_action_t action_handlers[] = {
     { actions_started, "started" },   // The DHCPv6 client has been started
@@ -101,10 +101,10 @@ odhcp6c_action_t action_handlers[] = {
     { NULL, NULL }
 };
 
-void send_action(const char* interface, enum action_t action) {
+int send_action(const char* interface, enum action_t action) {
     amxc_var_t data;
     amxc_var_t ret;
-    int retval = 1;
+    int retval = -1;
 
     amxc_var_init(&data);
     amxc_var_init(&ret);
@@ -115,14 +115,15 @@ void send_action(const char* interface, enum action_t action) {
 
     retval = amxm_execute_function(NULL, MOD_CORE, "update-timing", &data, &ret);
     when_failed_trace(retval, exit, ERROR, "Unable to update timing, update-timing call returned : %d", retval);
+    retval = GET_INT32(&ret, NULL);
 exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
-    return;
+    return retval;
 }
 
 static int actions_started(UNUSED const char* interface,
-                           UNUSED amxc_var_t* args) {
+                           UNUSED const amxc_var_t* args) {
     int retval = -1;
     amxc_var_t data;
     amxc_var_t ret;
@@ -133,18 +134,16 @@ static int actions_started(UNUSED const char* interface,
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
 
     retval = amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
-    (void) retval; // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "Fnc \"client-started\" returned %d", retval);
-
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-started (%d)", retval);
+    retval = GET_INT32(&ret, NULL);
+exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
-    return 0;
+    return retval;
 }
 
 static char* server_add(const char* interface,
-                        const char* server,
-                        const char* duid,
-                        const char* info_refresh_time) {
+                        const amxc_var_t* args) {
     int retval = -1;
     char* path = NULL;
     char* tmp = NULL;
@@ -152,11 +151,14 @@ static char* server_add(const char* interface,
     amxc_var_t data;
     amxc_var_t ret;
     amxc_ts_t tsp;
+    const char* server = amxc_var_constcast(cstring_t, amxc_var_get_first(GET_ARG(args, "SERVER")));
+    const char* duid = GET_CHAR(args, "OPTION_2");
+    const char* info_refresh_time = GET_CHAR(args, "OPTION_32");
 
-    when_str_empty(server, exit);
-    when_str_empty(duid, exit);
     amxc_var_init(&data);
     amxc_var_init(&ret);
+    when_str_empty(server, exit);
+    when_str_empty(duid, exit);
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
@@ -173,60 +175,53 @@ static char* server_add(const char* interface,
     amxc_var_add_key(cstring_t, &data, "InformationRefreshTime", time);
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-add", &data, &ret);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function server-add (%d)", retval);
     path = amxc_var_dyncast(cstring_t, &ret);
-    (void) retval; // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "Fnc \"server-add\" returned %d, server %s", retval, path);
+exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
-exit:
     return path;
 }
 
 static int actions_bound(const char* interface,
-                         amxc_var_t* args) {
-    char* server = server_add(interface, GET_CHAR(args, "SERVER"),
-                              GET_CHAR(args, "OPTION_2"),
-                              GET_CHAR(args, "OPTION_32"));
-    received_options_add((const char*) server, interface, args);
-    send_action(interface, DHCPV6_ACTION_BOUND);
+                         const amxc_var_t* args) {
+    char* server = server_add(interface, args);
+    int retval = received_options_add((const char*) server, interface, args);
+    retval |= send_action(interface, DHCPV6_ACTION_BOUND);
     free(server);
-    return 0;
+    return retval;
 }
 
 static int actions_updated(const char* interface,
-                           amxc_var_t* args) {
-    char* server = server_add(interface, GET_CHAR(args, "SERVER"),
-                              GET_CHAR(args, "OPTION_2"),
-                              GET_CHAR(args, "OPTION_32"));
-    received_options_add((const char*) server, interface, args);
-    send_action(interface, DHCPV6_ACTION_UPDATED);
+                           const amxc_var_t* args) {
+    char* server = server_add(interface, args);
+    int retval = received_options_add((const char*) server, interface, args);
+    retval |= send_action(interface, DHCPV6_ACTION_UPDATED);
     free(server);
-    return 0;
+    return retval;
 }
 
 static int actions_informed(UNUSED const char* interface,
-                            UNUSED amxc_var_t* args) {
-    char* server = server_add(interface, GET_CHAR(args, "SERVER"),
-                              GET_CHAR(args, "OPTION_2"),
-                              GET_CHAR(args, "OPTION_32"));
-    received_options_add((const char*) server, interface, args);
+                            const amxc_var_t* args) {
+    char* server = server_add(interface, args);
+    int retval = received_options_add((const char*) server, interface, args);
     free(server);
-    return 0;
+    return retval;
 }
 
 static int actions_ra_upd(UNUSED const char* interface,
-                          UNUSED amxc_var_t* args) {
+                          UNUSED const amxc_var_t* args) {
     return 0;
 }
 
 static int actions_rebound(const char* interface,
-                           UNUSED amxc_var_t* args) {
+                           UNUSED const amxc_var_t* args) {
     send_action(interface, DHCPV6_ACTION_REBOUND);
     return 0;
 }
 
 static int actions_unbound(const char* interface,
-                           UNUSED amxc_var_t* args) {
+                           const amxc_var_t* args) {
     int retval = -1;
     amxc_var_t data;
     amxc_var_t ret;
@@ -238,25 +233,28 @@ static int actions_unbound(const char* interface,
     amxc_var_add_key(cstring_t, &data, "DUID", GET_CHAR(args, "OPTION_2"));
 
     retval = amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
-    (void) retval; // use variable when tracing is disabled
-    SAH_TRACEZ_INFO(ME, "Fnc \"server-remove\" returned %d", retval);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function server-remove (%d)", retval);
+    retval = GET_INT32(&ret, NULL);
+exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
-    return 0;
+    return retval;
 }
 
 static int actions_stopped(const char* interface,
-                           UNUSED amxc_var_t* args) {
-    odhcp6c_client_stopped(interface);
-    send_action(interface, DHCPV6_ACTION_STOP);
-    return 0;
+                           UNUSED const amxc_var_t* args) {
+    int retval = odhcp6c_client_stopped(interface);
+    retval |= send_action(interface, DHCPV6_ACTION_STOP);
+    return retval;
 }
 
 int actions_handler(const char* interface,
                     const char* action,
-                    amxc_var_t* args) {
+                    const amxc_var_t* args) {
     int retval = -1;
     odhcp6c_action_t* handler = action_handlers;
+    when_str_empty_trace(interface, exit, ERROR, "Interface is empty");
+    when_str_empty_trace(action, exit, ERROR, "Actioon is empty");
     SAH_TRACEZ_INFO(ME, "Interface %s, action %s", interface, action);
     while((handler->action != NULL) && (strcmp(handler->action, action) != 0)) {
         handler++;
@@ -264,6 +262,7 @@ int actions_handler(const char* interface,
     when_null(handler->action, exit);
     when_null(handler->func, exit);
     retval = handler->func(interface, args);
+    SAH_TRACEZ_INFO(ME, "Action \"%s\" returned %d", action, retval);
 exit:
     return retval;
 }

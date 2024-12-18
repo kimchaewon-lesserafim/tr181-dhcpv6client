@@ -189,11 +189,13 @@ static void read_statistics(amxd_object_t* client_object, amxc_var_t* ret) {
     info = (client_info_t*) client_object->priv;
     when_null_trace(info, exit, ERROR, "Cannot get private data from client object");
 
+    when_false(info->flags.bit.enable, exit);
+
     module = GET_CHAR(amxd_object_get_param_value(client_object, "Controller"), NULL);
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &params, "ifname", info->intf_name);
+    amxc_var_add_key(cstring_t, &params, "Interface", info->intf_path);
 
     retval = amxm_execute_function(module, module, "get-statistics", &params, ret);
     when_failed_trace(retval, exit, ERROR, "Mod %s, get-statistics returned %d", module, retval);

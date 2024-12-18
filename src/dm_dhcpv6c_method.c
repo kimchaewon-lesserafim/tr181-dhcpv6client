@@ -73,50 +73,6 @@
 
 /*
    example
-   args = {
-      mod_name = "mod-odhcp6c",
-      fnc = "odhcp6c-script",
-      data = {
-          action = "started",
-          phys_interf = "eth0"
-      }
-   }
-   returns -1 called function signals an error
-           -2 unknown function, module name or empty data parameter
- */
-amxd_status_t _update(UNUSED amxd_object_t* object,
-                      UNUSED amxd_function_t* func,
-                      amxc_var_t* args,
-                      amxc_var_t* ret) {
-    amxc_var_t* data = NULL;
-    const char* mod_name = NULL;
-    const char* func_name = NULL;
-    int retval = -1;
-
-    mod_name = GET_CHAR(args, "mod_name");
-    func_name = GET_CHAR(args, "fnc");
-    data = amxc_var_get_path(args, "data", AMXC_VAR_FLAG_DEFAULT);
-
-    SAH_TRACEZ_INFO(ME, "Mod %s, func '%s', data %sok",
-                    mod_name, func_name,
-                    (data == NULL) ? "not " : "");
-    when_str_empty(mod_name, exit);
-    when_str_empty(func_name, exit);
-    when_null(data, exit);
-
-    retval = amxm_execute_function(mod_name, mod_name, func_name, data, ret);
-exit:
-    if(retval != 0) {
-        // Function should be implemented
-        SAH_TRACEZ_ERROR(ME, "Mod %s, func '%s' returned %d",
-                         mod_name, func_name, retval);
-        amxc_var_set(int32_t, ret, -2);
-    }
-    return amxd_status_ok;
-}
-
-/*
-   example
    arg = {
       Interface = "IP.Interface.2."
    }

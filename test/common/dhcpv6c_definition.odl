@@ -23,19 +23,7 @@
          * @version 1.0
          */
         %protected %read-only csv_string SupportedFWControllers = "mod-fw-amx";
-        
-        /**
-          update is generic function to facilitate calling a function of the specified module.
-          @param mod_name Module name
-          @param fnc name of function to call
-          @param data specific to the calling function
-          @error error_invalid_function : invalid function name
-          @error error_invalid_module : invalid module
-          @error error_invalid_parameter : data error
-          @error != 0 : error return value of function 
-          @version V1.0
-         */
-        %protected void update(%in %strict string mod_name, %in string fnc, %strict htable data);
+
         /**
          * This object contains DHCPv6 client settings for an associated IP Interface indicated by Interface.
          *
