@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.1 - 2025-01-13(11:52:08 +0000)
+
+### Other
+
+- [odhcp6c] Reconfiguration with ubus RPC methods
+- adapt synt to prpl-foundation
+- Reconfiguration with ubus RPC methods
+
 ## Release v1.6.0 - 2024-12-03(17:32:47 +0000)
 
 ### Other
