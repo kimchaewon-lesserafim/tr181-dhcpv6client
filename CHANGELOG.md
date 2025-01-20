@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.6.2 - 2025-01-20(08:59:51 +0000)
+
+### Other
+
+- [tr181-dhcpv6client] Update client via ubus event instead of script
+- [tr181-dhcpv6client] Crash when invalid SentOption added
+- Update client via ubus event instead of script
+
 ## Release v1.6.1 - 2025-01-13(11:52:08 +0000)
 
 ### Other
