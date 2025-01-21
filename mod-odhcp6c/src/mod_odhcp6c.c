@@ -85,82 +85,6 @@ static void odhcp6c_stop_handler(const char* const sig_name,
 /**********************************************************
 * Functions
 **********************************************************/
-
-static int odhcp6c_start_process(odhcp6c_t* odhcp6c,
-                                 const char* req_opt,
-                                 amxc_array_t* sent_opts) {
-    int retval = -1;
-    uint32_t index = 0;
-    size_t nr_sent_opts = amxc_array_size(sent_opts); // returns 0 if ptr is NULL
-    size_t nr_args = 11 + 2 * nr_sent_opts + ((req_opt == NULL) ? 0 : 2);
-    amxc_array_t cmd;
-    const char* ifname = NULL;
-    char* sol_max_rt = NULL;
-    char* dscp = NULL;
-    amxc_string_t sol_max_arg;
-    amxc_string_t dscp_arg;
-
-    amxc_array_init(&cmd, nr_args);
-    amxc_string_init(&sol_max_arg, 0);
-    amxc_string_init(&dscp_arg, 0);
-
-    when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input value");
-    when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
-    when_false_trace(!amxp_subproc_is_running(odhcp6c->subproc), exit, ERROR, "trying to start the subproc, but the subproc is already running");
-    when_null_trace(odhcp6c->used_args, exit, ERROR, "Could not find the odhcp used_args parameter");
-    ifname = GET_CHAR(odhcp6c->used_args, "ifname");
-    when_null_trace(ifname, exit, ERROR, "Could not find the odhcp ifname");
-
-    sol_max_rt = amxc_var_dyncast(cstring_t, GET_ARG(odhcp6c->used_args, "sol_max_rt"));
-    if(!str_empty(sol_max_rt)) {
-        amxc_string_setf(&sol_max_arg, "-t%s", sol_max_rt);
-    }
-
-    dscp = amxc_var_dyncast(cstring_t, GET_ARG(odhcp6c->used_args, "dscp"));
-    if(!str_empty(dscp)) {
-        amxc_string_setf(&dscp_arg, "-C%s", dscp);
-    }
-
-    amxc_array_append_data(&cmd, (void*) "odhcp6c");
-    amxc_array_append_data(&cmd, (void*) "-v");
-    amxc_array_append_data(&cmd, (void*) "-f");
-    amxc_array_append_data(&cmd, (void*) "-E");
-
-    if(GET_BOOL(odhcp6c->used_args, "RequestAddresses") == false) {
-        amxc_array_append_data(&cmd, (void*) "-N");
-        amxc_array_append_data(&cmd, (void*) "none");
-    }
-    if(GET_BOOL(odhcp6c->used_args, "RequestPrefixes")) {
-        amxc_array_append_data(&cmd, (void*) "-P0");
-    }
-    amxc_array_append_data(&cmd, (void*) amxc_string_get(&sol_max_arg, 0));
-    amxc_array_append_data(&cmd, (void*) amxc_string_get(&dscp_arg, 0));
-    amxc_array_append_data(&cmd, (void*) "-R");
-    if(req_opt != NULL) {
-        amxc_array_append_data(&cmd, (void*) "-r");
-        amxc_array_append_data(&cmd, (void*) req_opt);
-    }
-    while(nr_sent_opts > 0) {
-        amxc_array_append_data(&cmd, (void*) "-x");
-        amxc_array_append_data(&cmd, amxc_array_get_data_at(sent_opts, index));
-        index++;
-        nr_sent_opts--;
-    }
-
-    /* Interface name should always be last */
-    amxc_array_append_data(&cmd, (void*) ifname);
-    retval = amxp_subproc_astart(odhcp6c->subproc, &cmd);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
-    SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
-exit:
-    free(sol_max_rt);
-    free(dscp);
-    amxc_string_clean(&sol_max_arg);
-    amxc_string_clean(&dscp_arg);
-    amxc_array_clean(&cmd, NULL);
-    return retval;
-}
-
 static void odhcp6c_set_sent_options(amxc_var_t* opts,
                                      amxc_array_t* array) {
     size_t size = 0;
@@ -205,6 +129,82 @@ exit:
 
 static void odhcp6c_free_array_item(amxc_array_it_t* it) {
     free(it->data);
+}
+
+static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
+    int retval = -1;
+    uint32_t index = 0;
+    size_t nr_sent_opts = 0;
+    size_t nr_args = 0;
+    amxc_array_t cmd;
+    amxc_array_t array_opts;
+    const char* ifname = NULL;
+    uint32_t sol_max_rt = 0;
+    const char* req_options = NULL;
+    amxc_string_t sol_max_arg;
+    amxc_string_t dscp_arg;
+
+    amxc_array_init(&cmd, 0);
+    amxc_string_init(&sol_max_arg, 0);
+    amxc_string_init(&dscp_arg, 0);
+    amxc_array_init(&array_opts, 0);
+
+    when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input value");
+    when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
+    when_false_trace(!amxp_subproc_is_running(odhcp6c->subproc), exit, ERROR, "trying to start the subproc, but the subproc is already running");
+    when_null_trace(odhcp6c->latest_args, exit, ERROR, "Could not find the odhcp latest_args parameter");
+    ifname = GET_CHAR(odhcp6c->latest_args, "ifname");
+    when_null_trace(ifname, exit, ERROR, "Could not find the odhcp ifname");
+
+    odhcp6c_set_sent_options(GETP_ARG(odhcp6c->latest_args, "SentOption"), &array_opts);
+    nr_sent_opts = amxc_array_size(&array_opts);
+
+    req_options = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
+    nr_args = 11 + 2 * nr_sent_opts + (str_empty(req_options) ? 0 : 2);
+    amxc_array_grow(&cmd, nr_args);
+
+    amxc_array_append_data(&cmd, (void*) "odhcp6c");
+    amxc_array_append_data(&cmd, (void*) "-v");
+    amxc_array_append_data(&cmd, (void*) "-f");
+    amxc_array_append_data(&cmd, (void*) "-E");
+
+    if(GET_BOOL(odhcp6c->latest_args, "RequestAddresses") == false) {
+        amxc_array_append_data(&cmd, (void*) "-N");
+        amxc_array_append_data(&cmd, (void*) "none");
+    }
+    if(GET_BOOL(odhcp6c->latest_args, "RequestPrefixes")) {
+        amxc_array_append_data(&cmd, (void*) "-P0");
+    }
+    sol_max_rt = GET_UINT32(odhcp6c->latest_args, "SolicitMaxTimeout");
+    if(sol_max_rt > 0) {
+        amxc_string_setf(&sol_max_arg, "-t%u", sol_max_rt);
+        amxc_array_append_data(&cmd, (void*) amxc_string_get(&sol_max_arg, 0));
+    }
+    amxc_string_setf(&dscp_arg, "-C%u", GET_UINT32(odhcp6c->latest_args, "dscp"));
+    amxc_array_append_data(&cmd, (void*) amxc_string_get(&dscp_arg, 0));
+    amxc_array_append_data(&cmd, (void*) "-R");
+    if(!str_empty(req_options)) {
+        amxc_array_append_data(&cmd, (void*) "-r");
+        amxc_array_append_data(&cmd, (void*) req_options);
+    }
+    while(nr_sent_opts > 0) {
+        amxc_array_append_data(&cmd, (void*) "-x");
+        amxc_array_append_data(&cmd, amxc_array_get_data_at(&array_opts, index));
+        index++;
+        nr_sent_opts--;
+    }
+
+    /* Interface name should always be last */
+    amxc_array_append_data(&cmd, (void*) ifname);
+    retval = amxp_subproc_astart(odhcp6c->subproc, &cmd);
+    when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
+    SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
+exit:
+    amxc_string_clean(&sol_max_arg);
+    amxc_string_clean(&dscp_arg);
+    amxc_array_clean(&cmd, NULL);
+    amxc_array_clean(&array_opts, odhcp6c_free_array_item);
+    return retval;
 }
 
 static void odhcp6c_subscribe_cb(UNUSED const char* signame,
@@ -252,35 +252,30 @@ exit:
     return;
 }
 
-static int odhcp6c_start(odhcp6c_t* odhcp6c, amxc_var_t* args) {
-    const char* reqoptions = NULL;
+static int odhcp6c_start(odhcp6c_t* odhcp6c) {
     int retval = -1;
-    amxc_array_t array_opts;
     amxc_string_t wait_expr;
 
-    amxc_array_init(&array_opts, 0);
     amxc_string_init(&wait_expr, 0);
 
     when_null_trace(odhcp6c, exit, ERROR, "Invalid odhcp6c input parameter");
-    when_null_trace(args, exit, ERROR, "Invalid args input parameter");
-
-    reqoptions = GET_CHAR(args, "RequestedOptions");
 
     odhcp6c->state = ODHCP_STARTING;
     retval = amxp_slot_connect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", NULL, odhcp6c_stop_handler, (void*) odhcp6c);
     when_false_trace(retval == 0, exit, ERROR, "Failed to connect stop handler");
-
-    odhcp6c_set_sent_options(GETP_ARG(args, "SentOption"), &array_opts);
 
     amxc_string_setf(&wait_expr, "^wait:%s$", odhcp6c->path);
     amxc_string_replace(&wait_expr, ".", "\\.", UINT32_MAX);
     amxp_slot_connect_filtered(NULL, amxc_string_get(&wait_expr, 0), NULL, odhcp6c_wait_done_cb, odhcp6c);
     amxb_wait_for_object(odhcp6c->path);
 
-    retval = odhcp6c_start_process(odhcp6c, (str_empty(reqoptions) == false ? reqoptions : NULL), &array_opts);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to execute odhcp6c_start_process");
+    retval = odhcp6c_start_process(odhcp6c);
+    if(retval != 0) {
+        SAH_TRACEZ_ERROR(ME, "Failed to execute odhcp6c_start_process");
+        amxp_slot_disconnect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", odhcp6c_stop_handler);
+        amxp_slot_disconnect_with_priv(NULL, odhcp6c_wait_done_cb, odhcp6c);
+    }
 exit:
-    amxc_array_clean(&array_opts, odhcp6c_free_array_item);
     amxc_string_clean(&wait_expr);
     return retval;
 }
@@ -402,32 +397,6 @@ exit:
     return retval;
 }
 
-/**
-   @brief
-   Renew lease of one DHCPv6 client
-
-   @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
-   @param ret 0 (success) or -1 (error occured)
-   @return Always 0
- */
-int odhcp6c_renew(UNUSED const char* function_name,
-                  amxc_var_t* args,
-                  amxc_var_t* ret) {
-    const char* interface = GET_CHAR(args, "Interface");
-    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
-    int retval = -1;
-
-    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
-    when_null_trace(odhcp6c->subproc, exit, ERROR, "subproc info for %s not found", interface);
-
-    retval = amxp_subproc_kill(odhcp6c->subproc, SIGUSR1);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to send the SIGUSR1 signal to odhcp");
-exit:
-    amxc_var_set(int32_t, ret, retval);
-    return 0;
-}
-
 static int odhcp6c_call(odhcp6c_t* odhcp6c, const char* method, amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
 
@@ -454,6 +423,81 @@ exit:
     return retval;
 }
 
+int odhcp6c_renew(UNUSED const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret) {
+    int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
+    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
+    retval = odhcp6c_call(odhcp6c, "renew", NULL, ret);
+exit:
+    return retval;
+}
+
+int odhcp6c_release(UNUSED const char* function_name,
+                    amxc_var_t* args,
+                    amxc_var_t* ret) {
+    int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
+    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
+    retval = odhcp6c_call(odhcp6c, "release", NULL, ret);
+exit:
+    return retval;
+}
+
+static void set_retransmit_options(amxc_var_t* src, amxc_var_t* dest) {
+    amxc_var_t* msg = NULL;
+
+    when_null_trace(src, exit, ERROR, "Src argument is NULL");
+    when_null_trace(src, exit, ERROR, "Dest argument is NULL");
+
+    amxc_var_add_key(uint32_t, dest, "irt_default", GET_UINT32(src, "InformationRefreshTime"));
+    amxc_var_add_key(uint32_t, dest, "irt_min", GET_UINT32(src, "MinInformationRefreshTime"));
+    amxc_var_add_key(uint32_t, dest, "rand_factor", GET_UINT32(src, "TimeoutRandomize"));
+
+    msg = amxc_var_add_new_key(dest, "msg_solicit");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "delay_max", GET_UINT32(src, "SolicitMaxDelay"));
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "SolicitInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "timeout_max", GET_UINT32(src, "SolicitMaxTimeout"));
+
+    msg = amxc_var_add_new_key(dest, "msg_request");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "RequestInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "timeout_max", GET_UINT32(src, "RequestMaxTimeout"));
+    amxc_var_add_key(uint32_t, msg, "rc_max", GET_UINT32(src, "RequestMaxRetry"));
+
+    msg = amxc_var_add_new_key(dest, "msg_renew");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "RenewInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "timeout_max", GET_UINT32(src, "RenewMaxTimeout"));
+
+    msg = amxc_var_add_new_key(dest, "msg_rebind");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "RebindInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "timeout_max", GET_UINT32(src, "RebindMaxTimeout"));
+
+    msg = amxc_var_add_new_key(dest, "msg_release");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "ReleaseInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "rc_max", GET_UINT32(src, "ReleaseMaxAttempts"));
+
+    msg = amxc_var_add_new_key(dest, "msg_decline");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "DeclineInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "rc_max", GET_UINT32(src, "DeclineMaxAttempts"));
+
+    msg = amxc_var_add_new_key(dest, "msg_inforeq");
+    amxc_var_set_type(msg, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(uint32_t, msg, "delay_max", GET_UINT32(src, "InformationRequestMaxDelay"));
+    amxc_var_add_key(uint32_t, msg, "timeout_init", GET_UINT32(src, "InformationRequestInitialTimeout"));
+    amxc_var_add_key(uint32_t, msg, "timeout_max", GET_UINT32(src, "InformationRequestMaxTimeout"));
+exit:
+    return;
+}
+
 static void update_args(odhcp6c_t* odhcp6c) {
     int retval = -1;
     amxc_var_t args;
@@ -463,7 +507,6 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_t* send_opt;
     amxc_array_t sent_opts;
     uint32_t dscp = GET_UINT32(odhcp6c->latest_args, "dscp");
-    uint32_t sol_max_rt = GET_UINT32(odhcp6c->latest_args, "sol_max_rt");
     bool request_addresses = GET_BOOL(odhcp6c->latest_args, "RequestAddresses");
     bool request_prefixes = GET_BOOL(odhcp6c->latest_args, "RequestPrefixes");
     const char* request_option = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
@@ -476,9 +519,6 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
 
     amxc_var_add_key(uint32_t, &args, "dscp", dscp);
-    if(sol_max_rt != 0) {
-        amxc_var_add_key(uint32_t, &args, "sol_timeout", sol_max_rt);
-    }
     amxc_var_add_key(cstring_t, &args, "req_addresses", request_addresses ? "try" : "none");
     amxc_var_add_key(uint32_t, &args, "req_prefixes", request_prefixes ? 0 : NO_IA_PD);
     amxc_var_add_key(bool, &args, "opt_strict", true);
@@ -497,6 +537,8 @@ static void update_args(odhcp6c_t* odhcp6c) {
     for(size_t i = 0; i < amxc_array_size(&sent_opts); i++) {
         amxc_var_add(cstring_t, send_opt, amxc_array_get_data_at(&sent_opts, i));
     }
+
+    set_retransmit_options(odhcp6c->latest_args, &args);
 
     retval = odhcp6c_call(odhcp6c, "reconfigure_dhcp", &args, &ret);
     when_failed_trace(retval, exit, ERROR, "Failed to reconfigure DHCP for %s with error %d", odhcp6c->path, retval);
@@ -531,9 +573,8 @@ static void update_state(odhcp6c_t* odhcp6c) {
             }
         } else {
             //Should be started
-            if((amxc_var_get_first(odhcp6c->used_args) == NULL) || (odhcp6c->state == ODHCP_STOPPED)) {
-                amxc_var_copy(odhcp6c->used_args, odhcp6c->latest_args);
-                odhcp6c_start(odhcp6c, odhcp6c->used_args);
+            if(odhcp6c->state == ODHCP_STOPPED) {
+                odhcp6c_start(odhcp6c);
             } else {
                 //Started, but not with the most recent arguments
                 update_args(odhcp6c);
@@ -624,6 +665,7 @@ static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
     amxm_module_add_function(mod, "start-dhcpv6c", odhcp6c_set_state_start);
     amxm_module_add_function(mod, "stop-dhcpv6c", odhcp6c_set_state_stop);
     amxm_module_add_function(mod, "renew-dhcpv6c", odhcp6c_renew);
+    amxm_module_add_function(mod, "release-dhcpv6c", odhcp6c_release);
     amxm_module_add_function(mod, "get-statistics", odhcp6c_get_stats);
 
     return 0;
@@ -636,3 +678,6 @@ static AMXM_DESTRUCTOR mod_odhcp6c_stop(void) {
 
     return 0;
 }
+
+
+

@@ -410,16 +410,311 @@
             */
             %persistent object Retransmission {
                 
+                               /**
+                * Maximum delay of first solicit, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 SolicitMaxDelay{
+                    on action validate call check_range [0, 255];
+                    default 1;
+                }
+
+                /**
+                * Initial solicit timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 SolicitInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
                 /**
                 * Maximum solicit timeout value, expressed in seconds.
                 *
                 * @version 2.18
-                * type unsignedInt­[60:86400]
+                * type unsignedInt­[1:65535]
                 */
                 %persistent uint32 SolicitMaxTimeout{
-                    on action validate call check_range [60, 86400];
+                    on action validate call check_range [1, 65535];
                     default 3600;
+                }
 
+                /**
+                * Initial request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RequestInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
+                /**
+                * Maximum request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RequestMaxTimeout{
+                    on action validate call check_range [1, 65535];
+                    default 30;
+                }
+
+                /**
+                * Maximum request retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RequestMaxRetry{
+                    on action validate call check_range [0, 255];
+                    default 10;
+                }
+
+                /**
+                * Maximum delay of first confirm, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 ConfirmMaxDelay{
+                    on action validate call check_range [0, 255];
+                    default 1;
+                }
+
+                /**
+                * Initial confirm timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ConfirmInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
+                /**
+                * Maximum confirm timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 ConfirmMaxTimeout{
+                    on action validate call check_range [1, 65535];
+                    default 4;
+                }
+
+                /**
+                * Maximum confirm duration, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 ConfirmMaxDuration{
+                    default 10;
+                }
+
+                /**
+                * Initial renew timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RenewInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 10;
+                }
+
+                /**
+                * Maximum renew timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RenewMaxTimeout{
+                    on action validate call check_range [1, 65535];
+                    default 600;
+                }
+
+                /**
+                * Initial rebind timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RebindInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 10;
+                }
+
+                /**
+                * Maximum rebind timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RebindMaxTimeout{
+                    on action validate call check_range [1, 65535];
+                    default 600;
+                }
+
+                /**
+                * Maximum delay of first information-request, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 InformationRequestMaxDelay{
+                    on action validate call check_range [0, 255];
+                    default 1;
+                }
+
+                /**
+                * Initial information-request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 InformationRequestInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
+                /**
+                * Maximum information-request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 InformationRequestMaxTimeout{
+                    on action validate call check_range [1, 65535];
+                    default 3600;
+                }
+
+                /**
+                * Initial release timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReleaseInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
+                /**
+                * Maximum release retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReleaseMaxAttempts{
+                    on action validate call check_range [0, 255];
+                    default 4;
+                }
+
+                /**
+                * Initial decline timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 DeclineInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 1;
+                }
+
+                /**
+                * Maximum decline retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 DeclineMaxAttempts{
+                    on action validate call check_range [0, 255];
+                    default 4;
+                }
+
+                /**
+                * Initial reconfigure timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReconfigureInitialTimeout{
+                    on action validate call check_range [1, 255];
+                    default 2;
+                }
+
+                /**
+                * Maximum reconfigure retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReconfigureMaxAttempts{
+                    on action validate call check_range [0, 255];
+                    default 8;
+                }
+
+                /**
+                * Maximum hop count in a relay-forward message.
+                *
+                * @version 2.18
+                * type unsignedInt­
+                */
+                %persistent uint32 HopCountLimit{
+                    default 32;
+                }
+
+                /**
+                * Default information refresh time, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 InformationRefreshTime{
+                    on action validate call check_minimum 1;
+                    default 86400;
+                }
+
+                /**
+                * Minimum information refresh time, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 MinInformationRefreshTime{
+                    on action validate call check_minimum 1;
+                    default 600;
+                }
+
+                /**
+                * Maximum required time to wait for a response, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 MaxWaitTime{
+                    on action validate call check_minimum 1;
+                    default 60;
+                }
+
+                /**
+                * The Randomization factor for the retransmission timeout, in ms, as defined in [Section 15 Reliability of Client-Initiated Message Exchanges/RFC8415].
+                * E.g. a timeout of 1000ms with a randomization of 100 will end up between 900 and 1100 ms.
+                * 
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 TimeoutRandomize{
+                    on action validate call check_range [10, 999];
+                    default 100;
                 }
             }
 

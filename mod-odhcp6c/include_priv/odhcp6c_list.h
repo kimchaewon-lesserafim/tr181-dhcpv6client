@@ -100,7 +100,6 @@ typedef void (* odhcp6c_cb_fnc_t)(odhcp6c_t* odhcp6c);
 void odhcp6c_list_init (void);
 int odhcp6c_list_delete(const char* interf);
 odhcp6c_t* odhcp6c_list_find(const char* interf);
-odhcp6c_t* odhcp6c_list_find_intf(const char* ifname);
 odhcp6c_t* odhcp6c_list_add(amxc_var_t* args);
 void odhcp6c_list_all(odhcp6c_cb_fnc_t func);
 void odhcp6c_list_delete_all(void);

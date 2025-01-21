@@ -108,23 +108,6 @@ exit:
     return ret_ptr;
 }
 
-odhcp6c_t* odhcp6c_list_find_intf(const char* ifname) {
-    odhcp6c_t* ret_ptr = NULL;
-    const char* used_ifname = NULL;
-
-    when_null(ifname, exit);
-    amxc_llist_for_each(it, if_list) {
-        odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
-        used_ifname = GET_CHAR(odhcp->used_args, "ifname");
-        if((used_ifname != NULL) && (strcmp(ifname, used_ifname) == 0)) {
-            ret_ptr = odhcp;
-            break;
-        }
-    }
-exit:
-    return ret_ptr;
-}
-
 int odhcp6c_list_delete(const char* interf) {
     int retval = -1;
 

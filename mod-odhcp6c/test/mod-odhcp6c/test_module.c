@@ -354,7 +354,7 @@ void test_2nd_start_dhcpv6(UNUSED void** state) {
     test_start_dhcpv6client(0);
 }
 
-static void test_ubus_event_dhcpv6(const char* phys_interf,
+static void test_ubus_event_dhcpv6(const char* interface,
                                    const char* action,
                                    const char* data_args,
                                    int retval) {
@@ -372,7 +372,7 @@ static void test_ubus_event_dhcpv6(const char* phys_interf,
         amxc_var_set_type(data, AMXC_VAR_ID_HTABLE);
     }
 
-    odhcp6c = odhcp6c_list_find_intf(phys_interf);
+    odhcp6c = odhcp6c_list_find(interface);
     assert_int_equal(actions_handler(odhcp6c != NULL ? odhcp6c->interface : NULL, action, data), retval);
 
     amxc_var_delete(&data);
@@ -385,40 +385,24 @@ void test_ubus_event_started_dhcpv6_1(UNUSED void** state) {
 }
 
 void test_ubus_event_started_dhcpv6_2(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", "started", SCRIPT_DATA_STARTED, 0);
+    test_start_dhcpv6client(0);
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", "started", SCRIPT_DATA_STARTED, 0);
 }
 
 void test_ubus_event_bound_dhcpv6(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", "bound", SCRIPT_DATA_BOUND, 0);
-}
-
-void test_renew_dhcpv6(UNUSED void** state) {
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
-    assert_int_equal(odhcp6c_renew("odhcp6c_renew", &data, &ret), 0);
-    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
-
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    handle_events();
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", "bound", SCRIPT_DATA_BOUND, 0);
 }
 
 void test_ubus_event_updated_dhcpv6(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", "updated", SCRIPT_DATA_UPDATED, 0);
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", "updated", SCRIPT_DATA_UPDATED, 0);
 }
 
 void test_ubus_event_no_action_dhcpv6(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", NULL, SCRIPT_DATA_STARTED, -1);
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", NULL, SCRIPT_DATA_STARTED, -1);
 }
 
 void test_ubus_event_invalid_action_dhcpv6(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", "invalid-action", SCRIPT_DATA_STARTED, -1);
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", "invalid-action", SCRIPT_DATA_STARTED, -1);
 }
 
 void test_stop_dhcpv6(UNUSED void** state) {
@@ -448,5 +432,6 @@ void test_3rd_start_dhcpv6(UNUSED void** state) {
 }
 
 void test_ubus_event_stopped_dhcpv6(UNUSED void** state) {
-    test_ubus_event_dhcpv6("eth0", "stopped", SCRIPT_DATA_STOPPED, 0);
+    test_ubus_event_dhcpv6("Device.IP.Interface.2.", "stopped", SCRIPT_DATA_STOPPED, 0);
 }
+
