@@ -203,9 +203,9 @@ void _dhcpv6c_ipv6_going_down(UNUSED const char* const event_name,
     amxc_string_clean(&path);
 }
 
-void _dhcpv6c_sol_max_rt_changed(UNUSED const char* const event_name,
-                                 const amxc_var_t* const event_data,
-                                 UNUSED void* const priv) {
+void _dhcpv6c_retransmission_changed(UNUSED const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     UNUSED void* const priv) {
     amxd_object_t* retransmission_obj = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
     amxd_object_t* client = amxd_object_get_parent(retransmission_obj);
     client_info_t* info = NULL;
@@ -223,7 +223,7 @@ void _dhcpv6c_sol_max_rt_changed(UNUSED const char* const event_name,
 
     info = (client_info_t*) client->priv;
     if(enable && (strcmp(status, "Enabled") == 0)) {
-        SAH_TRACEZ_INFO(ME, "Restart the odhcp6c for the client: %s",
+        SAH_TRACEZ_INFO(ME, "Reconfigure odhcp6c for the client: %s",
                         amxd_object_get_name(client, AMXD_OBJECT_NAMED));
         dm_dhcpv6c_start_stop_client(info);
     }

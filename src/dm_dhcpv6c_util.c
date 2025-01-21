@@ -105,11 +105,11 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
 void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     bool should_start = true;
     const char* module = NULL;
+    const char* reqopts = NULL;
     int retval = -1;
     amxc_var_t result;
     amxc_var_t data;
     amxd_object_t* retransmission_obj = NULL;
-    uint32_t sol_max_rt = 0;
     uint32_t dscp = 0;
 
     amxc_var_init(&result);
@@ -122,11 +122,11 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     dscp = amxd_object_get_value(uint32_t, info->obj, "DSCP", NULL);
+    reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
 
     retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
     when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
                     amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
-    sol_max_rt = amxd_object_get_value(uint32_t, retransmission_obj, "SolicitMaxTimeout", NULL);
 
     // check that we have enough information to start the client
     should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
@@ -134,16 +134,15 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     // force to send a release message by shutting down the back-end
     should_start &= !info->flags.bit.force_stop;
 
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxd_object_get_params(retransmission_obj, &data, amxd_dm_access_public);
     amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
     amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
     amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
-    amxc_var_add_key(uint32_t, &data, "sol_max_rt", sol_max_rt);
     amxc_var_add_key(uint32_t, &data, "dscp", dscp);
+    amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
+
     if(should_start) {
-        const char* reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
-        amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
         dm_dhcpv6c_add_sent_options(info->obj, &data);
         retval = amxm_execute_function(module, module, "start-dhcpv6c", &data, &result);
         info->flags.bit.client_started = 1;
