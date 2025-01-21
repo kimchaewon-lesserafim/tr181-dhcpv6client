@@ -922,6 +922,15 @@
     on event "dm:object-changed" call dhcpv6c_retransmission_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$"';
 
+    on event "dm:instance-added" call dhcpv6c_sent_option_added_or_removed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.$"';
+
+    on event "dm:instance-removed" call dhcpv6c_sent_option_added_or_removed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.$"';
+
+    on event "dm:object-changed" call dhcpv6c_sent_option_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.[0-9]+\.$"';
+
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
