@@ -1,6 +1,3 @@
-variables:
-  BUILD_DEPS: libamxb libamxc libamxp libamxd libamxj libamxo libamxm sah-lib-sahtrace-dev libnetmodel libdhcpoptions mod-dmext mod-netmodel odhcp6c
-  BUILD_TARGET: tr181-dhcpv6client
 
 include:
-  - remote: 'https://gitlab.com/soft.at.home/ci/gitlab-ci/raw/main/ambiorix-default-pipeline.yml'
+  - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
