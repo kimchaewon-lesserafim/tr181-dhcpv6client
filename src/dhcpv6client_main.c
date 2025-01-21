@@ -238,8 +238,8 @@ exit:
     return ret;
 }
 
-static int dhcpv6c_init (amxd_dm_t* dm,
-                         amxo_parser_t* parser) {
+static int dhcpv6c_init(amxd_dm_t* dm,
+                        amxo_parser_t* parser) {
     int retval = -1;
     app.dm = dm;
     app.parser = parser;
@@ -266,7 +266,7 @@ exit:
     return retval;
 }
 
-static int dhcpv6c_clean (void) {
+static int dhcpv6c_clean(void) {
     unsubscribe_all_clients_netmodel();
     firewall_cleanup();
     netmodel_cleanup();
