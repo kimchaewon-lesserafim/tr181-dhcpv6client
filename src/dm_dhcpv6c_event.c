@@ -176,12 +176,10 @@ static int instance_release(UNUSED amxd_object_t* templ,
     when_null_trace(instance, exit, ERROR, "No DHCPv6 client object given to release");
     info = (client_info_t*) instance->priv;
     when_null_trace(info, exit, ERROR, "No internal data found for the client");
-    status = 0;
-    when_false(info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
-    info->flags.bit.force_stop = 1;
+
+    status = dm_dhcpv6c_release_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to release client");
     dm_client_status(instance, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
-    dm_dhcpv6c_start_stop_client(info);
-    info->flags.bit.force_stop = 0;
 exit:
     return status;
 }

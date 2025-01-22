@@ -273,3 +273,4 @@ amxd_status_t _return_false(UNUSED amxd_object_t* object,
     amxc_var_set(bool, retval, false);
     return amxd_status_ok;
 }
+

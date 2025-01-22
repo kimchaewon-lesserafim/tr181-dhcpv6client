@@ -98,7 +98,6 @@ struct info_flags {
     uint8_t req_addr : 1;
     uint8_t req_pref : 1;
     uint8_t client_started : 1;
-    uint8_t force_stop : 1;
 };
 
 struct timer_reason {

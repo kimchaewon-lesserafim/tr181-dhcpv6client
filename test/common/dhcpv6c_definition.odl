@@ -234,7 +234,7 @@
             * The DHCP client shutdown and trigger a new negotiation.
             * @version V1.0
             */
-            void "${prefix_}Release"();
+            void Release();
 
             /**
              * The Client will renew its DHCPv6-supplied information
@@ -255,7 +255,7 @@
              * @version V1.0
              * type command
              */
-            bool "${prefix_}Release" {
+            bool Release {
                 userflags %CWMP;
                 on action write call client_release;
                 on action read call return_false;

@@ -111,8 +111,8 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
     assert_int_equal(amxo_resolver_ftab_add(parser, "return_false",
                                             AMXO_FUNC(_return_false)), 0);
     // methods
-    assert_int_equal(amxo_resolver_ftab_add(parser, "_Release",
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Release",
                                             AMXO_FUNC(_Release)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "_Renew",
+    assert_int_equal(amxo_resolver_ftab_add(parser, "Renew",
                                             AMXO_FUNC(_Renew)), 0);
 }
