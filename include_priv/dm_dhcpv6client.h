@@ -74,7 +74,8 @@ extern "C"
 // utility functions
 //
 void dm_dhcpv6c_start_stop_client(client_info_t* info);
-void dm_dhcpv6c_renew_client(client_info_t* info);
+int dm_dhcpv6c_renew_client(client_info_t* info);
+int dm_dhcpv6c_release_client(client_info_t* info);
 
 // Action handlers
 amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,

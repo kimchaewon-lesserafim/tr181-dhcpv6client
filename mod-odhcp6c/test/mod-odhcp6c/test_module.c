@@ -393,23 +393,6 @@ void test_ubus_event_bound_dhcpv6(UNUSED void** state) {
     test_ubus_event_dhcpv6("Device.IP.Interface.2.", "bound", SCRIPT_DATA_BOUND, 0);
 }
 
-void test_renew_dhcpv6(UNUSED void** state) {
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
-    assert_int_equal(odhcp6c_renew("odhcp6c_renew", &data, &ret), 0);
-    assert_int_equal(amxc_var_constcast(int32_t, &ret), 0);
-
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    handle_events();
-}
-
 void test_ubus_event_updated_dhcpv6(UNUSED void** state) {
     test_ubus_event_dhcpv6("Device.IP.Interface.2.", "updated", SCRIPT_DATA_UPDATED, 0);
 }

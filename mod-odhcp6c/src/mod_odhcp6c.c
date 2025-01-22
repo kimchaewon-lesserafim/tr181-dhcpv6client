@@ -397,32 +397,6 @@ exit:
     return retval;
 }
 
-/**
-   @brief
-   Renew lease of one DHCPv6 client
-
-   @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
-   @param ret 0 (success) or -1 (error occured)
-   @return Always 0
- */
-int odhcp6c_renew(UNUSED const char* function_name,
-                  amxc_var_t* args,
-                  amxc_var_t* ret) {
-    const char* interface = GET_CHAR(args, "Interface");
-    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
-    int retval = -1;
-
-    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
-    when_null_trace(odhcp6c->subproc, exit, ERROR, "subproc info for %s not found", interface);
-
-    retval = amxp_subproc_kill(odhcp6c->subproc, SIGUSR1);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to send the SIGUSR1 signal to odhcp");
-exit:
-    amxc_var_set(int32_t, ret, retval);
-    return 0;
-}
-
 static int odhcp6c_call(odhcp6c_t* odhcp6c, const char* method, amxc_var_t* args, amxc_var_t* ret) {
     int retval = -1;
 
@@ -445,6 +419,30 @@ int odhcp6c_get_stats(UNUSED const char* function_name,
     odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
     when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
     retval = odhcp6c_call(odhcp6c, "get_statistics", NULL, ret);
+exit:
+    return retval;
+}
+
+int odhcp6c_renew(UNUSED const char* function_name,
+                  amxc_var_t* args,
+                  amxc_var_t* ret) {
+    int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
+    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
+    retval = odhcp6c_call(odhcp6c, "renew", NULL, ret);
+exit:
+    return retval;
+}
+
+int odhcp6c_release(UNUSED const char* function_name,
+                    amxc_var_t* args,
+                    amxc_var_t* ret) {
+    int retval = -1;
+    const char* interface = GET_CHAR(args, "Interface");
+    odhcp6c_t* odhcp6c = odhcp6c_list_find(interface);
+    when_null_trace(odhcp6c, exit, ERROR, "odhcp6c info for %s not found", interface);
+    retval = odhcp6c_call(odhcp6c, "release", NULL, ret);
 exit:
     return retval;
 }
@@ -667,6 +665,7 @@ static AMXM_CONSTRUCTOR mod_odhcp6c_start(void) {
     amxm_module_add_function(mod, "start-dhcpv6c", odhcp6c_set_state_start);
     amxm_module_add_function(mod, "stop-dhcpv6c", odhcp6c_set_state_stop);
     amxm_module_add_function(mod, "renew-dhcpv6c", odhcp6c_renew);
+    amxm_module_add_function(mod, "release-dhcpv6c", odhcp6c_release);
     amxm_module_add_function(mod, "get-statistics", odhcp6c_get_stats);
 
     return 0;
