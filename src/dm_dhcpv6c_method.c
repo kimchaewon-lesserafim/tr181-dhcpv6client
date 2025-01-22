@@ -156,9 +156,9 @@ amxd_status_t _Renew(amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(info, exit, ERROR, "No internal data found for the client");
-    status = amxd_status_ok;
-    when_false(info->flags.bit.enable || info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
-    dm_dhcpv6c_renew_client(info);
+
+    status = dm_dhcpv6c_renew_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to renew client");
 exit:
     return status;
 
@@ -172,13 +172,10 @@ amxd_status_t _Release(amxd_object_t* object,
     amxd_status_t status = amxd_status_unknown_error;
 
     when_null_trace(info, exit, ERROR, "No internal data found for the client");
-    status = amxd_status_ok;
-    when_false(info->flags.bit.enable || info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
-    info->flags.bit.force_stop = 1;
+
+    status = dm_dhcpv6c_release_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to release client");
     dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
-    dm_dhcpv6c_start_stop_client(info);
-    info->flags.bit.force_stop = 0;
-    dm_dhcpv6c_start_stop_client(info);
 exit:
     return status;
 }

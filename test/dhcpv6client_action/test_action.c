@@ -179,7 +179,22 @@ void test_object_delete(UNUSED void** state) {
 
 void test_client_renew(UNUSED void** state) {
     amxd_trans_t trans;
+    client_info_t* info = NULL;
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
 
+    assert_non_null(client);
+    info = (client_info_t*) client->priv;
+    assert_non_null(info);
+
+    // Client not started
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Renew", 1);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_unknown_error);
+    amxd_trans_clean(&trans);
+
+    // Client started
+    info->flags.bit.client_started = true;
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
     amxd_trans_set_value(bool, &trans, "Renew", 1);
@@ -195,7 +210,23 @@ void test_client_renew(UNUSED void** state) {
 
 void test_client_release(UNUSED void** state) {
     amxd_trans_t trans;
+    client_info_t* info = NULL;
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
 
+    assert_non_null(client);
+    info = (client_info_t*) client->priv;
+    assert_non_null(info);
+
+    // Client not started
+    info->flags.bit.client_started = false;
+    amxd_trans_init(&trans);
+    amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
+    amxd_trans_set_value(bool, &trans, "Release", 1);
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_unknown_error);
+    amxd_trans_clean(&trans);
+
+    // Client started
+    info->flags.bit.client_started = true;
     amxd_trans_init(&trans);
     amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.wan.");
     amxd_trans_set_value(bool, &trans, "Release", 1);
