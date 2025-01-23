@@ -20,7 +20,7 @@ include "dhcpv6c_definition.odl";
         object 'Client' {
             instance add(1, 'wan', 'Alias' = "wan") {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "Device.IP.Interface.2.";
+                parameter 'Interface' = "Device.IP.Interface.2";
                 parameter 'RequestAddresses' = false;
                 parameter 'RequestPrefixes' = true;
                 parameter 'RequestedOptions' = "23,31";

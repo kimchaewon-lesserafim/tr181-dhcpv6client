@@ -407,7 +407,7 @@ exit:
    Renew lease of one DHCPv6 client
 
    @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
+   @param args { Interface = "IP.Interface.2" }
    @param ret 0 (success) or -1 (error occured)
    @return Always 0
  */
@@ -585,7 +585,7 @@ exit:
    Stop DHCPv6 client
 
    @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
+   @param args { Interface = "IP.Interface.2" }
    @param ret status value, 0 if ok
    @return 0 if success
  */
