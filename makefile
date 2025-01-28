@@ -42,6 +42,7 @@ install: all
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/01_environment_dhcpv6client.sh $(DEST)/etc/env.d/01_environment_dhcpv6client.sh
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(DEST)/usr/share/acl.d/$(COMPONENT).json
 
 package: all
@@ -57,6 +58,7 @@ package: all
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(PKGDIR)$(INITDIR)/$(COMPONENT)
+	$(INSTALL) -D -p -m 0755 scripts/01_environment_dhcpv6client.sh $(PKGDIR)/etc/env.d/01_environment_dhcpv6client.sh
 	$(INSTALL) -D -p -m 0644 acl/$(COMPONENT).json $(PKGDIR)/usr/share/acl.d/$(COMPONENT).json
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
