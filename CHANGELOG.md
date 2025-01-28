@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.7.0 - 2025-01-28(16:58:45 +0000)
+
+### Other
+
+- [DHCPv4/DHCPv6] Wrong configuration of options 125/17 in the mainline
+
 ## Release v1.6.2 - 2025-01-20(08:59:51 +0000)
 
 ### Other
