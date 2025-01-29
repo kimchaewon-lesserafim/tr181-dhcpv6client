@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v1.8.0 - 2025-01-29(12:21:50 +0000)
+
+### Other
+
+- [DHCPv6Client] Remove terminating "." from parameter values
+
 ## Release v1.7.0 - 2025-01-28(16:58:45 +0000)
 
 ### Other
