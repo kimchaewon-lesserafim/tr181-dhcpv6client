@@ -227,6 +227,22 @@
             }
 
             /**
+            * Specifies the authentication protocol to be used, as explained in RFC8415 Chapter 20.2.
+            * If None is selected, Reconfigure message are disabled (see RFC8415 Chapter 16.11).
+            * @version V2.19
+            */
+            %persistent string AuthenticationProtocol {
+                default "ReconfigureKeyAuthentication";
+                on action validate call check_enum
+                    ["None", "ConfigurationToken", "ReconfigureKeyAuthentication"];
+            }
+
+            /**
+            * Specifies the authentication token to be used when AuthenticationProtocol is set to ConfigurationToken.
+            */
+            %protected %persistent string AuthenticationToken = "";
+
+            /**
             * The DHCP client will renew its DHCP lease.
             * @version V1.0
             */
@@ -916,6 +932,8 @@
                     (contains("parameters.RequestAddresses") or
                     contains("parameters.RequestPrefixes") or
                     contains("parameters.Enable") or
+                    contains("parameters.AuthenticationProtocol") or
+                    contains("parameters.AuthenticationToken") or
                     contains("parameters.DSCP") or
                     contains("parameters.RequestedOptions"))';
     

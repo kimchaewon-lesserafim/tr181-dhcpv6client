@@ -106,6 +106,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     bool should_start = true;
     const char* module = NULL;
     const char* reqopts = NULL;
+    const char* auth_protocol = NULL;
+    const char* auth_token = NULL;
     int retval = -1;
     amxc_var_t result;
     amxc_var_t data;
@@ -123,6 +125,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
 
     dscp = amxd_object_get_value(uint32_t, info->obj, "DSCP", NULL);
     reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
+    auth_protocol = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationProtocol"), NULL);
+    auth_token = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationToken"), NULL);
 
     retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
     when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
@@ -138,6 +142,8 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
     amxc_var_add_key(uint32_t, &data, "dscp", dscp);
     amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
+    amxc_var_add_key(cstring_t, &data, "AuthenticationProtocol", auth_protocol);
+    amxc_var_add_key(cstring_t, &data, "AuthenticationToken", auth_token);
 
     if(should_start) {
         dm_dhcpv6c_add_sent_options(info->obj, &data);
