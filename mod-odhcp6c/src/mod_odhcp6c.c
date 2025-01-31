@@ -510,6 +510,8 @@ static void update_args(odhcp6c_t* odhcp6c) {
     bool request_addresses = GET_BOOL(odhcp6c->latest_args, "RequestAddresses");
     bool request_prefixes = GET_BOOL(odhcp6c->latest_args, "RequestPrefixes");
     const char* request_option = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
+    const char* auth_protocol = GET_CHAR(odhcp6c->latest_args, "AuthenticationProtocol");
+    const char* auth_token = GET_CHAR(odhcp6c->latest_args, "AuthenticationToken");
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
@@ -521,6 +523,8 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_add_key(uint32_t, &args, "dscp", dscp);
     amxc_var_add_key(cstring_t, &args, "req_addresses", request_addresses ? "try" : "none");
     amxc_var_add_key(uint32_t, &args, "req_prefixes", request_prefixes ? 0 : NO_IA_PD);
+    amxc_var_add_key(cstring_t, &args, "auth_protocol", auth_protocol);
+    amxc_var_add_key(cstring_t, &args, "auth_token", auth_token);
     amxc_var_add_key(bool, &args, "opt_strict", true);
 
     req_opt = amxc_var_add_key(amxc_llist_t, &args, "opt_requested", NULL);
