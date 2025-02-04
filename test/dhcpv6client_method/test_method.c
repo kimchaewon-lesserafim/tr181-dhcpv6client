@@ -118,14 +118,14 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
-        const char* exp_args = "Interface:Device.IP.Interface.2";
+        const char* exp_args = "Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
-            "Interface:Device.IP.Interface.2,RequestedOptions:23,31";
+            "Interface:Device.IP.Interface.2.,RequestedOptions:23,31";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "stop-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "odhcp6c-script") == 0) {
         const char* exp_args = "action:started";
@@ -226,7 +226,7 @@ void test_method_client_started(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
     exp_func_name = "start-dhcpv6c";
     assert_int_equal(dm_client_started("dm_client_started", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
@@ -243,7 +243,7 @@ void test_method_client_started(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.0");
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.0.");
 
     exp_func_name = "start-dhcpv6c";
     assert_int_equal(dm_client_started("dm_client_started", &args, &ret), -1);
@@ -262,7 +262,7 @@ void test_method_client_misconfigured(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
 
     assert_int_equal(dm_client_misconfigured("dm_client_misconfigured", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
@@ -320,7 +320,7 @@ void test_method_client_stopped(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
 
     assert_int_equal(dm_client_stopped("dm_client_stopped", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);

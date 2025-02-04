@@ -286,7 +286,7 @@ void test_interface_event(UNUSED void** state) {
     amxd_trans_init(&trans);
 
     amxd_trans_select_pathf(&trans, "DHCPv6Client.Client.1.");
-    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.3");
+    amxd_trans_set_value(cstring_t, &trans, "Interface", "Device.IP.Interface.3.");
     amxd_trans_apply(&trans, &dm);
 
     handle_events();

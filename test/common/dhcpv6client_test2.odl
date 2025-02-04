@@ -21,7 +21,7 @@ include "dhcpv6c_definition.odl";
         object 'Client' {
             instance add(1, 'wan', 'Alias' = "wan") {
                 parameter 'Enable' = true;
-                parameter 'Interface' = "Device.IP.Interface.2";
+                parameter 'Interface' = "Device.IP.Interface.2.";
                 parameter 'RequestedOptions' = "23,31";
                 object 'SentOption' {
                     instance add(1, 'cpe-SentOption-1', 'Alias' = "cpe-SentOption-1") {
@@ -43,7 +43,7 @@ include "dhcpv6c_definition.odl";
                 parameter 'Controller' = "";
                 parameter 'SuggestedT1' = -1;
                 parameter 'SuggestedT2' = -1;
-                parameter 'Interface' = "Device.IP.Interface.3";
+                parameter 'Interface' = "Device.IP.Interface.3.";
                 parameter 'RequestedOptions' = "23,31,32,64,65";
                 parameter 'RequestPrefixes' = false;
                 object 'Server' {

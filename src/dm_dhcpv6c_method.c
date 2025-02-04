@@ -74,7 +74,7 @@
 /*
    example
    arg = {
-      Interface = "IP.Interface.2"
+      Interface = "IP.Interface.2."
    }
  */
 int dm_client_stopped(UNUSED const char* function_name,
@@ -103,7 +103,7 @@ exit:
 /*
    example
    arg = {
-      Interface = "IP.Interface.2"
+      Interface = "IP.Interface.2."
    }
  */
 int dm_client_started(UNUSED const char* function_name,
@@ -127,7 +127,7 @@ exit:
 /*
    example
    arg = {
-      Interface = "IP.Interface.2"
+      Interface = "IP.Interface.2."
    }
  */
 int dm_client_misconfigured(UNUSED const char* function_name,

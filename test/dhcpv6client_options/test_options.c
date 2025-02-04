@@ -235,8 +235,8 @@ void test_options_change_interface_event(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &event_data, "path", "DHCPv6Client.Client.1.");
     parameters = amxc_var_add_key(amxc_htable_t, &event_data, "parameters", NULL);
     intf = amxc_var_add_key(amxc_htable_t, parameters, "Interface", NULL);
-    amxc_var_add_key(cstring_t, intf, "from", "Device.IP.Interface.2");
-    amxc_var_add_key(cstring_t, intf, "to", "Device.IP.Interface.4");
+    amxc_var_add_key(cstring_t, intf, "from", "Device.IP.Interface.2.");
+    amxc_var_add_key(cstring_t, intf, "to", "Device.IP.Interface.4.");
 
     //exp_func_name = "start-dhcpv6c";
     _dhcpv6c_object_changed(NULL, &event_data, NULL);
