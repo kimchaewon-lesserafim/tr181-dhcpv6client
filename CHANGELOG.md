@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v2.0.0 - 2025-02-06(11:06:31 +0000)
+
+### Other
+
+- [tr181-dhcpv6client] odhcp6c is restarted when forcing a release
+- [DHCPv6Client][Retransmission] Provide proper data model for DHCPv6 Retransmission parameters.
+
 ## Release v1.9.0 - 2025-02-04(15:37:54 +0000)
 
 ## Release v1.8.0 - 2025-01-29(12:21:50 +0000)
