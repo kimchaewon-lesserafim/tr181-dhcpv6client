@@ -83,7 +83,7 @@ exit:
 /*
    Contents of parameter:
    args = {
-      Interface = "IP.Interface.2.",
+      Interface = "IP.Interface.2",
       SourceAddress = "",
       DUID = "",
       InformationRefreshTime = ""
@@ -142,7 +142,7 @@ exit:
 /*
    Contents of parameter:
    args = {
-      Interface = "IP.Interface.2.",
+      Interface = "IP.Interface.2",
       DUID = ""
    }
  */

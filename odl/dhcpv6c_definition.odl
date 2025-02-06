@@ -101,6 +101,7 @@
              */
             %persistent string Interface {
                 default "";
+                on action write call set_object_ref_simple;
                 on action validate call check_maximum_length 256;
             }
 
@@ -952,7 +953,7 @@
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
-    
+
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
