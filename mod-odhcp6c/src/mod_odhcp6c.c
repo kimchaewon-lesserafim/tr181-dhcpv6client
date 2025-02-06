@@ -630,7 +630,7 @@ exit:
    Stop DHCPv6 client
 
    @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
+   @param args { Interface = "IP.Interface.2" }
    @param ret status value, 0 if ok
    @return 0 if success
  */
