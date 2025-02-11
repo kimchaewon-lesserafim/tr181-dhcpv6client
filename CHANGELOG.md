@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v3.0.0 - 2025-02-11(14:30:32 +0000)
+
+### Other
+
+- [DHCPv6Client][AuthenticationOption] Add support for Authentication Option
+
 ## Release v2.0.0 - 2025-02-06(11:06:31 +0000)
 
 ### Other
