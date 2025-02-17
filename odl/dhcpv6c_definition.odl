@@ -247,7 +247,7 @@
             * The DHCP client shutdown and trigger a new negotiation.
             * @version V1.0
             */
-            void "${prefix_}Release"() <!import:${name}:_Release!>;
+            void "${global_vendor_prefix_}Release"() <!import:${name}:_Release!>;
 
             /**
              * The Client will renew its DHCPv6-supplied information
@@ -268,7 +268,7 @@
              * @version V1.0
              * type command
              */
-            bool "${prefix_}Release" {
+            bool "${global_vendor_prefix_}Release" {
                 userflags %CWMP;
                 on action write call client_release;
                 on action read call return_false;
@@ -619,7 +619,7 @@
             /**
              * Timing information send to the IPV6 Client
              */
-            %read-only object '${prefix_}Config'{
+            %read-only object '${global_vendor_prefix_}Config'{
                 /**
                  * Last time T1 was send
                  */
