@@ -21,6 +21,8 @@ configs:
     super: True
     default: y
     type: bool
+    select:
+      - CONFIG_ODHCP6C_ENABLE_UBUS
     description: "Build TR-181 compatible DHCPv6 client"
   CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_RUN_AS_USER:
     depends: CONFIG_SAH_AMX_TR181_DHCPV6CLIENT
