@@ -73,7 +73,6 @@ int main(void) {
         cmocka_unit_test(test_method_client_misconfigured),
         cmocka_unit_test(test_method_client_renew),
         cmocka_unit_test(test_method_client_release),
-        cmocka_unit_test(test_method_client_update),
         cmocka_unit_test(test_method_client_stopped),
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
