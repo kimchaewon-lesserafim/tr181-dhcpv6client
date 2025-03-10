@@ -113,8 +113,8 @@ int send_action(const char* interface, enum action_t action) {
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
     amxc_var_add_key(uint32_t, &data, "Action", action);
 
-    retval = amxm_execute_function(NULL, MOD_CORE, "update-timing", &data, &ret);
-    when_failed_trace(retval, exit, ERROR, "Unable to update timing, update-timing call returned : %d", retval);
+    retval = amxm_execute_function(NULL, MOD_CORE, "client-action", &data, &ret);
+    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-action (%d)", retval);
     retval = GET_INT32(&ret, NULL);
 exit:
     amxc_var_clean(&data);
@@ -124,7 +124,7 @@ exit:
 
 static int actions_started(UNUSED const char* interface,
                            UNUSED const amxc_var_t* args) {
-    int retval = -1;
+    int retval = send_action(interface, DHCPV6_ACTION_STARTED);
     amxc_var_t data;
     amxc_var_t ret;
 
@@ -132,10 +132,9 @@ static int actions_started(UNUSED const char* interface,
     amxc_var_init(&ret);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
-
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
+    retval |= amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
     when_failed_trace(retval, exit, ERROR, "Failed to execute function client-started (%d)", retval);
-    retval = GET_INT32(&ret, NULL);
+    retval |= GET_INT32(&ret, NULL);
 exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
@@ -194,9 +193,19 @@ static int actions_bound(const char* interface,
 
 static int actions_updated(const char* interface,
                            const amxc_var_t* args) {
+    const char* state = GET_CHAR(args, "DHCPV6_STATE");
     char* server = server_add(interface, args);
     int retval = received_options_add(server, interface, args);
-    retval |= send_action(interface, DHCPV6_ACTION_UPDATED);
+
+    when_str_empty_trace(state, exit, ERROR, "DHCPV6_STATE value is empty");
+    if(strcmp(state, "RENEW_REPLY") == 0) {
+        retval |= send_action(interface, DHCPV6_ACTION_RENEWED);
+    } else if(strcmp(state, "RECONF_REPLY") == 0) {
+        retval |= send_action(interface, DHCPV6_ACTION_RECONFIGURED);
+    } else {
+        retval = -1;
+    }
+exit:
     free(server);
     return retval;
 }
@@ -205,6 +214,7 @@ static int actions_informed(UNUSED const char* interface,
                             const amxc_var_t* args) {
     char* server = server_add(interface, args);
     int retval = received_options_add(server, interface, args);
+    retval |= send_action(interface, DHCPV6_ACTION_INFORMED);
     free(server);
     return retval;
 }
@@ -216,13 +226,12 @@ static int actions_ra_upd(UNUSED const char* interface,
 
 static int actions_rebound(const char* interface,
                            UNUSED const amxc_var_t* args) {
-    send_action(interface, DHCPV6_ACTION_REBOUND);
-    return 0;
+    return send_action(interface, DHCPV6_ACTION_REBOUND);
 }
 
 static int actions_unbound(const char* interface,
                            const amxc_var_t* args) {
-    int retval = -1;
+    int retval = send_action(interface, DHCPV6_ACTION_UNBOUND);
     amxc_var_t data;
     amxc_var_t ret;
 
@@ -231,10 +240,9 @@ static int actions_unbound(const char* interface,
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &data, "Interface", interface);
     amxc_var_add_key(cstring_t, &data, "DUID", GET_CHAR(args, "OPTION_2"));
-
-    retval = amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
+    retval |= amxm_execute_function(NULL, MOD_CORE, "server-remove", &data, &ret);
     when_failed_trace(retval, exit, ERROR, "Failed to execute function server-remove (%d)", retval);
-    retval = GET_INT32(&ret, NULL);
+    retval |= GET_INT32(&ret, NULL);
 exit:
     amxc_var_clean(&data);
     amxc_var_clean(&ret);
@@ -244,7 +252,7 @@ exit:
 static int actions_stopped(const char* interface,
                            UNUSED const amxc_var_t* args) {
     int retval = odhcp6c_client_stopped(interface);
-    retval |= send_action(interface, DHCPV6_ACTION_STOP);
+    retval |= send_action(interface, DHCPV6_ACTION_STOPPED);
     return retval;
 }
 

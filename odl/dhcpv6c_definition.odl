@@ -123,6 +123,26 @@
             }
 
             /**
+             * The DHCPv6 Client status. Enumeration of:
+             *  - Unknown : The DHCPv6 client is in an unknown state
+             *  - Started : The DHCPv6 client has been started
+             *  - Informed : A stateless information request returned updated information
+             *  - Bound : A suitable server was found and addresses or prefixes acquired
+             *  - Rebound : The DHCPv6 client switched to another server
+             *  - Renewed : Updated information was received from the DHCPv6 server
+             *  - Reconfigured : Updated information was received from the DHCPv6 server
+             *  - Unbound : The DHCPv6 client lost all DHCPv6 servers and will restart
+             *  - Stopped : The DHCPv6 client has been stopped
+             *
+             * Note: This value is only relevant when the DHCPv6 Client is operationally enabled (i.e. when Status is Enabled).
+             */
+            %read-only string "${global_vendor_prefix_}DHCPv6Status" {
+                default "Unknown";
+                on action validate call check_enum
+                    [ "Unknown", "Started", "Informed", "Bound", "Rebound", "Renewed", "Reconfigured", "Unbound", "Stopped"];
+            }           
+
+            /**
              * The client's DHCP Unique Identifier (DUID) [Section 9/RFC3315]. DUID is set by the CPE.
              * A hexbinary encoded value.
              * @version V1.0

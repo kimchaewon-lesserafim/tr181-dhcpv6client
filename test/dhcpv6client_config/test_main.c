@@ -71,7 +71,8 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_renew),
         cmocka_unit_test(test_rebound),
-        cmocka_unit_test(test_stop)
+        cmocka_unit_test(test_stop),
+        cmocka_unit_test(test_status)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }

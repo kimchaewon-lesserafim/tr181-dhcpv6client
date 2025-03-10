@@ -203,10 +203,10 @@ static int dhcpv6c_register_func(void) {
     retval = amxm_module_add_function(mod, "client-stopped", dm_client_stopped);
     retval |= amxm_module_add_function(mod, "client-started", dm_client_started);
     retval |= amxm_module_add_function(mod, "client-misconfigured", dm_client_misconfigured);
+    retval |= amxm_module_add_function(mod, "client-action", dm_client_action);
     retval |= amxm_module_add_function(mod, "server-add", dm_server_add);
     retval |= amxm_module_add_function(mod, "server-remove", dm_server_remove);
     retval |= amxm_module_add_function(mod, "options-add", dm_options_add);
-    retval |= amxm_module_add_function(mod, "update-timing", dm_config_timing_set);
     SAH_TRACEZ_INFO(ME, "Registering functions returned %d", retval);
     retval = (retval != 0) ? 3 : 0;
 exit:
