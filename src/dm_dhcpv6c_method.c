@@ -81,19 +81,11 @@ int dm_client_stopped(UNUSED const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret) {
     int retval = -1;
-    const char* interface = NULL;
-    amxd_object_t* dm_dhcp_client = NULL;
-
-    interface = GET_CHAR(args, "Interface");
-    when_str_empty(interface, exit);
-
-    dm_dhcp_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']",
-                                   interface);
-    when_null(dm_dhcp_client, exit);
-
-    dm_client_init(dm_dhcp_client);
+    amxd_object_t* client = dm_get_client(args);
+    when_null(client, exit);
+    dm_client_dhcp_status(client, DHCPV6_ACTION_STOPPED);
+    dm_client_init(client);
     retval = 0;
-
 exit:
     amxc_var_set(int32_t, ret, retval);
 
@@ -110,13 +102,10 @@ int dm_client_started(UNUSED const char* function_name,
                       amxc_var_t* args,
                       amxc_var_t* ret) {
     int retval = -1;
-    const char* interface = GET_CHAR(args, "Interface");
-    amxd_object_t* dm_dhcp_client =
-        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']", interface);
+    amxd_object_t* client = dm_get_client(args);
+    when_null(client, exit);
 
-    when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
-                    "for %s not found", interface);
-    dm_client_status(dm_dhcp_client, dhcpv6c_status_error_misconfigure);
+    dm_client_status(client, dhcpv6c_status_error_misconfigure);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);
@@ -134,13 +123,28 @@ int dm_client_misconfigured(UNUSED const char* function_name,
                             amxc_var_t* args,
                             amxc_var_t* ret) {
     int retval = -1;
-    const char* interface = GET_CHAR(args, "Interface");
-    amxd_object_t* dm_dhcp_client =
-        amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']", interface);
-    when_null_trace(dm_dhcp_client, exit, ERROR, "Object \'DHCPv6.Client.\' " \
-                    "for %s not found", interface);
+    amxd_object_t* client = dm_get_client(args);
+    when_null(client, exit);
 
-    dm_client_status(dm_dhcp_client, dhcpv6c_status_error_misconfigure);
+    dm_client_status(client, dhcpv6c_status_error_misconfigure);
+    dm_client_dhcp_status(client, DHCPV6_ACTION_STOPPED);
+    retval = 0;
+exit:
+    amxc_var_set(int32_t, ret, retval);
+
+    return retval;
+}
+
+int dm_client_action(UNUSED const char* function_name,
+                     amxc_var_t* args,
+                     UNUSED amxc_var_t* ret) {
+    int retval = -1;
+    amxd_object_t* client = dm_get_client(args);
+    uint32_t action = GET_UINT32(args, "Action");
+
+    when_null(client, exit);
+
+    dm_client_dhcp_status(client, action);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);

@@ -241,6 +241,11 @@ static void odhcp6c_wait_done_cb(UNUSED const char* const signal,
 
     amxp_slot_disconnect_with_priv(NULL, odhcp6c_wait_done_cb, odhcp6c);
 
+    if(odhcp6c->state == ODHCP_STARTING) {
+        // Because it is not possible to subscribe to ubus object before it is available, the "started" event can be missed so it is manually called
+        actions_handler(odhcp6c->interface, "started", NULL);
+    }
+
     retval = amxb_subscribe(odhcp6c->bus, odhcp6c->path, "notification != 'ra-updated'", odhcp6c_subscribe_cb, odhcp6c);
     when_failed_trace(retval, exit, ERROR, "Failed to subscribe on object %s : %d", odhcp6c->path, retval);
 

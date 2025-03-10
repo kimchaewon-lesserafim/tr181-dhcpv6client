@@ -77,7 +77,21 @@ typedef enum _dhcpv6c_status {
     dhcpv6c_status_last
 } dhcpv6c_status_t;
 
+typedef enum _dhcpv6c_action {
+    DHCPV6_ACTION_TIMING,
+    DHCPV6_ACTION_STARTED,
+    DHCPV6_ACTION_INFORMED,
+    DHCPV6_ACTION_BOUND,
+    DHCPV6_ACTION_REBOUND,
+    DHCPV6_ACTION_RENEWED,
+    DHCPV6_ACTION_RECONFIGURED,
+    DHCPV6_ACTION_UNBOUND,
+    DHCPV6_ACTION_STOPPED,
+    DHCPV6_ACTION_NB
+} dhcpv6c_action_t;
+
 void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status);
+void dm_client_dhcp_status(amxd_object_t* client, dhcpv6c_action_t action);
 void dm_client_set_ia_status(amxd_object_t* client, amxc_var_t* data);
 amxd_object_t* dm_get_client(amxc_var_t* args);
 void dm_client_init(amxd_object_t* client);
