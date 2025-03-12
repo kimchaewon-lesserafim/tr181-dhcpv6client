@@ -139,13 +139,10 @@ int test_setup(void** state) {
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
+int test_teardown(void** state) {
     assert_int_equal(_dhcpv6client_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser()), 0);
     amxut_bus_handle_events();
-
-    amxut_bus_handle_events();
     amxut_bus_teardown(state);
-
     return 0;
 }
 
@@ -304,57 +301,6 @@ void test_stop(UNUSED void** state) {
     assert_non_null(time);
     assert_int_equal(time->sec, null_time.sec);
     free(time);
-
-    amxc_var_clean(&data);
-    return;
-}
-
-void test_status(UNUSED void** state) {
-    amxc_var_t data;
-
-    amxc_var_init(&data);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
-    amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_STARTED);
-
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Started");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_INFORMED);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Informed");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_BOUND);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Bound");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_REBOUND);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Rebound");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_RENEWED);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Renewed");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_RECONFIGURED);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Reconfigured");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_UNBOUND);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Unbound");
-
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_STOPPED);
-    dm_client_action(NULL, &data, NULL);
-    amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Stopped");
 
     amxc_var_clean(&data);
     return;

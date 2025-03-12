@@ -285,45 +285,6 @@ exit:
     return retval;
 }
 
-int odhcp6c_client_stopped(const char* interface) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    when_str_empty_trace(interface, exit, ERROR, "Interface path missing");
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-stopped", &data, &ret);
-    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-stopped (%d)", retval);
-    retval = GET_INT32(&ret, NULL);
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return retval;
-}
-
-static void odhcp6c_misconfigured(const char* interface) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-misconfigured", &data, &ret);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to execute amxm_execute_function client-misconfigured");
-    SAH_TRACEZ_INFO(ME, "Fnc \"client-misconfigured\" returned %d", retval);
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-}
-
 static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
                                  const amxc_var_t* const data,
                                  void* const priv) {
@@ -344,10 +305,8 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
 
     if(GET_INT32(data, "ExitCode") != 0) {
         SAH_TRACEZ_ERROR(ME, "ODHCP closed with an exit error %d", GET_INT32(data, "ExitCode"));
-        odhcp6c_misconfigured(odhcp6c->interface);
-    } else {
-        odhcp6c_client_stopped(odhcp6c->interface);
     }
+    actions_handler(odhcp6c->interface, "stopped", NULL);
     odhcp6c->state = ODHCP_STOPPED;
     update_state(odhcp6c);
 exit:
