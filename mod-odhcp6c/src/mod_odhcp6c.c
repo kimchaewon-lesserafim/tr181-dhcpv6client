@@ -330,6 +330,7 @@ static void odhcp6c_cleanup_process_cb(odhcp6c_t* odhcp6c) {
 
     odhcp6c_stop(odhcp6c);
     amxc_var_clean(odhcp6c->used_args);
+    amxc_var_clean(odhcp6c->latest_args);
 
     amxc_var_set_type(&data_var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(int32_t, &data_var, "ExitCode", 0);
@@ -521,30 +522,28 @@ exit:
 }
 
 static void update_state(odhcp6c_t* odhcp6c) {
+    int cmp = -1;
+    int ret = -1;
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
 
     if((odhcp6c->state == ODHCP_STARTED) || (odhcp6c->state == ODHCP_STOPPED)) {
-        if((amxc_var_get_first(odhcp6c->used_args) != NULL) && (amxc_var_get_first(odhcp6c->latest_args) != NULL)) {
-            int cmp = -1;
-            int ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
-            when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
-            when_false_trace(cmp != 0, exit, INFO, "Changed to the correct state %d", odhcp6c->state);
-        }
-
         //Check if the process is in process
         if(amxc_var_get_first(odhcp6c->latest_args) == NULL) {
             if(odhcp6c->state != ODHCP_STOPPED) {
                 //Should be stopped
                 odhcp6c_stop(odhcp6c);
-                amxc_var_clean(odhcp6c->used_args);
             }
         } else {
             //Should be started
             if(odhcp6c->state == ODHCP_STOPPED) {
+                amxc_var_clean(odhcp6c->used_args);
                 odhcp6c_start(odhcp6c);
             } else {
                 //Started, but not with the most recent arguments
+                ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
+                when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
+                when_true_trace(cmp == 0, exit, INFO, "Arguments are already updated");
                 update_args(odhcp6c);
             }
         }
