@@ -96,9 +96,12 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_client_object_delete)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_object_changed",
                                             AMXO_FUNC(_dhcpv6c_object_changed)), 0);
-    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_sol_max_rt_changed",
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_retransmission_changed",
                                             AMXO_FUNC(_dhcpv6c_retransmission_changed)), 0);
-
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_sent_option_added_or_removed",
+                                            AMXO_FUNC(_dhcpv6c_sent_option_added_or_removed)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "dhcpv6c_sent_option_changed",
+                                            AMXO_FUNC(_dhcpv6c_sent_option_changed)), 0);
     // actions
     assert_int_equal(amxo_resolver_ftab_add(parser, "client_renew",
                                             AMXO_FUNC(_client_renew)), 0);
@@ -110,6 +113,8 @@ void resolver_add_all_functions(amxo_parser_t* parser) {
                                             AMXO_FUNC(_is_valid_ipv6)), 0);
     assert_int_equal(amxo_resolver_ftab_add(parser, "return_false",
                                             AMXO_FUNC(_return_false)), 0);
+    assert_int_equal(amxo_resolver_ftab_add(parser, "client_read_stats",
+                                            AMXO_FUNC(_client_read_stats)), 0);
     // methods
     assert_int_equal(amxo_resolver_ftab_add(parser, "Release",
                                             AMXO_FUNC(_Release)), 0);
