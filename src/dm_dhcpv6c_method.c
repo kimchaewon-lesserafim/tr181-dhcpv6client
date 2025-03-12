@@ -71,84 +71,30 @@
 #include "dm_server.h"
 #include "firewall.h"
 
-/*
-   example
-   arg = {
-      Interface = "IP.Interface.2"
-   }
- */
-int dm_client_stopped(UNUSED const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret) {
-    int retval = -1;
-    amxd_object_t* client = dm_get_client(args);
-    when_null(client, exit);
-    dm_client_dhcp_status(client, DHCPV6_ACTION_STOPPED);
-    dm_client_init(client);
-    retval = 0;
-exit:
-    amxc_var_set(int32_t, ret, retval);
-
-    return retval;
-}
-
-/*
-   example
-   arg = {
-      Interface = "IP.Interface.2"
-   }
- */
-int dm_client_started(UNUSED const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret) {
-    int retval = -1;
-    amxd_object_t* client = dm_get_client(args);
-    when_null(client, exit);
-
-    dm_client_status(client, dhcpv6c_status_error_misconfigure);
-    retval = 0;
-exit:
-    amxc_var_set(int32_t, ret, retval);
-
-    return retval;
-}
-
-/*
-   example
-   arg = {
-      Interface = "IP.Interface.2"
-   }
- */
-int dm_client_misconfigured(UNUSED const char* function_name,
-                            amxc_var_t* args,
-                            amxc_var_t* ret) {
-    int retval = -1;
-    amxd_object_t* client = dm_get_client(args);
-    when_null(client, exit);
-
-    dm_client_status(client, dhcpv6c_status_error_misconfigure);
-    dm_client_dhcp_status(client, DHCPV6_ACTION_STOPPED);
-    retval = 0;
-exit:
-    amxc_var_set(int32_t, ret, retval);
-
-    return retval;
-}
-
 int dm_client_action(UNUSED const char* function_name,
                      amxc_var_t* args,
-                     UNUSED amxc_var_t* ret) {
+                     amxc_var_t* ret) {
     int retval = -1;
     amxd_object_t* client = dm_get_client(args);
     uint32_t action = GET_UINT32(args, "Action");
 
     when_null(client, exit);
 
+    switch(action) {
+    case DHCPV6_ACTION_STARTED:
+        dm_client_status(client, dhcpv6c_status_error_misconfigure);
+        break;
+    case DHCPV6_ACTION_STOPPED:
+        dm_client_init(client);
+        break;
+    default:
+        break;
+    }
+
     dm_client_dhcp_status(client, action);
     retval = 0;
 exit:
     amxc_var_set(int32_t, ret, retval);
-
     return retval;
 }
 
@@ -165,7 +111,6 @@ amxd_status_t _Renew(amxd_object_t* object,
     when_failed_trace(status, exit, ERROR, "Failed to renew client");
 exit:
     return status;
-
 }
 
 amxd_status_t _Release(amxd_object_t* object,

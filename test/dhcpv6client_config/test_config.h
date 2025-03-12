@@ -69,6 +69,5 @@ int test_teardown(void** state);
 void test_renew(void** state);
 void test_rebound(void** state);
 void test_stop(void** state);
-void test_status(void** state);
 
 #endif // __TEST_SERVER_H__

@@ -145,15 +145,6 @@ void _dhcpv6c_sent_option_changed(const char* const event_name,
                                   void* const priv);
 
 // Datamodel methods
-int dm_client_stopped(const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
-int dm_client_started(const char* function_name,
-                      amxc_var_t* args,
-                      amxc_var_t* ret);
-int dm_client_misconfigured(const char* function_name,
-                            amxc_var_t* args,
-                            amxc_var_t* ret);
 int dm_client_action(const char* function_name,
                      amxc_var_t* args,
                      amxc_var_t* ret);

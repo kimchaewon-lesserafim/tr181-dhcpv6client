@@ -122,23 +122,9 @@ exit:
     return retval;
 }
 
-static int actions_started(UNUSED const char* interface,
+static int actions_started(const char* interface,
                            UNUSED const amxc_var_t* args) {
-    int retval = send_action(interface, DHCPV6_ACTION_STARTED);
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    retval |= amxm_execute_function(NULL, MOD_CORE, "client-started", &data, &ret);
-    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-started (%d)", retval);
-    retval |= GET_INT32(&ret, NULL);
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return retval;
+    return send_action(interface, DHCPV6_ACTION_STARTED);
 }
 
 static char* server_add(const char* interface,
@@ -210,7 +196,7 @@ exit:
     return retval;
 }
 
-static int actions_informed(UNUSED const char* interface,
+static int actions_informed(const char* interface,
                             const amxc_var_t* args) {
     char* server = server_add(interface, args);
     int retval = received_options_add(server, interface, args);
@@ -251,9 +237,7 @@ exit:
 
 static int actions_stopped(const char* interface,
                            UNUSED const amxc_var_t* args) {
-    int retval = odhcp6c_client_stopped(interface);
-    retval |= send_action(interface, DHCPV6_ACTION_STOPPED);
-    return retval;
+    return send_action(interface, DHCPV6_ACTION_STOPPED);
 }
 
 int actions_handler(const char* interface,
