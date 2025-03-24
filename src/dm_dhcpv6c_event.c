@@ -176,12 +176,10 @@ static int instance_release(UNUSED amxd_object_t* templ,
     when_null_trace(instance, exit, ERROR, "No DHCPv6 client object given to release");
     info = (client_info_t*) instance->priv;
     when_null_trace(info, exit, ERROR, "No internal data found for the client");
-    status = 0;
-    when_false(info->flags.bit.req_addr || info->flags.bit.req_pref, exit);
-    info->flags.bit.force_stop = 1;
+
+    status = dm_dhcpv6c_release_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to release client");
     dm_client_status(instance, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
-    dm_dhcpv6c_start_stop_client(info);
-    info->flags.bit.force_stop = 0;
 exit:
     return status;
 }
@@ -203,9 +201,9 @@ void _dhcpv6c_ipv6_going_down(UNUSED const char* const event_name,
     amxc_string_clean(&path);
 }
 
-void _dhcpv6c_sol_max_rt_changed(UNUSED const char* const event_name,
-                                 const amxc_var_t* const event_data,
-                                 UNUSED void* const priv) {
+void _dhcpv6c_retransmission_changed(UNUSED const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     UNUSED void* const priv) {
     amxd_object_t* retransmission_obj = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
     amxd_object_t* client = amxd_object_get_parent(retransmission_obj);
     client_info_t* info = NULL;
@@ -223,8 +221,70 @@ void _dhcpv6c_sol_max_rt_changed(UNUSED const char* const event_name,
 
     info = (client_info_t*) client->priv;
     if(enable && (strcmp(status, "Enabled") == 0)) {
-        SAH_TRACEZ_INFO(ME, "Restart the odhcp6c for the client: %s",
+        SAH_TRACEZ_INFO(ME, "Reconfigure odhcp6c for the client: %s",
                         amxd_object_get_name(client, AMXD_OBJECT_NAMED));
+        dm_dhcpv6c_start_stop_client(info);
+    }
+
+exit:
+    free(status);
+    return;
+}
+
+void _dhcpv6c_sent_option_added_or_removed(UNUSED const char* const event_name,
+                                           const amxc_var_t* const event_data,
+                                           UNUSED void* const priv) {
+    amxd_object_t* template = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    amxd_object_t* client = amxd_object_get_parent(template);
+    client_info_t* info = NULL;
+    bool option_enable = false;
+    bool client_enable = false;
+    char* status = NULL;
+
+    when_null_trace(client, exit, ERROR, "No client object found");
+    when_null_trace(client->priv, exit, ERROR, "No private data for client object found");
+
+    option_enable = GETP_BOOL(event_data, "parameters.Enable");
+    client_enable = amxd_object_get_value(bool, client, "Enable", NULL);
+    status = amxd_object_get_value(cstring_t, client, "Status", NULL);
+
+    when_true_trace(str_empty(status), exit, ERROR, "The Status parameter of [%s] is empty", amxd_object_get_name(client, AMXD_OBJECT_NAMED));
+
+    info = (client_info_t*) client->priv;
+    if(option_enable && client_enable && (strcmp(status, "Enabled") == 0)) {
+        SAH_TRACEZ_INFO(ME, "Reconfigure odhcp6c for the client: %s", amxd_object_get_name(client, AMXD_OBJECT_NAMED));
+        dm_dhcpv6c_start_stop_client(info);
+    }
+
+exit:
+    free(status);
+    return;
+}
+
+void _dhcpv6c_sent_option_changed(UNUSED const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  UNUSED void* const priv) {
+    amxd_object_t* option = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    amxd_object_t* client = amxd_object_findf(option, "^.^.");
+    client_info_t* info = NULL;
+    bool option_enable = false;
+    bool client_enable = false;
+    char* status = NULL;
+
+    when_null_trace(client, exit, ERROR, "No client object found for change of interface");
+    when_null_trace(client->priv, exit, ERROR, "No private data for client object found");
+
+    option_enable = amxd_object_get_value(bool, option, "Enable", NULL);
+    option_enable |= GETP_BOOL(event_data, "parameters.Enable.from");
+
+    client_enable = amxd_object_get_value(bool, client, "Enable", NULL);
+    status = amxd_object_get_value(cstring_t, client, "Status", NULL);
+
+    when_true_trace(str_empty(status), exit, ERROR, "The Status parameter of [%s] is empty", amxd_object_get_name(client, AMXD_OBJECT_NAMED));
+
+    info = (client_info_t*) client->priv;
+    if(option_enable && client_enable && (strcmp(status, "Enabled") == 0)) {
+        SAH_TRACEZ_INFO(ME, "Reconfigure odhcp6c for the client: %s", amxd_object_get_name(client, AMXD_OBJECT_NAMED));
         dm_dhcpv6c_start_stop_client(info);
     }
 

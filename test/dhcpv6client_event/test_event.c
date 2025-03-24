@@ -125,7 +125,7 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
 
     if((strcmp(func_name, "start-dhcpv6c") == 0)) {
         start_mod = true;
-        sol_max_rt = GET_UINT32(args, "sol_max_rt");
+        sol_max_rt = GET_UINT32(args, "SolicitMaxTimeout");
     }
 
     return rv;

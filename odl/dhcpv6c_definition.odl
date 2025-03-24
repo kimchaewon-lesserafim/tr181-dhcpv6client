@@ -222,7 +222,9 @@
              * @version V1.0
              * type string
              */
-            %persistent csv_string RequestedOptions = "23,31,32,64,65";
+            %persistent csv_string RequestedOptions = "23,31,32,64,65" {
+                on action validate call csv_values_matches_regexp "^[0-9]+$";
+            }
 
             /**
             * The DHCP client will renew its DHCP lease.
@@ -234,7 +236,7 @@
             * The DHCP client shutdown and trigger a new negotiation.
             * @version V1.0
             */
-            void "${prefix_}Release"() <!import:${name}:_Release!>;
+            void Release();
 
             /**
              * The Client will renew its DHCPv6-supplied information
@@ -255,7 +257,7 @@
              * @version V1.0
              * type command
              */
-            bool "${prefix_}Release" {
+            bool Release {
                 userflags %CWMP;
                 on action write call client_release;
                 on action read call return_false;
@@ -419,17 +421,285 @@
             * @type object
             */
             %persistent object Retransmission {
-                
+                /**
+                * Maximum delay of first solicit, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 SolicitMaxDelay{
+                    default 1;
+                }
+
+                /**
+                * Initial solicit timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 SolicitInitialTimeout{
+                    default 1;
+                }
+
                 /**
                 * Maximum solicit timeout value, expressed in seconds.
                 *
                 * @version 2.18
-                * type unsignedInt­[60:86400]
+                * type unsignedInt­[1:65535]
                 */
                 %persistent uint32 SolicitMaxTimeout{
-                    on action validate call check_range [60, 86400];
                     default 3600;
+                }
 
+                /**
+                * Initial request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RequestInitialTimeout{
+                    default 1;
+                }
+
+                /**
+                * Maximum request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RequestMaxTimeout{
+                    default 30;
+                }
+
+                /**
+                * Maximum request retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RequestMaxRetry{
+                    default 10;
+                }
+
+                /**
+                * Maximum delay of first confirm, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 ConfirmMaxDelay{
+                    default 1;
+                }
+
+                /**
+                * Initial confirm timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ConfirmInitialTimeout{
+                    default 1;
+                }
+
+                /**
+                * Maximum confirm timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 ConfirmMaxTimeout{
+                    default 4;
+                }
+
+                /**
+                * Maximum confirm duration, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 ConfirmMaxDuration{
+                    default 10;
+                }
+
+                /**
+                * Initial renew timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RenewInitialTimeout{
+                    default 10;
+                }
+
+                /**
+                * Maximum renew timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RenewMaxTimeout{
+                    default 600;
+                }
+
+                /**
+                * Initial rebind timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 RebindInitialTimeout{
+                    default 10;
+                }
+
+                /**
+                * Maximum rebind timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 RebindMaxTimeout{
+                    default 600;
+                }
+
+                /**
+                * Maximum delay of first information-request, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[0:255]
+                */
+                %persistent uint32 InformationRequestMaxDelay{
+                    default 1;
+                }
+
+                /**
+                * Initial information-request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 InformationRequestInitialTimeout{
+                    default 1;
+                }
+
+                /**
+                * Maximum information-request timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:65535]
+                */
+                %persistent uint32 InformationRequestMaxTimeout{
+                    default 3600;
+                }
+
+                /**
+                * Initial release timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReleaseInitialTimeout{
+                    default 1;
+                }
+
+                /**
+                * Maximum release retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReleaseMaxAttempts{
+                    default 4;
+                }
+
+                /**
+                * Initial decline timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 DeclineInitialTimeout{
+                    default 1;
+                }
+
+                /**
+                * Maximum decline retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 DeclineMaxAttempts{
+                    default 4;
+                }
+
+                /**
+                * Initial reconfigure timeout value, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReconfigureInitialTimeout{
+                    default 2;
+                }
+
+                /**
+                * Maximum reconfigure retry attempts.
+                *
+                * @version 2.18
+                * type unsignedInt­[1:255]
+                */
+                %persistent uint32 ReconfigureMaxAttempts{
+                    default 8;
+                }
+
+                /**
+                * Maximum hop count in a relay-forward message.
+                *
+                * @version 2.18
+                * type unsignedInt­
+                */
+                %persistent uint32 HopCountLimit{
+                    default 32;
+                }
+
+                /**
+                * Default information refresh time, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 InformationRefreshTime{
+                    default 86400;
+                }
+
+                /**
+                * Minimum information refresh time, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 MinInformationRefreshTime{
+                    default 600;
+                }
+
+                /**
+                * Maximum required time to wait for a response, expressed in seconds.
+                *
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 MaxWaitTime{
+                    default 60;
+                }
+
+                /**
+                * The Randomization factor for the retransmission timeout, in ms, as defined in [Section 15 Reliability of Client-Initiated Message Exchanges/RFC8415].
+                * E.g. a timeout of 1000ms with a randomization of 100 will end up between 900 and 1100 ms.
+                * 
+                * @version 2.18
+                * type unsignedInt
+                */
+                %persistent uint32 TimeoutRandomize{
+                    default 100;
                 }
             }
 
@@ -646,15 +916,28 @@
                     (contains("parameters.RequestAddresses") or
                     contains("parameters.RequestPrefixes") or
                     contains("parameters.Enable") or
-                    contains("parameters.DSCP"))';
+                    contains("parameters.DSCP") or
+                    contains("parameters.RequestedOptions"))';
+    
+    on event "dm:object-changed" call dhcpv6c_retransmission_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$"';
+
+    on event "dm:instance-added" call dhcpv6c_sent_option_added_or_removed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.$"';
+
+    on event "dm:instance-removed" call dhcpv6c_sent_option_added_or_removed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.$"';
+
+    on event "dm:object-changed" call dhcpv6c_sent_option_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.[0-9]+\.$"';
+
+    on event "dm:object-changed" call dhcpv6c_interface_changed
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
+                    contains("parameters.Interface")';
     
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
-
-    on event "dm:object-changed" call dhcpv6c_sol_max_rt_changed
-        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$" and
-                    contains("parameters.SolicitMaxTimeout")';
     
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';

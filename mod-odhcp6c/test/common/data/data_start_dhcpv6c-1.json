@@ -9,7 +9,33 @@
         { "Tag" : "500", "Value" : "00020001" }
     ],
     "ifname" : "eth0",
-    "sol_max_rt" : "120",
-    "dscp" : "0"
-    }
-}
+    "dscp" : "0",
+    "ConfirmInitialTimeout" : "1",
+    "ConfirmMaxDelay" : "1",
+    "ConfirmMaxDuration" : "10",
+    "ConfirmMaxTimeout" : "4",
+    "DeclineInitialTimeout" : "1",
+    "DeclineMaxAttempts" : "4",
+    "HopCountLimit" : "32",
+    "InformationRefreshTime" : "86400",
+    "InformationRequestInitialTimeout" : "1",
+    "InformationRequestMaxDelay" : "1",
+    "InformationRequestMaxTimeout" : "3600",
+    "MaxWaitTime" : "60",
+    "MinInformationRefreshTime" : "600",
+    "RebindInitialTimeout" : "10",
+    "RebindMaxTimeout" : "600",
+    "ReconfigureInitialTimeout" : "2",
+    "ReconfigureMaxAttempts" : "8",
+    "ReleaseInitialTimeout" : "1",
+    "ReleaseMaxAttempts" : "4",
+    "RenewInitialTimeout" : "10",
+    "RenewMaxTimeout" : "600",
+    "RequestInitialTimeout" : "1",
+    "RequestMaxRetry" : "10",
+    "RequestMaxTimeout" : "30",
+    "SolicitInitialTimeout" : "1",
+    "SolicitMaxDelay" : "1",
+    "SolicitMaxTimeout" : "120",
+    "TimeoutRandomize" : "100"
+ }

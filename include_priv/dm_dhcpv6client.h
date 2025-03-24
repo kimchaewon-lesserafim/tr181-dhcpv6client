@@ -74,7 +74,8 @@ extern "C"
 // utility functions
 //
 void dm_dhcpv6c_start_stop_client(client_info_t* info);
-void dm_dhcpv6c_renew_client(client_info_t* info);
+int dm_dhcpv6c_renew_client(client_info_t* info);
+int dm_dhcpv6c_release_client(client_info_t* info);
 
 // Action handlers
 amxd_status_t _dhcpv6c_check_is_empty_or_in(amxd_object_t* object,
@@ -139,9 +140,15 @@ void _dhcpv6c_timer_changed(const char* const event_name,
 void _dhcpv6c_ipv6_going_down(const char* const event_name,
                               const amxc_var_t* const event_data,
                               void* const priv);
-void _dhcpv6c_sol_max_rt_changed(const char* const event_name,
-                                 const amxc_var_t* const event_data,
-                                 void* const priv);
+void _dhcpv6c_retransmission_changed(const char* const event_name,
+                                     const amxc_var_t* const event_data,
+                                     void* const priv);
+void _dhcpv6c_sent_option_added_or_removed(const char* const event_name,
+                                           const amxc_var_t* const event_data,
+                                           void* const priv);
+void _dhcpv6c_sent_option_changed(const char* const event_name,
+                                  const amxc_var_t* const event_data,
+                                  void* const priv);
 
 // Datamodel methods
 int dm_client_stopped(const char* function_name,

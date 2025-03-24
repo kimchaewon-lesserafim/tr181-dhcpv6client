@@ -92,7 +92,6 @@ static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
 static char* exp_func_name = NULL;
-static bool exp_restart = false;
 int __wrap_amxm_execute_function(const char* const shared_object_name,
                                  const char* const module_name,
                                  const char* const func_name,
@@ -118,7 +117,10 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
-        const char* exp_args = "Interface:Device.IP.Interface.2.";
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
+        assert_string_equal(exp_args, str_args);
+    } else if(strcmp(func_name, "release-dhcpv6c") == 0) {
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
@@ -154,10 +156,6 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
         amxc_var_dump(args, STDOUT_FILENO);
         // Assert here
         assert_string_equal(func_name, " unknown-function ");
-    }
-    if(exp_restart) {
-        exp_restart = false;
-        exp_func_name = "start-dhcpv6c";
     }
 exit:
     free(str_args);
@@ -278,34 +276,53 @@ void test_method_client_misconfigured(UNUSED void** state) {
 }
 
 void test_method_client_renew(UNUSED void** state) {
-    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    client_info_t* info = NULL;
     amxc_var_t retval;
     amxc_var_t args;
+
+    assert_non_null(client);
+    info = (client_info_t*) client->priv;
+    assert_non_null(info);
 
     amxc_var_init(&args);
     amxc_var_init(&retval);
 
+    // Client not started
+    info->flags.bit.client_started = false;
+    assert_int_equal(_Renew(client, NULL, &args, &retval), amxd_status_unknown_error);
 
+    // Client started
+    info->flags.bit.client_started = true;
     exp_func_name = "renew-dhcpv6c";
-
-    assert_int_equal(_Renew(template, NULL, &args, &retval), amxd_status_ok);
+    assert_int_equal(_Renew(client, NULL, &args, &retval), amxd_status_ok);
 
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
 }
 
 void test_method_client_release(UNUSED void** state) {
-    amxd_object_t* template = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    client_info_t* info = NULL;
     amxc_var_t retval;
     amxc_var_t args;
+
+    assert_non_null(client);
+    info = (client_info_t*) client->priv;
+    assert_non_null(info);
 
     amxc_var_init(&args);
     amxc_var_init(&retval);
 
-    exp_func_name = "stop-dhcpv6c";
-    exp_restart = true;
+    // Client not started
+    info->flags.bit.client_started = false;
+    assert_int_equal(_Release(client, NULL, &args, &retval), amxd_status_unknown_error);
 
-    assert_int_equal(_Release(template, NULL, &args, &retval), amxd_status_ok);
+    // Client started
+    info->flags.bit.client_started = true;
+    exp_func_name = "release-dhcpv6c";
+    assert_int_equal(_Release(client, NULL, &args, &retval), amxd_status_ok);
+
 
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
