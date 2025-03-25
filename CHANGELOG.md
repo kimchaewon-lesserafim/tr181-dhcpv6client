@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.0.0 - 2025-03-25(14:07:21 +0000)
+
+### Other
+
+- [dhcpv6 client] DHCP status should be displayed in DM
+
 ## Release v3.2.0 - 2025-03-21(13:11:14 +0000)
 
 ### Other
