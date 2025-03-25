@@ -122,17 +122,11 @@ amxd_status_t _client_renew(amxd_object_t* object,
     client_info_t* info = (client_info_t*) object->priv;
     when_null_trace(info, exit, ERROR, "No private data linked to the client");
 
-    status = amxd_status_ok;
-    renew_enabled = amxc_var_dyncast(bool, args);
-    when_false(renew_enabled, exit);
+    renew_enabled = GET_BOOL(args, NULL);
+    when_false_status(renew_enabled, exit, status = amxd_status_ok);
 
-    if(!info->flags.bit.enable || (!info->flags.bit.req_addr && !info->flags.bit.req_pref)) {
-        // Do nothing if DHCPv6 client is disabled
-        SAH_TRACEZ_INFO(ME, "func renew disabled");
-    } else {
-        dm_dhcpv6c_renew_client(info);
-    }
-
+    status = dm_dhcpv6c_renew_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to renew client");
 exit:
     amxc_var_set(int32_t, retval, ret);
     return status;
@@ -141,12 +135,12 @@ exit:
 amxd_status_t _client_release(amxd_object_t* object,
                               UNUSED amxd_param_t* param,
                               amxd_action_t reason,
-                              const amxc_var_t* const args,
+                              UNUSED const amxc_var_t* const args,
                               amxc_var_t* const retval,
                               UNUSED void* priv) {
     int ret = 1;
     amxd_status_t status = amxd_status_unknown_error;
-    bool renew_enabled = false;
+    bool release_enabled = false;
 
     if(reason != action_param_write) {
         return amxd_status_function_not_implemented;
@@ -155,21 +149,12 @@ amxd_status_t _client_release(amxd_object_t* object,
     client_info_t* info = (client_info_t*) object->priv;
     when_null_trace(info, exit, ERROR, "No private dat link to the client");
 
-    status = amxd_status_ok;
-    renew_enabled = amxc_var_dyncast(bool, args);
-    when_false(renew_enabled, exit);
+    release_enabled = GET_BOOL(args, NULL);
+    when_false_status(release_enabled, exit, status = amxd_status_ok);
 
-    if(!info->flags.bit.enable || (!info->flags.bit.req_addr && !info->flags.bit.req_pref)) {
-        // Do nothing if DHCPv6 client is disabled
-        SAH_TRACEZ_INFO(ME, "func release disabled");
-    } else {
-        info->flags.bit.force_stop = 1;
-        dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
-        dm_dhcpv6c_start_stop_client(info);
-        info->flags.bit.force_stop = 0;
-        dm_dhcpv6c_start_stop_client(info);
-    }
-
+    status = dm_dhcpv6c_release_client(info);
+    when_failed_trace(status, exit, ERROR, "Failed to release client");
+    dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
 exit:
     amxc_var_set(int32_t, retval, ret);
     return status;
@@ -189,7 +174,7 @@ static void read_statistics(amxd_object_t* client_object, amxc_var_t* ret) {
     info = (client_info_t*) client_object->priv;
     when_null_trace(info, exit, ERROR, "Cannot get private data from client object");
 
-    when_false(info->flags.bit.enable, exit);
+    when_false(info->flags.bit.enable && info->flags.bit.client_started, exit);
 
     module = GET_CHAR(amxd_object_get_param_value(client_object, "Controller"), NULL);
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
