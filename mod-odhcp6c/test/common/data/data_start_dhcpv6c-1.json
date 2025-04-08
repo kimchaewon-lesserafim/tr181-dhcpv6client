@@ -10,6 +10,7 @@
     ],
     "ifname" : "eth0",
     "dscp" : "0",
+    "ReleaseOnExit": true,
     "ConfirmInitialTimeout" : "1",
     "ConfirmMaxDelay" : "1",
     "ConfirmMaxDuration" : "10",

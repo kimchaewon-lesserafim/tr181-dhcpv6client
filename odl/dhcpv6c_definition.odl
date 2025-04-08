@@ -341,6 +341,13 @@
             }
 
             /**
+             * Enables or disables transmission of a RELEASE message when the plugin is stopped.
+             * 
+             * type boolean
+             */
+            %protected %persistent bool ReleaseOnExit = true;
+
+            /**
              * This is a transitory table that lists the discovered DHCPv6 servers
              * (it does not model a local DHCP server). Table entries are automatically
              * created to correspond with these servers. However, it is a local matter
@@ -956,7 +963,8 @@
                     contains("parameters.AuthenticationProtocol") or
                     contains("parameters.AuthenticationToken") or
                     contains("parameters.DSCP") or
-                    contains("parameters.RequestedOptions"))';
+                    contains("parameters.RequestedOptions") or
+                    contains("parameters.ReleaseOnExit"))';
     
     on event "dm:object-changed" call dhcpv6c_retransmission_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$"';
@@ -969,10 +977,6 @@
 
     on event "dm:object-changed" call dhcpv6c_sent_option_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.SentOption\.[0-9]+\.$"';
-
-    on event "dm:object-changed" call dhcpv6c_interface_changed
-        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
-                    contains("parameters.Interface")';
 
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and

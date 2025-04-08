@@ -104,6 +104,7 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
  */
 void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     bool should_start = true;
+    bool release_exit = true;
     const char* module = NULL;
     const char* reqopts = NULL;
     const char* auth_protocol = NULL;
@@ -127,6 +128,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
     auth_protocol = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationProtocol"), NULL);
     auth_token = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationToken"), NULL);
+    release_exit = amxd_object_get_value(bool, info->obj, "ReleaseOnExit", NULL);
 
     retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
     when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
@@ -144,6 +146,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
     amxc_var_add_key(cstring_t, &data, "AuthenticationProtocol", auth_protocol);
     amxc_var_add_key(cstring_t, &data, "AuthenticationToken", auth_token);
+    amxc_var_add_key(bool, &data, "ReleaseOnExit", release_exit);
 
     if(should_start) {
         dm_dhcpv6c_add_sent_options(info->obj, &data);

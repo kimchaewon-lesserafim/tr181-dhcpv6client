@@ -168,6 +168,10 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
     amxc_array_append_data(&cmd, (void*) "-f");
     amxc_array_append_data(&cmd, (void*) "-E");
 
+    if(GET_BOOL(odhcp6c->latest_args, "ReleaseOnExit") == false) {
+        amxc_array_append_data(&cmd, (void*) "-k");
+    }
+
     if(GET_BOOL(odhcp6c->latest_args, "RequestAddresses") == false) {
         amxc_array_append_data(&cmd, (void*) "-N");
         amxc_array_append_data(&cmd, (void*) "none");
@@ -474,6 +478,7 @@ static void update_args(odhcp6c_t* odhcp6c) {
     uint32_t dscp = GET_UINT32(odhcp6c->latest_args, "dscp");
     bool request_addresses = GET_BOOL(odhcp6c->latest_args, "RequestAddresses");
     bool request_prefixes = GET_BOOL(odhcp6c->latest_args, "RequestPrefixes");
+    bool release_exit = GET_BOOL(odhcp6c->latest_args, "ReleaseOnExit");
     const char* request_option = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
     const char* auth_protocol = GET_CHAR(odhcp6c->latest_args, "AuthenticationProtocol");
     const char* auth_token = GET_CHAR(odhcp6c->latest_args, "AuthenticationToken");
@@ -491,6 +496,7 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_add_key(cstring_t, &args, "auth_protocol", auth_protocol);
     amxc_var_add_key(cstring_t, &args, "auth_token", auth_token);
     amxc_var_add_key(bool, &args, "opt_strict", true);
+    amxc_var_add_key(bool, &args, "release", release_exit);
 
     req_opt = amxc_var_add_key(amxc_llist_t, &args, "opt_requested", NULL);
     if(!str_empty(request_option)) {
