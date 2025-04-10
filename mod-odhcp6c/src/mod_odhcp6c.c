@@ -167,6 +167,7 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
     amxc_array_append_data(&cmd, (void*) "-v");
     amxc_array_append_data(&cmd, (void*) "-f");
     amxc_array_append_data(&cmd, (void*) "-E");
+    amxc_array_append_data(&cmd, (void*) "-D");
 
     if(GET_BOOL(odhcp6c->latest_args, "ReleaseOnExit") == false) {
         amxc_array_append_data(&cmd, (void*) "-k");
