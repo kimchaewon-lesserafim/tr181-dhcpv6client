@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.0.1 - 2025-04-10(10:24:09 +0000)
+
+### Other
+
+- [DHCPv6 client] Make sending DHCP release when client stops configurable
+
 ## Release v4.0.0 - 2025-03-25(14:07:21 +0000)
 
 ### Other
