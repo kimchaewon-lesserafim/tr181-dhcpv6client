@@ -133,21 +133,10 @@ static void odhcp6c_free_array_item(amxc_array_it_t* it) {
 
 static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
     int retval = -1;
-    uint32_t index = 0;
-    size_t nr_sent_opts = 0;
-    size_t nr_args = 0;
     amxc_array_t cmd;
-    amxc_array_t array_opts;
     const char* ifname = NULL;
-    uint32_t sol_max_rt = 0;
-    const char* req_options = NULL;
-    amxc_string_t sol_max_arg;
-    amxc_string_t dscp_arg;
 
     amxc_array_init(&cmd, 0);
-    amxc_string_init(&sol_max_arg, 0);
-    amxc_string_init(&dscp_arg, 0);
-    amxc_array_init(&array_opts, 0);
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input value");
     when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
@@ -156,48 +145,12 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
     ifname = GET_CHAR(odhcp6c->latest_args, "ifname");
     when_null_trace(ifname, exit, ERROR, "Could not find the odhcp ifname");
 
-    odhcp6c_set_sent_options(GETP_ARG(odhcp6c->latest_args, "SentOption"), &array_opts);
-    nr_sent_opts = amxc_array_size(&array_opts);
-
-    req_options = GET_CHAR(odhcp6c->latest_args, "RequestedOptions");
-    nr_args = 11 + 2 * nr_sent_opts + (str_empty(req_options) ? 0 : 2);
-    amxc_array_grow(&cmd, nr_args);
-
     amxc_array_append_data(&cmd, (void*) "odhcp6c");
-    amxc_array_append_data(&cmd, (void*) "-v");
-    amxc_array_append_data(&cmd, (void*) "-f");
-    amxc_array_append_data(&cmd, (void*) "-E");
-    amxc_array_append_data(&cmd, (void*) "-D");
-
-    if(GET_BOOL(odhcp6c->latest_args, "ReleaseOnExit") == false) {
-        amxc_array_append_data(&cmd, (void*) "-k");
-    }
-
-    if(GET_BOOL(odhcp6c->latest_args, "RequestAddresses") == false) {
-        amxc_array_append_data(&cmd, (void*) "-N");
-        amxc_array_append_data(&cmd, (void*) "none");
-    }
-    if(GET_BOOL(odhcp6c->latest_args, "RequestPrefixes")) {
-        amxc_array_append_data(&cmd, (void*) "-P0");
-    }
-    sol_max_rt = GET_UINT32(odhcp6c->latest_args, "SolicitMaxTimeout");
-    if(sol_max_rt > 0) {
-        amxc_string_setf(&sol_max_arg, "-t%u", sol_max_rt);
-        amxc_array_append_data(&cmd, (void*) amxc_string_get(&sol_max_arg, 0));
-    }
-    amxc_string_setf(&dscp_arg, "-C%u", GET_UINT32(odhcp6c->latest_args, "dscp"));
-    amxc_array_append_data(&cmd, (void*) amxc_string_get(&dscp_arg, 0));
-    amxc_array_append_data(&cmd, (void*) "-R");
-    if(!str_empty(req_options)) {
-        amxc_array_append_data(&cmd, (void*) "-r");
-        amxc_array_append_data(&cmd, (void*) req_options);
-    }
-    while(nr_sent_opts > 0) {
-        amxc_array_append_data(&cmd, (void*) "-x");
-        amxc_array_append_data(&cmd, amxc_array_get_data_at(&array_opts, index));
-        index++;
-        nr_sent_opts--;
-    }
+    amxc_array_append_data(&cmd, (void*) "-v"); // Enable verbose mode
+    amxc_array_append_data(&cmd, (void*) "-E"); // Enable ubus event
+    amxc_array_append_data(&cmd, (void*) "-R"); // Enable strict options mode (only the specified options will be sent)
+    amxc_array_append_data(&cmd, (void*) "-f"); // Disable FQDN option
+    amxc_array_append_data(&cmd, (void*) "-D"); // Force stateful mode (to follow RFC8415)
 
     /* Interface name should always be last */
     amxc_array_append_data(&cmd, (void*) ifname);
@@ -205,10 +158,7 @@ static int odhcp6c_start_process(odhcp6c_t* odhcp6c) {
     when_false_trace(retval == 0, exit, ERROR, "Failed to start the subproc");
     SAH_TRACEZ_INFO(ME, "amxp_subproc_astart (odhcp6c %s, pid %d) ret %d", ifname, odhcp6c->subproc->pid, retval);
 exit:
-    amxc_string_clean(&sol_max_arg);
-    amxc_string_clean(&dscp_arg);
     amxc_array_clean(&cmd, NULL);
-    amxc_array_clean(&array_opts, odhcp6c_free_array_item);
     return retval;
 }
 
@@ -496,7 +446,6 @@ static void update_args(odhcp6c_t* odhcp6c) {
     amxc_var_add_key(uint32_t, &args, "req_prefixes", request_prefixes ? 0 : NO_IA_PD);
     amxc_var_add_key(cstring_t, &args, "auth_protocol", auth_protocol);
     amxc_var_add_key(cstring_t, &args, "auth_token", auth_token);
-    amxc_var_add_key(bool, &args, "opt_strict", true);
     amxc_var_add_key(bool, &args, "release", release_exit);
 
     req_opt = amxc_var_add_key(amxc_llist_t, &args, "opt_requested", NULL);
