@@ -82,6 +82,7 @@ extern "C"
 #include <amxd/amxd_object_event.h>
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_action.h>
+#include <amxd/amxd_path.h>
 #include <amxb/amxb.h>
 #include <amxo/amxo.h>
 #include <amxm/amxm.h>

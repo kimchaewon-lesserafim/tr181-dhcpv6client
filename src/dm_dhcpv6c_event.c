@@ -188,12 +188,18 @@ void _dhcpv6c_ipv6_going_down(UNUSED const char* const event_name,
                               const amxc_var_t* const event_data,
                               UNUSED void* const priv) {
     amxc_string_t path;
+    amxd_path_t interface_path;
+    const char* interface = GET_CHAR(event_data, "Interface");
 
     amxc_string_init(&path, 0);
 
-    if(!str_empty(GET_CHAR(event_data, "Interface"))) {
-        amxc_string_setf(&path, "[Interface=='Device.%s' && Enable==true].", GET_CHAR(event_data, "Interface"));
+    if(!str_empty(interface)) {
+        SAH_TRACEZ_INFO(ME, "IPv6 was disabled for interface %s", interface);
+        amxd_path_init(&interface_path, interface);
+        amxc_string_setf(&path, "[Interface=='Device.%s' && Enable==true].", amxd_path_get(&interface_path, 0));
+        amxd_path_clean(&interface_path);
     } else {
+        SAH_TRACEZ_INFO(ME, "IPv6 disabled globally");
         amxc_string_setf(&path, "[Enable==true].");
     }
 
