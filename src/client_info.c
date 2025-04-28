@@ -99,6 +99,7 @@ static bool client_handle_timer(client_info_t* info, bool start) {
         // directly shutdown if timer == 0
         if(time == 0) {
             SAH_TRACEZ_INFO(ME, "Directly stopped");
+            dhcpv6c_delay_stop_phys_down(NULL, info);
             ret = false;
         }
         // otherwise, never shutdown
@@ -184,7 +185,7 @@ static void client_ra_up_netmodel_cb(UNUSED const char* sig_name,
 
     if(info->ra_info.flags.bit.up_flag & !flag_up) {
         info->timer_flags.bit.r_ra_up = 1;
-        client_handle_timer(info, true);
+        when_true(client_handle_timer(info, true), exit);
     } else {
         info->timer_flags.bit.r_ra_up = 0;
         client_handle_timer(info, false);
