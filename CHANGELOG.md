@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.1.1 - 2025-04-28(15:14:19 +0000)
+
+### Other
+
+- [IPv6] No DHCPv6 release sent when disabling IPv6 on WAN interface
+
 ## Release v4.1.0 - 2025-04-15(08:55:47 +0000)
 
 ### Other
