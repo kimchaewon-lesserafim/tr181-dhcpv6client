@@ -300,7 +300,11 @@ static int odhcp6c_stop(odhcp6c_t* odhcp6c) {
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp input parameter");
     when_null_trace(odhcp6c->subproc, exit, ERROR, "Could not find the odhcp subproc");
-    when_false_trace(amxp_subproc_is_running(odhcp6c->subproc), exit, ERROR, "trying to stop the subproc, but the subproc is not running");
+    if(!amxp_subproc_is_running(odhcp6c->subproc)) {
+        SAH_TRACEZ_WARNING(ME, "Trying to stop the subproc, but the subproc is not running");
+        odhcp6c->state = ODHCP_STOPPED;
+        goto exit;
+    }
 
     odhcp6c->state = ODHCP_STOPPING;
 
