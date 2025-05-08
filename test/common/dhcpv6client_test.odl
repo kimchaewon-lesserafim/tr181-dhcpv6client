@@ -10,7 +10,7 @@
     ];
     module-client-dir = "../../output/x86_64-linux-gnu";
     fw-directory = "../../output/x86_64-linux-gnu";
-    prefix_ = "";
+    global_vendor_prefix_ = "";
 }
 
 include "dhcpv6c_definition.odl";

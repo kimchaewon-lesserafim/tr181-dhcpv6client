@@ -778,7 +778,7 @@
             /**
              * Timing information send to the IPV6 Client
              */
-            %read-only object '${prefix_}Config'{
+            %read-only object '${global_vendor_prefix_}Config'{
                 /**
                  * Last time T1 was send
                  */
