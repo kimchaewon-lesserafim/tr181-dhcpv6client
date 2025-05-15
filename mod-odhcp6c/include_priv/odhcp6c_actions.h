@@ -89,7 +89,7 @@ enum action_t {
     DHCPV6_ACTION_NB
 };
 
-int actions_handler(const char* interface,
+int actions_handler(const char* client,
                     const char* action,
                     const amxc_var_t* args);
 int send_action(const char* duid, enum action_t action);

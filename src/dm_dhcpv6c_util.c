@@ -138,7 +138,7 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
 
     amxd_object_get_params(retransmission_obj, &data, amxd_dm_access_public);
-    amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
+    amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
     amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
     amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
     amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
@@ -197,8 +197,7 @@ int dm_dhcpv6c_renew_client(client_info_t* info) {
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
-    amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
+    amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
 
     retval = amxm_execute_function(module, module, "renew-dhcpv6c", &data, &result);
     when_failed_trace(retval, exit, ERROR, "Mod %s, renew-dhcpv6c returned %d", module, retval);
@@ -227,8 +226,7 @@ int dm_dhcpv6c_release_client(client_info_t* info) {
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", info->intf_path);
-    amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
+    amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
 
     retval = amxm_execute_function(module, module, "release-dhcpv6c", &data, &result);
     when_failed_trace(retval, exit, ERROR, "Mod %s, release-dhcpv6c returned %d", module, retval);

@@ -125,6 +125,7 @@ typedef struct _client_info {
     char* mac_addr;
     char* intf_name;
     char* intf_path;
+    char* client_path;
     int32_t time;
     union {
         uint8_t all_flags;

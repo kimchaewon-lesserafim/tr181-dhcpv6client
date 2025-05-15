@@ -180,7 +180,7 @@ static void read_statistics(amxd_object_t* client_object, amxc_var_t* ret) {
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
     amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &params, "Interface", info->intf_path);
+    amxc_var_add_key(cstring_t, &params, "Client", info->client_path);
 
     retval = amxm_execute_function(module, module, "get-statistics", &params, ret);
     when_failed_trace(retval, exit, ERROR, "Mod %s, get-statistics returned %d", module, retval);

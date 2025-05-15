@@ -1,6 +1,6 @@
 {
     "Enable" : true,
-    "Interface" : "Device.IP.Interface.2",
+    "Client" :"DHCPv6Client.Client.1",
     "RequestAddresses" : false,
     "RequestPrefixes" : true,
     "RequestedOptions" : "31",

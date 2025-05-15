@@ -158,7 +158,7 @@ void test_renew(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_TIMING);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
@@ -238,7 +238,7 @@ void test_rebound(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_REBOUND);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
@@ -278,7 +278,7 @@ void test_stop(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_STOPPED);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");

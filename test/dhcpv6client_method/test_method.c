@@ -120,17 +120,17 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
+        const char* exp_args = "Client:DHCPv6Client.Client.1";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "release-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
+        const char* exp_args = "Client:DHCPv6Client.Client.1";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
-            "Interface:Device.IP.Interface.2,RequestedOptions:23,31";
+            "Client:DHCPv6Client.Client.1,RequestedOptions:23,31";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "stop-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
+        const char* exp_args = "ifname:eth0,Client:DHCPv6Client.Client.1";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "odhcp6c-script") == 0) {
         const char* exp_args = "action:started";
@@ -207,7 +207,7 @@ void test_method_client_action(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(cstring_t, &args, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &args, "Action", DHCPV6_ACTION_STARTED);
 
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
@@ -286,7 +286,7 @@ void test_method_client_action(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.0");
+    amxc_var_add_key(cstring_t, &args, "Client", "DHCPv6Client.Client.0");
     amxc_var_add_key(uint32_t, &args, "Action", DHCPV6_ACTION_STARTED);
 
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), -1);

@@ -85,7 +85,7 @@ typedef enum odhcp_state {
 } odhcp_state_t;
 
 typedef struct {
-    char* interface;
+    char* client;
     char* path;
     amxb_bus_ctx_t* bus;
     amxp_subproc_t* subproc; // started process

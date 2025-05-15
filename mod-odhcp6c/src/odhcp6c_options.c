@@ -78,10 +78,10 @@
 typedef struct {
     const char* odhcp6c_name;
     uint32_t nr;
-    amxc_string_t* (*convert)(const char* interface, uint32_t opt, amxc_var_t* value);
+    amxc_string_t* (*convert)(const char* client, uint32_t opt, amxc_var_t* value);
 } odhcp6c_name_conv_t;
 
-static amxc_string_t* option_cnv_str2hexstr(UNUSED const char* interface,
+static amxc_string_t* option_cnv_str2hexstr(UNUSED const char* client,
                                             UNUSED uint32_t opt,
                                             amxc_var_t* value) {
     const char* string = amxc_var_constcast(cstring_t, amxc_var_get_first(value));
@@ -95,7 +95,7 @@ exit:
     return str_value;
 }
 
-static amxc_string_t* domains_str2hexstr(UNUSED const char* interface,
+static amxc_string_t* domains_str2hexstr(UNUSED const char* client,
                                          uint32_t opt,
                                          amxc_var_t* value) {
     amxc_string_t* hexstr = NULL;
@@ -124,7 +124,7 @@ exit:
     return hexstr;
 }
 
-static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED const char* interface,
+static amxc_string_t* option_cnv_ipv6_2hexstr(UNUSED const char* client,
                                               UNUSED uint32_t opt,
                                               amxc_var_t* value) {
     struct in6_addr buf;
@@ -148,7 +148,7 @@ end_loop:
     return result;
 }
 
-static amxc_string_t* option_3_str2hexstr(const char* interface,
+static amxc_string_t* option_3_str2hexstr(const char* client,
                                           UNUSED uint32_t opt,
                                           amxc_var_t* value) {
     amxc_string_t* result = NULL;
@@ -182,12 +182,12 @@ static amxc_string_t* option_3_str2hexstr(const char* interface,
     if(nr > 0) {
         amxc_string_prependf(result, "00000001%08X%08X", t1,
                              t2);
-        send_action(interface, DHCPV6_ACTION_TIMING);
+        send_action(client, DHCPV6_ACTION_TIMING);
     }
     return result;
 }
 
-static amxc_string_t* option_25_str2hexstr(const char* interface,
+static amxc_string_t* option_25_str2hexstr(const char* client,
                                            UNUSED uint32_t opt,
                                            amxc_var_t* value) {
     amxc_string_t* result = NULL;
@@ -222,7 +222,7 @@ static amxc_string_t* option_25_str2hexstr(const char* interface,
     if(nr > 0) {
         amxc_string_prependf(result, "00000001%08X%08X", t1,
                              t2);
-        send_action(interface, DHCPV6_ACTION_TIMING);
+        send_action(client, DHCPV6_ACTION_TIMING);
     }
     return result;
 }
@@ -240,7 +240,7 @@ static odhcp6c_name_conv_t names[] = {
     { NULL, 0, NULL }
 };
 
-static bool received_option_keyword(const char* interface,
+static bool received_option_keyword(const char* client,
                                     const char* key,
                                     amxc_var_t* value,
                                     uint32_t* tag,
@@ -250,7 +250,7 @@ static bool received_option_keyword(const char* interface,
     while(opt->odhcp6c_name != NULL) {
         if(strcmp(key, opt->odhcp6c_name) == 0) {
             *tag = opt->nr;
-            *ret = opt->convert(interface, opt->nr, value);
+            *ret = opt->convert(client, opt->nr, value);
             converted = true;
             break;
         }
@@ -260,7 +260,7 @@ static bool received_option_keyword(const char* interface,
 }
 
 int received_options_add(const char* server,
-                         const char* interface,
+                         const char* client,
                          const amxc_var_t* args) {
     int retval = -1;
     amxc_var_t data;
@@ -270,7 +270,7 @@ int received_options_add(const char* server,
     amxc_var_init(&data);
     amxc_var_init(&ret);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
+    amxc_var_add_key(cstring_t, &data, "Client", client);
     amxc_var_add_key(cstring_t, &data, "Server", server);
     var_opts = amxc_var_add_key(amxc_llist_t, &data, "ReceivedOption", NULL);
     amxc_var_for_each(var, args) {
@@ -295,7 +295,7 @@ int received_options_add(const char* server,
                 amxc_var_add_key(cstring_t, option, "Value", value);
                 SAH_TRACEZ_INFO(ME, "%s, value '%s'", key, value);
             }
-        } else if(received_option_keyword(interface, key, var, &option_nr, &conv_value)) {
+        } else if(received_option_keyword(client, key, var, &option_nr, &conv_value)) {
             if(amxc_string_is_empty(conv_value) == true) {
                 SAH_TRACEZ_INFO(ME, "%s, option %u, value empty -> skip", key,
                                 option_nr);

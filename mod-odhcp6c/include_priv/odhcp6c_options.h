@@ -77,7 +77,7 @@ extern "C" {
 #endif
 
 int received_options_add(const char* server,
-                         const char* interface,
+                         const char* client,
                          const amxc_var_t* args);
 
 #ifdef __cplusplus

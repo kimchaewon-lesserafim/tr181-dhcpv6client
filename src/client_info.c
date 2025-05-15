@@ -401,6 +401,7 @@ void client_info_create(amxd_object_t* obj) {
     info = (client_info_t*) calloc(1, sizeof(client_info_t));
     obj->priv = info;
     info->obj = obj;
+    info->client_path = amxd_object_get_path(obj, AMXD_OBJECT_INDEXED);
     info->mac_addr = NULL;
     info->intf_path = NULL;
     info->flags.all_flags = 0;
@@ -457,6 +458,7 @@ void client_info_clear(client_info_t* info) {
         info->obj->priv = NULL;
     }
 
+    free(info->client_path);
     free(info->intf_name);
     free(info->intf_path);
     free(info->mac_addr);

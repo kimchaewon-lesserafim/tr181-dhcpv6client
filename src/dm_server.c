@@ -83,7 +83,7 @@ exit:
 /*
    Contents of parameter:
    args = {
-      Interface = "IP.Interface.2",
+      Client = "DHCPv6Client.Client.1",
       SourceAddress = "",
       DUID = "",
       InformationRefreshTime = ""
@@ -142,7 +142,7 @@ exit:
 /*
    Contents of parameter:
    args = {
-      Interface = "IP.Interface.2",
+      Client = "DHCPv6Client.Client.1",
       DUID = ""
    }
  */

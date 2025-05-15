@@ -84,8 +84,8 @@ static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
     amxc_var_delete(&(odhcp->used_args));
     amxp_subproc_delete(&(odhcp->subproc));
 
-    free(odhcp->interface);
-    odhcp->interface = NULL;
+    free(odhcp->client);
+    odhcp->client = NULL;
 
     free(odhcp->path);
     odhcp->path = NULL;
@@ -94,12 +94,12 @@ static void odhcp6c_list_delete_item(amxc_llist_it_t* it) {
     odhcp = NULL;
 }
 
-odhcp6c_t* odhcp6c_list_find(const char* interf) {
+odhcp6c_t* odhcp6c_list_find(const char* client) {
     odhcp6c_t* ret_ptr = NULL;
-    when_null(interf, exit);
+    when_null(client, exit);
     amxc_llist_for_each(it, if_list) {
         odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
-        if(strcmp(interf, odhcp->interface) == 0) {
+        if(strcmp(client, odhcp->client) == 0) {
             ret_ptr = odhcp;
             break;
         }
@@ -108,12 +108,12 @@ exit:
     return ret_ptr;
 }
 
-int odhcp6c_list_delete(const char* interf) {
+int odhcp6c_list_delete(const char* client) {
     int retval = -1;
 
     amxc_llist_for_each(it, if_list) {
         odhcp6c_t* odhcp = amxc_container_of(it, odhcp6c_t, it);
-        if(strcmp(interf, odhcp->interface) == 0) {
+        if(strcmp(client, odhcp->client) == 0) {
             odhcp6c_list_delete_item(it);
             retval = 0;
             break;
@@ -133,32 +133,23 @@ exit:
 
 odhcp6c_t* odhcp6c_list_add(amxc_var_t* args) {
     odhcp6c_t* odhcp = NULL;
-    const char* interface = NULL;
-    const char* ifname = NULL;
-    amxc_string_t object_name;
-
-    amxc_string_init(&object_name, 0);
+    const char* client = NULL;
 
     when_null_trace(args, exit, ERROR, "The given args parameter is invalid");
-    interface = GET_CHAR(args, "Interface");
-    ifname = GET_CHAR(args, "ifname");
-    when_null_trace(interface, exit, ERROR, "bad input interface value");
-    when_null_trace(ifname, exit, ERROR, "bad input ifname value");
-    when_false_trace(odhcp6c_list_find(interface) == NULL, exit, ERROR, "their is already a odhcp struct in the list");
+    client = GET_CHAR(args, "Client");
+    when_str_empty_trace(client, exit, ERROR, "Bad input client reference value");
+    when_false_trace(odhcp6c_list_find(client) == NULL, exit, ERROR, "There is already a odhcp struct in the list");
 
     odhcp = (odhcp6c_t*) calloc(1, sizeof(odhcp6c_t));
     when_null_trace(odhcp, exit, ERROR, "Failed to execute calloc");
 
-    odhcp->interface = strdup(interface);
-    amxc_string_setf(&object_name, "odhcp6c.%s.", ifname);
-    odhcp->path = amxc_string_take_buffer(&object_name);
+    odhcp->client = strdup(client);
     amxc_var_new(&odhcp->latest_args);
     amxc_var_new(&odhcp->used_args);
     amxc_llist_append(if_list, &(odhcp->it));
     amxp_subproc_new(&odhcp->subproc);
     odhcp->state = ODHCP_STOPPED;
 exit:
-    amxc_string_clean(&object_name);
     return odhcp;
 }
 
