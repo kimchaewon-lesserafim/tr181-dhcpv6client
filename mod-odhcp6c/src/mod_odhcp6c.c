@@ -511,12 +511,13 @@ static void update_state(odhcp6c_t* odhcp6c) {
                 ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
                 when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
                 when_true_trace(cmp == 0, exit, INFO, "Arguments are already updated");
-                // if(strcmp(GET_CHAR(odhcp6c->latest_args, "ifname"), GET_CHAR(odhcp6c->used_args, "ifname")) != 0) {
-                //     // Ifname changed, odhcp6c should be stopped to be restarted with the correct interface
-                //     odhcp6c_stop(odhcp6c);
-                // } else {
-                update_args(odhcp6c);
-                // }
+                if(!str_empty(GET_CHAR(odhcp6c->used_args, "ifname")) && !str_empty(GET_CHAR(odhcp6c->latest_args, "ifname")) &&
+                   (strcmp(GET_CHAR(odhcp6c->latest_args, "ifname"), GET_CHAR(odhcp6c->used_args, "ifname")) != 0)) {
+                    // If ifname changed, odhcp6c should be stopped to be restarted with the correct interface
+                    odhcp6c_stop(odhcp6c);
+                } else {
+                    update_args(odhcp6c);
+                }
             }
         }
     }
