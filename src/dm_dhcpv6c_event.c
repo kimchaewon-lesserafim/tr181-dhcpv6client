@@ -87,6 +87,7 @@ void _dhcpv6c_interface_changed(UNUSED const char* const event_name,
 
     client_info_enable(info);
     dm_client_init(client);
+    dm_dhcpv6c_start_stop_client(info);
 exit:
     return;
 }

@@ -242,7 +242,6 @@ void client_info_enable(client_info_t* info) {
     when_null_trace(info->obj, exit, ERROR, "No client object link to private data of a client object");
 
     intf_path = amxd_object_get_value(cstring_t, info->obj, "Interface", NULL);
-    when_str_empty_trace(intf_path, exit, ERROR, "No interface path given");
 
     if(info->intf_path != NULL) {
         free(info->intf_path);
