@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.0 - 2025-05-19(14:34:44 +0000)
+
+### Other
+
+- WANMode Ethernet_PPP6 stuck at DHCPv6Client
+
 ## Release v4.1.1 - 2025-04-28(15:14:19 +0000)
 
 ### Other
