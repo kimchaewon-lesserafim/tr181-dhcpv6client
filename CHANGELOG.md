@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.2 - 2025-05-21(15:28:14 +0000)
+
+### Other
+
+- [QoS][DHCP]DSCP of DHCPv4/DHCPv6 on LAN || DHCPv6 on WAN Not as expected
+
 ## Release v4.2.1 - 2025-05-21(15:20:22 +0000)
 
 ### Other
