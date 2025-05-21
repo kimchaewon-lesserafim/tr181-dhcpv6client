@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.1 - 2025-05-21(15:20:22 +0000)
+
+### Other
+
+- [import] missing ODHCP6C_ENABLE_UBUS option
+
 ## Release v4.2.0 - 2025-05-19(14:34:44 +0000)
 
 ### Other
