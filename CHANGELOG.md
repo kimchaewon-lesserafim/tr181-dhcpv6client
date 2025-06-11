@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.3 - 2025-06-11(17:28:40 +0000)
+
+### Other
+
+- [DHCPv4][DHCPv6][Client] No "Release" packets sent on WAN upon disabling DHCP / DHCPv6 clients
+
 ## Release v4.2.2 - 2025-05-21(15:28:14 +0000)
 
 ### Other
