@@ -124,35 +124,39 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
     module = GET_CHAR(amxd_object_get_param_value(info->obj, "Controller"), NULL);
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
 
-    dscp = amxd_object_get_value(uint32_t, info->obj, "DSCP", NULL);
-    reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
-    auth_protocol = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationProtocol"), NULL);
-    auth_token = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationToken"), NULL);
-    release_exit = amxd_object_get_value(bool, info->obj, "ReleaseOnExit", NULL);
-
-    retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
-    when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
-                    amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
-
     // check that we have enough information to start the client
     should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
 
-    amxd_object_get_params(retransmission_obj, &data, amxd_dm_access_public);
-    amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
-    amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
-    amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
-    amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
-    amxc_var_add_key(uint32_t, &data, "dscp", dscp);
-    amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
-    amxc_var_add_key(cstring_t, &data, "AuthenticationProtocol", auth_protocol);
-    amxc_var_add_key(cstring_t, &data, "AuthenticationToken", auth_token);
-    amxc_var_add_key(bool, &data, "ReleaseOnExit", release_exit);
-
     if(should_start) {
+        retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
+        when_null_trace(retransmission_obj, exit, ERROR, "Cannot get the Retransmission Object of the %s",
+                        amxd_object_get_name(info->obj, AMXD_OBJECT_NAMED));
+        dscp = amxd_object_get_value(uint32_t, info->obj, "DSCP", NULL);
+        reqopts = GET_CHAR(amxd_object_get_param_value(info->obj, "RequestedOptions"), NULL);
+        auth_protocol = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationProtocol"), NULL);
+        auth_token = GET_CHAR(amxd_object_get_param_value(info->obj, "AuthenticationToken"), NULL);
+        release_exit = amxd_object_get_value(bool, info->obj, "ReleaseOnExit", NULL);
+
+        amxd_object_get_params(retransmission_obj, &data, amxd_dm_access_public);
+        amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
+        amxc_var_add_key(cstring_t, &data, "ifname", info->intf_name);
+        amxc_var_add_key(bool, &data, "RequestAddresses", info->flags.bit.req_addr & info->ra_info.flags.bit.m_flag);
+        amxc_var_add_key(bool, &data, "RequestPrefixes", info->flags.bit.req_pref & (info->ra_info.flags.bit.m_flag | info->ra_info.flags.bit.o_flag));
+        amxc_var_add_key(uint32_t, &data, "dscp", dscp);
+        amxc_var_add_key(cstring_t, &data, "RequestedOptions", reqopts);
+        amxc_var_add_key(cstring_t, &data, "AuthenticationProtocol", auth_protocol);
+        amxc_var_add_key(cstring_t, &data, "AuthenticationToken", auth_token);
+        amxc_var_add_key(bool, &data, "ReleaseOnExit", release_exit);
         dm_dhcpv6c_add_sent_options(info->obj, &data);
+
         retval = amxm_execute_function(module, module, "start-dhcpv6c", &data, &result);
         info->flags.bit.client_started = 1;
     } else if(info->flags.bit.client_started) {
+        amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(cstring_t, &data, "Client", info->client_path);
+        // Only force the RELEASE if Enable parameter is false
+        amxc_var_add_key(bool, &data, "ForceRelease", info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag);
+
         retval = amxm_execute_function(module, module, "stop-dhcpv6c", &data, &result);
         info->flags.bit.client_started = 0;
     } else {

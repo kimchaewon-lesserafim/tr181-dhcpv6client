@@ -561,6 +561,31 @@ exit:
     return 0;
 }
 
+static int force_release_mode(odhcp6c_t* odhcp6c, bool release) {
+    int retval = -1;
+    amxc_var_t args;
+    amxc_var_t ret;
+
+    amxc_var_init(&args);
+    amxc_var_init(&ret);
+
+    when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
+
+    if(release != GET_BOOL(odhcp6c->latest_args, "ReleaseOnExit")) {
+        SAH_TRACEZ_INFO(ME, "Force release mode to %d for %s", release, odhcp6c->path);
+        amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
+        amxc_var_add_key(bool, &args, "release", release);
+        retval = odhcp6c_call(odhcp6c, "reconfigure_dhcp", &args, &ret);
+        when_failed_trace(retval, exit, ERROR, "Failed to force release mode to %d for %s with error %d", release, odhcp6c->path, retval);
+    }
+
+    retval = 0;
+exit:
+    amxc_var_clean(&args);
+    amxc_var_clean(&ret);
+    return retval;
+}
+
 /**
    @brief
    Stop DHCPv6 client
@@ -585,6 +610,13 @@ int odhcp6c_set_state_stop(UNUSED const char* function_name,
 
     odhcp6c = odhcp6c_list_find(client);
     when_null_trace(odhcp6c, exit, ERROR, "Could not find the odhcp6c struct for %s", client);
+
+    if(GET_BOOL(args, "ForceRelease")) {
+        // Update odhcp6c config to send RELEASE message when it will stop
+        force_release_mode(odhcp6c, true);
+    }
+
+    // Empty all args and update state to trigger odhcp6c stop
     amxc_var_clean(odhcp6c->latest_args);
     update_state(odhcp6c);
     retval = 0;

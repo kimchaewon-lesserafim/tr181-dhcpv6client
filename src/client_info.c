@@ -425,7 +425,7 @@ exit:
 void client_info_clear(client_info_t* info) {
     when_null(info, exit);
 
-    info->flags.bit.enable = 0;
+    info->flags.bit.intf_exist = 0;
     dm_dhcpv6c_start_stop_client(info);
 
     info->flags.all_flags = 0;
