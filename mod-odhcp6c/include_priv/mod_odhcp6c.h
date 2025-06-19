@@ -85,7 +85,6 @@ extern "C" {
 
 #define str_empty(x) ((x == NULL) || (*x == 0))
 
-int odhcp6c_client_stopped(const char* interface);
 int odhcp6c_set_state_stop(const char* function_name,
                            amxc_var_t* args,
                            amxc_var_t* ret);

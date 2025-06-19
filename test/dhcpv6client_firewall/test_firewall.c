@@ -188,14 +188,14 @@ int test_teardown(UNUSED void** state) {
 
 void test_firewall(UNUSED void** state) {
     fail_amxc_var_new = true;
-    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2.", "wan"), -1);
-    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2.", "wan"), 0);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2", "wan"), -1);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.2", "wan"), 0);
 
-    assert_int_equal(firewall_open_dhcp_port("IP.Interface.3.", "lan"), 0);
-    assert_int_equal(firewall_close_dhcp_port("IP.Interface.1.", "loopback"), -1);
+    assert_int_equal(firewall_open_dhcp_port("IP.Interface.3", "lan"), 0);
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.1", "loopback"), -1);
 
-    assert_int_equal(firewall_close_dhcp_port("IP.Interface.2.", "wan"), 0);
-    assert_int_equal(firewall_close_dhcp_port("IP.Interface.3.", "lan"), 0);
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.2", "wan"), 0);
+    assert_int_equal(firewall_close_dhcp_port("IP.Interface.3", "lan"), 0);
 
     firewall_cleanup();
 }

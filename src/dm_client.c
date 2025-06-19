@@ -68,6 +68,8 @@
 
 #include "dm_client.h"
 
+#define UNKNOWN_TIME "0001-01-01T00:00:00Z"
+
 const char* str_status[] = {
     "Disabled",
     "Enabled",
@@ -88,6 +90,81 @@ void dm_client_status(amxd_object_t* client, dhcpv6c_status_t status) {
     SAH_TRACEZ_INFO(ME, "amxd_trans_apply (%d) %s", retval, str_status[status]);
 exit:
     amxd_trans_clean(&trans);
+}
+
+void dm_client_dhcp_status(amxd_object_t* client, dhcpv6c_action_t action) {
+    const char* prefix = GET_CHAR(dhcpv6c_get_config(), "global_vendor_prefix_");
+    int status = -1;
+    amxd_trans_t trans;
+    amxc_ts_t time;
+    amxc_string_t status_param;
+
+    amxc_string_init(&status_param, 0);
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxc_ts_now(&time);
+
+    when_null_trace(prefix, exit, ERROR, "No vendor prefix found");
+    when_null_trace(client, exit, ERROR, "No client found");
+
+    amxc_string_setf(&status_param, "%sDHCPv6Status", prefix);
+    amxd_trans_select_object(&trans, client);
+
+    switch(action) {
+    case DHCPV6_ACTION_STARTED:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Started");
+        break;
+
+    case DHCPV6_ACTION_INFORMED:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Informed");
+        break;
+
+    case DHCPV6_ACTION_BOUND:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Bound");
+        break;
+    case DHCPV6_ACTION_REBOUND:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Rebound");
+        amxd_trans_select_pathf(&trans, ".%sConfig.", prefix);
+        amxd_trans_set_bool(&trans, "T2Renewed", true);
+        break;
+    case DHCPV6_ACTION_RENEWED:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Renewed");
+        amxd_trans_select_pathf(&trans, ".%sConfig.", prefix);
+        amxd_trans_set_bool(&trans, "T1Renewed", true);
+        amxd_trans_set_amxc_ts_t(&trans, "LeaseRenewedWhen", &time);
+        break;
+    case DHCPV6_ACTION_RECONFIGURED:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Reconfigured");
+        break;
+    case DHCPV6_ACTION_UNBOUND:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Unbound");
+        break;
+    case DHCPV6_ACTION_STOPPED:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Stopped");
+        amxd_trans_select_pathf(&trans, ".%sConfig.", prefix);
+        amxc_ts_parse(&time, UNKNOWN_TIME, strlen(UNKNOWN_TIME));
+        amxd_trans_set_amxc_ts_t(&trans, "LastT1SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LastT2SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LeaseRenewedWhen", &time);
+        amxd_trans_set_bool(&trans, "T1Renewed", false);
+        amxd_trans_set_bool(&trans, "T2Renewed", false);
+        break;
+    case DHCPV6_ACTION_TIMING:
+        amxd_trans_select_pathf(&trans, ".%sConfig.", prefix);
+        amxd_trans_set_amxc_ts_t(&trans, "LastT1SentWhen", &time);
+        amxd_trans_set_amxc_ts_t(&trans, "LastT2SentWhen", &time);
+        break;
+    default:
+        amxd_trans_set_cstring_t(&trans, amxc_string_get(&status_param, 0), "Unknown");
+        break;
+    }
+
+    status = amxd_trans_apply(&trans, dhcpv6c_get_dm());
+    when_failed_trace(status, exit, ERROR, "Unable to update dhcp status of '%s' : %d", amxd_object_get_path(client, AMXD_OBJECT_TERMINATE), status);
+exit:
+    amxd_trans_clean(&trans);
+    amxc_string_clean(&status_param);
+    return;
 }
 
 void dm_client_set_ia_status(amxd_object_t* client, amxc_var_t* data) {
@@ -113,6 +190,7 @@ amxd_object_t* dm_get_client(amxc_var_t* args) {
     when_str_empty_trace(interface, exit, ERROR, "Interface args is null");
     dm_client = amxd_dm_findf(dhcpv6c_get_dm(), "DHCPv6Client.Client.[Interface=='%s']",
                               interface);
+    when_null_trace(dm_client, exit, ERROR, "Object \'DHCPv6.Client.\' for %s not found", interface);
 exit:
     return dm_client;
 }

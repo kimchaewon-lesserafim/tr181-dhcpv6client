@@ -114,7 +114,7 @@ int firewall_open_dhcp_port(const char* interface,
 
     amxc_string_init(&alias_str, 0);
     when_str_empty(interface, exit);
-    sscanf(interface, "IP.Interface.%d.", &intf_nr);
+    sscanf(interface, "IP.Interface.%d", &intf_nr);
 
     SAH_TRACEZ_INFO(ME, "opening firewall port %d on interface[%s]",
                     DHCP_CLIENT_PORT, interface);
