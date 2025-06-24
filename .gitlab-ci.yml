@@ -4,4 +4,4 @@ variables:
   PC_EXTRA_UNIT_TEST_DEPS: "libamxut mod-amxb-dummy"
 
 include:
-  - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/main/.component-pipeline.yml'
+  - remote: 'https://gitlab.com/prpl-foundation/tooling/yml-templates/raw/dev_test_integrate/.component-pipeline.yml'

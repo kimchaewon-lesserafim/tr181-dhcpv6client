@@ -1,5 +1,5 @@
 {
-    "Interface" : "Device.IP.Interface.2.",
+    "Interface" : "Device.IP.Interface.2",
     "Server" : "DHCPv6Client.Client.1.Server.1.",
     "ReceivedOption" : [
         { "Tag" : "20", "Value" : "" },

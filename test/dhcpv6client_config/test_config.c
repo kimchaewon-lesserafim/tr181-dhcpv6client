@@ -85,7 +85,8 @@
 #include <amxut/amxut_dm.h>
 #include <amxut/amxut_timer.h>
 
-#include "dm_options.h"
+#include "dm_client.h"
+#include "dm_dhcpv6client.h"
 #include "dhcpv6client.h"
 #include "test_config.h"
 
@@ -138,13 +139,10 @@ int test_setup(void** state) {
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
+int test_teardown(void** state) {
     assert_int_equal(_dhcpv6client_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser()), 0);
     amxut_bus_handle_events();
-
-    amxut_bus_handle_events();
     amxut_bus_teardown(state);
-
     return 0;
 }
 
@@ -160,7 +158,7 @@ void test_renew(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_TIMING);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
@@ -184,7 +182,7 @@ void test_renew(UNUSED void** state) {
     amxut_timer_go_to_future_ms(10 * 1000);
     amxc_ts_now(&ref_time);
 
-    dm_config_timing_set(NULL, &data, NULL);
+    dm_client_action(NULL, &data, NULL);
     amxut_bus_handle_events();
 
     amxut_dm_param_equals(bool, CONFIG_PATH, "T1Renewed", false);
@@ -205,9 +203,9 @@ void test_renew(UNUSED void** state) {
     amxut_timer_go_to_future_ms(10 * 1000);
     amxc_ts_now(&ref_time_2);
 
-    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_UPDATED);
+    amxc_var_set(uint32_t, amxc_var_get_key(&data, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_RENEWED);
 
-    dm_config_timing_set(NULL, &data, NULL);
+    dm_client_action(NULL, &data, NULL);
     amxut_bus_handle_events();
 
     amxut_dm_param_equals(bool, CONFIG_PATH, "T1Renewed", true);
@@ -240,7 +238,7 @@ void test_rebound(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_REBOUND);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
@@ -249,7 +247,7 @@ void test_rebound(UNUSED void** state) {
     amxut_timer_go_to_future_ms(10 * 1000);
     amxc_ts_now(&ref_time);
 
-    dm_config_timing_set(NULL, &data, NULL);
+    dm_client_action(NULL, &data, NULL);
     amxut_bus_handle_events();
 
     amxut_dm_param_equals(bool, CONFIG_PATH, "T2Renewed", true);
@@ -280,13 +278,13 @@ void test_stop(UNUSED void** state) {
     amxc_var_init(&data);
     amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
 
-    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2.");
-    amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_STOP);
+    amxc_var_add_key(cstring_t, &data, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_STOPPED);
 
     config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
     assert_non_null(config);
 
-    dm_config_timing_set(NULL, &data, NULL);
+    dm_client_action(NULL, &data, NULL);
     amxut_bus_handle_events();
 
     amxut_dm_param_equals(bool, CONFIG_PATH, "T1Renewed", false);

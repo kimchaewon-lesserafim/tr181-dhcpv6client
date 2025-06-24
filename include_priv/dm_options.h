@@ -70,24 +70,11 @@ extern "C"
 
 #include "dhcpv6client.h"
 
-enum action_t {
-    DHCPV6_ACTION_TIMING,
-    DHCPV6_ACTION_BOUND,
-    DHCPV6_ACTION_UPDATED,
-    DHCPV6_ACTION_REBOUND,
-    DHCPV6_ACTION_STOP,
-    DHCPV6_ACTION_NB
-};
-
-
 int dm_options_add(const char* function_name,
                    amxc_var_t* args,
                    amxc_var_t* ret);
 int dm_options_remove(const char* server,
                       amxd_object_t* client);
-int dm_config_timing_set(const char* function_name,
-                         amxc_var_t* args,
-                         amxc_var_t* ret);
 
 #ifdef __cplusplus
 }

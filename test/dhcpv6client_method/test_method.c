@@ -75,10 +75,14 @@
 
 #include <amxo/amxo.h>
 
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+
 #include "../common/mock.h"
 #include "../common/common_functions.h"
 
 #include "dhcpv6client.h"
+#include "dm_client.h"
 #include "dm_dhcpv6client.h"
 #include "test_method.h"
 
@@ -87,7 +91,6 @@
 #define DHCPV6_TEST "../common/dhcpv6client_test.odl"
 #define DUMMY_TEST_ODL "../common/dummy.odl"
 
-static amxd_dm_t dm;
 static amxo_parser_t parser;
 static amxb_bus_ctx_t* bus_ctx = NULL;
 
@@ -117,17 +120,17 @@ int __wrap_amxm_execute_function(const char* const shared_object_name,
     when_null(exp_func_name, exit);
     assert_string_equal(exp_func_name, func_name);
     if(strcmp(func_name, "renew-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "release-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "start-dhcpv6c") == 0) {
         const char* exp_args = "SentOption:Tag:61,Value:00020001,ifname:eth0," \
-            "Interface:Device.IP.Interface.2.,RequestedOptions:23,31";
+            "Interface:Device.IP.Interface.2,RequestedOptions:23,31";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "stop-dhcpv6c") == 0) {
-        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2.";
+        const char* exp_args = "ifname:eth0,Interface:Device.IP.Interface.2";
         assert_string_equal(exp_args, str_args);
     } else if(strcmp(func_name, "odhcp6c-script") == 0) {
         const char* exp_args = "action:started";
@@ -169,71 +172,113 @@ int __wrap_amxm_so_open(UNUSED amxm_shared_object_t** so,
 }
 
 int test_setup(UNUSED void** state) {
-    amxd_object_t* root_obj = NULL;
+    amxo_parser_t* parser = NULL;
 
-    assert_int_equal(amxd_dm_init(&dm), amxd_status_ok);
-    assert_int_equal(amxo_parser_init(&parser), 0);
-    assert_int_equal(test_register_dummy_be(), 0);
+    amxut_bus_setup(state);
 
-    amxo_resolver_ftab_add(&parser, "setService", AMXO_FUNC(dummy_function_get));
-    amxo_resolver_ftab_add(&parser, "deleteService", AMXO_FUNC(dummy_function_get));
+    parser = amxut_bus_parser();
 
-    root_obj = amxd_dm_get_root(&dm);
-    assert_non_null(root_obj);
+    amxo_resolver_ftab_add(parser, "setService", AMXO_FUNC(dummy_function_get));
+    amxo_resolver_ftab_add(parser, "deleteService", AMXO_FUNC(dummy_function_get));
 
-    resolver_add_all_functions(&parser);
+    resolver_add_all_functions(parser);
 
-    assert_int_equal(amxo_parser_parse_file(&parser, DHCPV6_TEST, root_obj), 0);
-    assert_int_equal(amxo_parser_parse_file(&parser, DUMMY_TEST_ODL, root_obj), 0);
-
-    // Create dummy/fake bus connections
-    assert_int_equal(amxb_connect(&bus_ctx, "dummy:/tmp/dummy.sock"), 0);
-    amxo_connection_add(&parser, amxb_get_fd(bus_ctx), connection_read, "dummy:/tmp/dummy.sock", AMXO_BUS, bus_ctx);
-    // Register data model
-    amxb_register(bus_ctx, &dm);
-
-    _dummy_main(0, &dm, &parser);
-
+    amxut_dm_load_odl(DHCPV6_TEST);
+    amxut_dm_load_odl(DUMMY_TEST_ODL);
 
     exp_func_name = NULL;
-    assert_int_equal(_dhcpv6client_main(AMXO_START, &dm, &parser), 0);
-
-    handle_events();
+    assert_int_equal(_dhcpv6client_main(AMXO_START, amxut_bus_dm(), parser), 0);
+    amxut_bus_handle_events();
     return 0;
 }
 
-int test_teardown(UNUSED void** state) {
+int test_teardown(void** state) {
     exp_func_name = NULL;
-    assert_int_equal(_dhcpv6client_main(AMXO_STOP, &dm, &parser), 0);
-    _dummy_main(1, &dm, &parser);
-
-    amxo_resolver_import_close_all();
-    amxo_parser_clean(&parser);
-    amxd_dm_clean(&dm);
-
-    test_unregister_dummy_be();
+    assert_int_equal(_dhcpv6client_main(AMXO_STOP, amxut_bus_dm(), amxut_bus_parser()), 0);
+    amxut_bus_handle_events();
+    amxut_bus_teardown(state);
     return 0;
 }
 
-void test_method_client_started(UNUSED void** state) {
+void test_method_client_action(UNUSED void** state) {
     amxc_var_t args;
     amxc_var_t ret;
-    amxd_object_t* client = NULL;
-    char* str_status = NULL;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
-    exp_func_name = "start-dhcpv6c";
-    assert_int_equal(dm_client_started("dm_client_started", &args, &ret), 0);
-    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2");
+    amxc_var_add_key(uint32_t, &args, "Action", DHCPV6_ACTION_STARTED);
 
-    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
-    assert_non_null(client);
-    str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
-    assert_string_equal(str_status, "Error_Misconfigured");
-    free(str_status);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Started");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "Status", "Error_Misconfigured");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_INFORMED);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Informed");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_BOUND);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Bound");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_REBOUND);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Rebound");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_RENEWED);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Renewed");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_RECONFIGURED);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Reconfigured");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_UNBOUND);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Unbound");
+
+    amxc_var_clean(&ret);
+    amxc_var_init(&ret);
+
+    amxc_var_set(uint32_t, amxc_var_get_key(&args, "Action", AMXC_VAR_FLAG_DEFAULT), DHCPV6_ACTION_STOPPED);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
+    assert_int_equal(GET_INT32(&ret, NULL), 0);
+    amxut_bus_handle_events();
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Stopped");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "Status", "Error_Misconfigured");
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
@@ -241,42 +286,18 @@ void test_method_client_started(UNUSED void** state) {
     amxc_var_init(&args);
     amxc_var_init(&ret);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.0.");
+    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.0");
+    amxc_var_add_key(uint32_t, &args, "Action", DHCPV6_ACTION_STARTED);
 
-    exp_func_name = "start-dhcpv6c";
-    assert_int_equal(dm_client_started("dm_client_started", &args, &ret), -1);
+    assert_int_equal(dm_client_action("dm_client_action", &args, &ret), -1);
     assert_int_equal(GET_INT32(&ret, NULL), -1);
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
 }
 
-void test_method_client_misconfigured(UNUSED void** state) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxd_object_t* client = NULL;
-    char* str_status = NULL;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
-
-    assert_int_equal(dm_client_misconfigured("dm_client_misconfigured", &args, &ret), 0);
-    assert_int_equal(GET_INT32(&ret, NULL), 0);
-
-    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
-    assert_non_null(client);
-    str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
-    assert_string_equal(str_status, "Error_Misconfigured");
-    free(str_status);
-
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
-}
-
 void test_method_client_renew(UNUSED void** state) {
-    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxd_object_t* client = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.");
     client_info_t* info = NULL;
     amxc_var_t retval;
     amxc_var_t args;
@@ -302,7 +323,7 @@ void test_method_client_renew(UNUSED void** state) {
 }
 
 void test_method_client_release(UNUSED void** state) {
-    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
+    amxd_object_t* client = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.");
     client_info_t* info = NULL;
     amxc_var_t retval;
     amxc_var_t args;
@@ -326,28 +347,4 @@ void test_method_client_release(UNUSED void** state) {
 
     amxc_var_clean(&args);
     amxc_var_clean(&retval);
-}
-
-void test_method_client_stopped(UNUSED void** state) {
-    amxc_var_t args;
-    amxc_var_t ret;
-    amxd_object_t* client = NULL;
-    char* str_status = NULL;
-
-    amxc_var_init(&args);
-    amxc_var_init(&ret);
-    amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &args, "Interface", "Device.IP.Interface.2.");
-
-    assert_int_equal(dm_client_stopped("dm_client_stopped", &args, &ret), 0);
-    assert_int_equal(GET_INT32(&ret, NULL), 0);
-
-    client = amxd_dm_findf(&dm, "DHCPv6Client.Client.1.");
-    assert_non_null(client);
-    str_status = amxd_object_get_value(cstring_t, client, "Status", NULL);
-    assert_string_equal(str_status, "Error_Misconfigured");
-    free(str_status);
-
-    amxc_var_clean(&args);
-    amxc_var_clean(&ret);
 }

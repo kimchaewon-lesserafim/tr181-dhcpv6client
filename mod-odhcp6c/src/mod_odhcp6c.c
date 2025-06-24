@@ -241,6 +241,11 @@ static void odhcp6c_wait_done_cb(UNUSED const char* const signal,
 
     amxp_slot_disconnect_with_priv(NULL, odhcp6c_wait_done_cb, odhcp6c);
 
+    if(odhcp6c->state == ODHCP_STARTING) {
+        // Because it is not possible to subscribe to ubus object before it is available, the "started" event can be missed so it is manually called
+        actions_handler(odhcp6c->interface, "started", NULL);
+    }
+
     retval = amxb_subscribe(odhcp6c->bus, odhcp6c->path, "notification != 'ra-updated'", odhcp6c_subscribe_cb, odhcp6c);
     when_failed_trace(retval, exit, ERROR, "Failed to subscribe on object %s : %d", odhcp6c->path, retval);
 
@@ -280,45 +285,6 @@ exit:
     return retval;
 }
 
-int odhcp6c_client_stopped(const char* interface) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    when_str_empty_trace(interface, exit, ERROR, "Interface path missing");
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-stopped", &data, &ret);
-    when_failed_trace(retval, exit, ERROR, "Failed to execute function client-stopped (%d)", retval);
-    retval = GET_INT32(&ret, NULL);
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-    return retval;
-}
-
-static void odhcp6c_misconfigured(const char* interface) {
-    int retval = -1;
-    amxc_var_t data;
-    amxc_var_t ret;
-
-    amxc_var_init(&data);
-    amxc_var_init(&ret);
-
-    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(cstring_t, &data, "Interface", interface);
-    retval = amxm_execute_function(NULL, MOD_CORE, "client-misconfigured", &data, &ret);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to execute amxm_execute_function client-misconfigured");
-    SAH_TRACEZ_INFO(ME, "Fnc \"client-misconfigured\" returned %d", retval);
-exit:
-    amxc_var_clean(&data);
-    amxc_var_clean(&ret);
-}
-
 static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
                                  const amxc_var_t* const data,
                                  void* const priv) {
@@ -339,10 +305,8 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
 
     if(GET_INT32(data, "ExitCode") != 0) {
         SAH_TRACEZ_ERROR(ME, "ODHCP closed with an exit error %d", GET_INT32(data, "ExitCode"));
-        odhcp6c_misconfigured(odhcp6c->interface);
-    } else {
-        odhcp6c_client_stopped(odhcp6c->interface);
     }
+    actions_handler(odhcp6c->interface, "stopped", NULL);
     odhcp6c->state = ODHCP_STOPPED;
     update_state(odhcp6c);
 exit:
@@ -366,6 +330,7 @@ static void odhcp6c_cleanup_process_cb(odhcp6c_t* odhcp6c) {
 
     odhcp6c_stop(odhcp6c);
     amxc_var_clean(odhcp6c->used_args);
+    amxc_var_clean(odhcp6c->latest_args);
 
     amxc_var_set_type(&data_var, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(int32_t, &data_var, "ExitCode", 0);
@@ -557,30 +522,28 @@ exit:
 }
 
 static void update_state(odhcp6c_t* odhcp6c) {
+    int cmp = -1;
+    int ret = -1;
 
     when_null_trace(odhcp6c, exit, ERROR, "Bad odhcp6c input parameter");
 
     if((odhcp6c->state == ODHCP_STARTED) || (odhcp6c->state == ODHCP_STOPPED)) {
-        if((amxc_var_get_first(odhcp6c->used_args) != NULL) && (amxc_var_get_first(odhcp6c->latest_args) != NULL)) {
-            int cmp = -1;
-            int ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
-            when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
-            when_false_trace(cmp != 0, exit, INFO, "Changed to the correct state %d", odhcp6c->state);
-        }
-
         //Check if the process is in process
         if(amxc_var_get_first(odhcp6c->latest_args) == NULL) {
             if(odhcp6c->state != ODHCP_STOPPED) {
                 //Should be stopped
                 odhcp6c_stop(odhcp6c);
-                amxc_var_clean(odhcp6c->used_args);
             }
         } else {
             //Should be started
             if(odhcp6c->state == ODHCP_STOPPED) {
+                amxc_var_clean(odhcp6c->used_args);
                 odhcp6c_start(odhcp6c);
             } else {
                 //Started, but not with the most recent arguments
+                ret = amxc_var_compare(odhcp6c->used_args, odhcp6c->latest_args, &cmp);
+                when_failed_trace(ret, exit, ERROR, "Failed to compare two variants");
+                when_true_trace(cmp == 0, exit, INFO, "Arguments are already updated");
                 update_args(odhcp6c);
             }
         }
@@ -630,7 +593,7 @@ exit:
    Stop DHCPv6 client
 
    @param function_name function name
-   @param args { Interface = "IP.Interface.2." }
+   @param args { Interface = "IP.Interface.2" }
    @param ret status value, 0 if ok
    @return 0 if success
  */
