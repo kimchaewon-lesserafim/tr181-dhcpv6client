@@ -156,6 +156,7 @@ amxd_status_t _Release(amxd_object_t* object,
                        amxd_function_t* func,
                        amxc_var_t* args,
                        amxc_var_t* ret);
+void dhcpv6c_delay_renew(amxp_timer_t* local_timer, void* priv);
 
 #ifdef __cplusplus
 }

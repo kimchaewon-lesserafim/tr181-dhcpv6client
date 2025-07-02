@@ -122,11 +122,13 @@ typedef struct _client_info {
     ra_info_t ra_info;
     amxd_object_t* obj;
     amxp_timer_t* timer_physdown;
+    amxp_timer_t* renew_timer;
     char* mac_addr;
     char* intf_name;
     char* intf_path;
     char* client_path;
     int32_t time;
+    bool pending_start;
     union {
         uint8_t all_flags;
         struct info_flags bit;

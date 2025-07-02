@@ -407,6 +407,7 @@ void client_info_create(amxd_object_t* obj) {
     info->timer_flags.all_flags = 0;
 
     amxp_timer_new(&(info->timer_physdown), dhcpv6c_delay_stop_phys_down, info);
+    amxp_timer_new(&(info->renew_timer), dhcpv6c_delay_renew, info);
 
     info->flags.bit.enable = amxd_object_get_value(bool, obj, "Enable", NULL);
 
@@ -434,6 +435,7 @@ void client_info_clear(client_info_t* info) {
 
     dm_dhcpv6c_start_stop_client(info);
 
+    amxp_timer_delete(&(info->renew_timer));
     amxp_timer_delete(&(info->timer_physdown));
 
     if(info->q_isup != NULL) {

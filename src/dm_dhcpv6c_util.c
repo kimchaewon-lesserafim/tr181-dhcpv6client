@@ -96,14 +96,7 @@ static void dm_dhcpv6c_add_sent_options(amxd_object_t* client,
     amxc_llist_clean(&options, amxc_string_list_it_free);
 }
 
-/**
- * @brief
- * Check condition to start or stop the back-end client if needed
- *
- * @param info the private client information
- */
-void dm_dhcpv6c_start_stop_client(client_info_t* info) {
-    bool should_start = true;
+static void client_start_stop(client_info_t* info, bool should_start) {
     bool release_exit = true;
     const char* module = NULL;
     const char* reqopts = NULL;
@@ -123,9 +116,6 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
 
     module = GET_CHAR(amxd_object_get_param_value(info->obj, "Controller"), NULL);
     when_str_empty_trace(module, exit, ERROR, "Cannot get client controller");
-
-    // check that we have enough information to start the client
-    should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
 
     if(should_start) {
         retransmission_obj = amxd_object_get_child(info->obj, "Retransmission.");
@@ -181,6 +171,46 @@ void dm_dhcpv6c_start_stop_client(client_info_t* info) {
 exit:
     amxc_var_clean(&result);
     amxc_var_clean(&data);
+}
+
+void dhcpv6c_delay_renew(UNUSED amxp_timer_t* local_timer, void* priv) {
+    client_info_t* info = priv;
+    if(info->pending_start) {
+        client_start_stop(info, true);
+        info->pending_start = false;
+    }
+}
+
+/**
+ * @brief
+ * Check condition to start or stop the back-end client if needed
+ *
+ * @param info the private client information
+ */
+void dm_dhcpv6c_start_stop_client(client_info_t* info) {
+    uint32_t delay = amxd_object_get_value(uint32_t, info->obj, "SolicitDelay", NULL);
+    bool should_start = false;
+    int rv = 0;
+
+    // check that we have enough information to start the client
+    should_start = info->flags.bit.enable & info->flags.bit.intf_exist & info->flags.bit.mac_ok & info->ra_info.flags.bit.up_flag;
+    if(should_start) {
+        if(amxp_timer_get_state(info->renew_timer) == amxp_timer_running) {
+            SAH_TRACEZ_INFO(ME, "Delaying client-start as renew timer is running");
+            info->pending_start = true;
+        } else {
+            client_start_stop(info, true);
+        }
+    } else {
+        client_start_stop(info, false);
+        info->pending_start = false;
+        if(delay > 0) {
+            rv = amxp_timer_start(info->renew_timer, delay * 1000);
+            when_failed_trace(rv, exit, ERROR, "Failed to set renew_delay timer, retval = %d", rv);
+        }
+    }
+exit:
+    return;
 }
 
 int dm_dhcpv6c_renew_client(client_info_t* info) {

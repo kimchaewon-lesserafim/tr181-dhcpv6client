@@ -348,10 +348,16 @@
 
             /**
              * Enables or disables transmission of a RELEASE message when the plugin is stopped.
-             * 
+             *
              * type boolean
              */
             %protected %persistent bool ReleaseOnExit = true;
+
+            /*
+             * Delay between releasing and soliciting (in seconds)
+             * @version V1.0
+             */
+            %protected %persistent uint32 SolicitDelay = 0;
 
             /**
              * This is a transitory table that lists the discovered DHCPv6 servers
@@ -466,7 +472,7 @@
             /**
             * This object enables the configurion of the DHCPv6 retransmission behavior according
             * to the guidelines described in [Section 7.6/RFC8415].
-            * 
+            *
             * @version 2.18
             * @type object
             */
@@ -744,7 +750,7 @@
                 /**
                 * The Randomization factor for the retransmission timeout, in ms, as defined in [Section 15 Reliability of Client-Initiated Message Exchanges/RFC8415].
                 * E.g. a timeout of 1000ms with a randomization of 100 will end up between 900 and 1100 ms.
-                * 
+                *
                 * @version 2.18
                 * type unsignedInt
                 */
@@ -817,7 +823,7 @@
             */
             %volatile %read-only object Stats {
                 on action read call client_read_stats;
-                
+
                 /**
                 * The total number of SOLICIT messages sent by the client,
                 * as defined in RFC8415-Dynamic Host Configuration Protocol for IPv6.
