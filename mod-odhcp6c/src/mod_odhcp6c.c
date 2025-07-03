@@ -73,6 +73,8 @@
 #define GRACEFUL_STOP_TIMEOUT 1000
 #define NO_IA_PD INT32_MAX
 
+#define DHCPV6_OPTION_VENDOR_SPECIFIC_INFO 17
+
 /**********************************************************
 * Function Prototypes
 **********************************************************/
@@ -85,6 +87,16 @@ static void odhcp6c_stop_handler(const char* const sig_name,
 /**********************************************************
 * Functions
 **********************************************************/
+
+static bool requires_hex_format(uint16_t option_tag) {
+    switch(option_tag) {
+    case DHCPV6_OPTION_VENDOR_SPECIFIC_INFO:
+        return true;
+    default:
+        return false;
+    }
+}
+
 static void odhcp6c_set_sent_options(amxc_var_t* opts,
                                      amxc_array_t* array) {
     size_t size = 0;
@@ -114,7 +126,8 @@ static void odhcp6c_set_sent_options(amxc_var_t* opts,
         param_value = amxc_var_dyncast(cstring_t, parsed_info);
         when_str_empty_trace(param_value, loop_next, ERROR, "Failed to parse SentOption %u, will be ignored", tag);
 
-        amxc_string_setf(str, "%u:%s", tag, param_value);
+        const char* option_value = requires_hex_format(tag) ? GET_CHAR(var, "Value") : param_value;
+        amxc_string_setf(str, "%u:%s", tag, option_value);
         // memory of 'str'' is freed when cleaning up array
         amxc_array_append_data(array, (void*) amxc_string_take_buffer(str));
 loop_next:
