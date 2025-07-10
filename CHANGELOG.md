@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.4 - 2025-07-10(12:06:00 +0000)
+
+### Fixes
+
+- [DHCPv4/DHCPv6 client] Add configurable delay between release and re-init
+
 ## Release v4.2.3 - 2025-06-11(17:28:40 +0000)
 
 ### Other
