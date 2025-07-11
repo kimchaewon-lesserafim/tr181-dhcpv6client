@@ -52,7 +52,7 @@
             on action destroy call client_object_delete;
 
             /**
-            * Configures the module that should be used to apply this Client configuration 
+            * Configures the module that should be used to apply this Client configuration
             * can only be one of the supported controllers configured in DHCPv6Client.ClientSupportedControllers
             *
             * @version V1.0
@@ -79,9 +79,9 @@
             /**
              * A DHCP client is never started before its lower layers are up. Whether and
              * when the DHCP client should be shut down again when one of the lower layers
-             * go down can be configured by this parameter. If it is set to zero, which is
-             * the default, the DHCP client is shut down immediately after a lower layer
-             * went down. A positive value indicates a timeout in milliseconds:
+             * go down can be configured by this parameter. If it is set to zero
+             * the DHCP client is shut down immediately after a lower layer went down.
+             * A positive value indicates a timeout in milliseconds:
              * the DHCP client will only be shut down if a lower layer remains down for at
              * least ResetOnPhysDownTimeout milliseconds. A negative value indicates that
              * the DHCP client should never be shut down based on lower layer states.
@@ -140,7 +140,7 @@
                 default "Unknown";
                 on action validate call check_enum
                     [ "Unknown", "Started", "Informed", "Bound", "Rebound", "Renewed", "Reconfigured", "Unbound", "Stopped"];
-            }           
+            }
 
             /**
              * The client's DHCP Unique Identifier (DUID) [Section 9/RFC3315]. DUID is set by the CPE.
@@ -175,7 +175,7 @@
 
             /**
              * NOT SUPPORTED
-             * 
+             *
              * Enables or disables inclusion of the Rapid Commit option OPTION_RAPID_COMMIT(14)
              * [Section 22.14/RFC3315] in Solicit messages.
              * @version V1.0
@@ -185,7 +185,7 @@
 
             /**
              * NOT SUPPORTED
-             * 
+             *
              * T1 value, in seconds, that the client SHOULD use when sending IA options,
              * e.g. OPTION_IA_NA [Section 22.4/RFC3315] and OPTION_IA_PD [Section 10/RFC3633].
              *
@@ -200,7 +200,7 @@
 
             /**
              * NOT SUPPORTED
-             * 
+             *
              * T1 value, in seconds, that the client SHOULD use when sending IA options,
              * e.g. OPTION_IA_NA [Section 22.4/RFC3315] and OPTION_IA_PD [Section 10/RFC3633].
              *
@@ -914,7 +914,7 @@
 
                 /**
                 * The total number of DHCP packets discarded by the client.
-                * Packets can be discarded due to illegal message format and content, 
+                * Packets can be discarded due to illegal message format and content,
                 * incorrect received bytes, etc.
                 * @version 2.19
                 * type unsignedInt
@@ -977,7 +977,7 @@
                     contains("parameters.DSCP") or
                     contains("parameters.RequestedOptions") or
                     contains("parameters.ReleaseOnExit"))';
-    
+
     on event "dm:object-changed" call dhcpv6c_retransmission_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.Retransmission\.$"';
 
@@ -993,7 +993,7 @@
     on event "dm:object-changed" call dhcpv6c_interface_changed
         filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" and
                     contains("parameters.Interface")';
-    
+
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';
 }

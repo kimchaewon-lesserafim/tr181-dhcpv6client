@@ -259,10 +259,15 @@ static void odhcp6c_stop_handler(UNUSED const char* const sig_name,
     when_null_trace(odhcp6c->client, exit, ERROR, "Could not find the odhcp client reference");
 
     retval = amxp_slot_disconnect(amxp_subproc_get_sigmngr(odhcp6c->subproc), "stop", odhcp6c_stop_handler);
-    when_false_trace(retval == 0, exit, ERROR, "Failed to disconnect stop handler");
+    if(retval != 0) {
+        SAH_TRACEZ_WARNING(ME, "Failed to disconnect stop handler");
+    }
 
     retval = amxb_unsubscribe(odhcp6c->bus, odhcp6c->path, odhcp6c_subscribe_cb, odhcp6c);
-    when_failed_trace(retval, exit, ERROR, "Failed to unsubscribe from object %s : %d", odhcp6c->path, retval);
+    if(retval != 0) {
+        SAH_TRACEZ_WARNING(ME, "Failed to unsubscribe from object %s : %d", odhcp6c->path, retval);
+    }
+
     odhcp6c->bus = NULL;
 
     if(GET_INT32(data, "ExitCode") != 0) {
