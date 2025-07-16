@@ -105,61 +105,6 @@ amxd_status_t _client_object_delete(amxd_object_t* object,
     return amxd_action_object_destroy(object, param, reason, args, retval, priv);
 }
 
-amxd_status_t _client_renew(amxd_object_t* object,
-                            UNUSED amxd_param_t* param,
-                            amxd_action_t reason,
-                            const amxc_var_t* const args,
-                            amxc_var_t* const retval,
-                            UNUSED void* priv) {
-    int ret = 1;
-    amxd_status_t status = amxd_status_unknown_error;
-    bool renew_enabled = false;
-
-    if(reason != action_param_write) {
-        return amxd_status_function_not_implemented;
-    }
-
-    client_info_t* info = (client_info_t*) object->priv;
-    when_null_trace(info, exit, ERROR, "No private data linked to the client");
-
-    renew_enabled = GET_BOOL(args, NULL);
-    when_false_status(renew_enabled, exit, status = amxd_status_ok);
-
-    status = dm_dhcpv6c_renew_client(info);
-    when_failed_trace(status, exit, ERROR, "Failed to renew client");
-exit:
-    amxc_var_set(int32_t, retval, ret);
-    return status;
-}
-
-amxd_status_t _client_release(amxd_object_t* object,
-                              UNUSED amxd_param_t* param,
-                              amxd_action_t reason,
-                              UNUSED const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              UNUSED void* priv) {
-    int ret = 1;
-    amxd_status_t status = amxd_status_unknown_error;
-    bool release_enabled = false;
-
-    if(reason != action_param_write) {
-        return amxd_status_function_not_implemented;
-    }
-
-    client_info_t* info = (client_info_t*) object->priv;
-    when_null_trace(info, exit, ERROR, "No private dat link to the client");
-
-    release_enabled = GET_BOOL(args, NULL);
-    when_false_status(release_enabled, exit, status = amxd_status_ok);
-
-    status = dm_dhcpv6c_release_client(info);
-    when_failed_trace(status, exit, ERROR, "Failed to release client");
-    dm_client_status(object, info->flags.bit.enable ? dhcpv6c_status_error_misconfigure : dhcpv6c_status_disabled);
-exit:
-    amxc_var_set(int32_t, retval, ret);
-    return status;
-}
-
 static void read_statistics(amxd_object_t* client_object, amxc_var_t* ret) {
     amxc_var_t params;
     const char* module = NULL;

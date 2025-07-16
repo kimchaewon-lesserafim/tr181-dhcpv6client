@@ -84,25 +84,13 @@ amxd_status_t _object_delete(amxd_object_t* object,
                              const amxc_var_t* const args,
                              amxc_var_t* const retval,
                              void* priv);
+
 amxd_status_t _client_object_delete(amxd_object_t* object,
                                     amxd_param_t* param,
                                     amxd_action_t reason,
                                     const amxc_var_t* const args,
                                     amxc_var_t* const retval,
                                     void* priv);
-amxd_status_t _client_renew(amxd_object_t* object,
-                            amxd_param_t* param,
-                            amxd_action_t reason,
-                            const amxc_var_t* const args,
-                            amxc_var_t* const retval,
-                            void* priv);
-
-amxd_status_t _client_release(amxd_object_t* object,
-                              amxd_param_t* param,
-                              amxd_action_t reason,
-                              const amxc_var_t* const args,
-                              amxc_var_t* const retval,
-                              void* priv);
 
 amxd_status_t _client_read_stats(amxd_object_t* object,
                                  amxd_param_t* param,
@@ -143,6 +131,12 @@ void _dhcpv6c_sent_option_added_or_removed(const char* const event_name,
 void _dhcpv6c_sent_option_changed(const char* const event_name,
                                   const amxc_var_t* const event_data,
                                   void* const priv);
+void _dhcpv6c_release(const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      void* const priv);
+void _dhcpv6c_renew(const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    void* const priv);
 
 // Datamodel methods
 int dm_client_action(const char* function_name,

@@ -72,6 +72,9 @@
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
 
+#include <amxut/amxut_bus.h>
+#include <amxut/amxut_dm.h>
+
 #include <amxo/amxo.h>
 
 #include "../common/mock.h"
@@ -360,6 +363,54 @@ void test_change_sol_max_rt(UNUSED void** state) {
     handle_events();
     assert_true(start_mod);
     assert_int_equal(sol_max_rt, 60);
+
+    amxd_trans_clean(&trans);
+}
+
+void test_dhcpv6c_release(UNUSED void** state) {
+    amxd_status_t ret_status = amxd_status_ok;
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.wan.");
+    amxd_trans_t trans;
+    char* status = NULL;
+
+    ret_status = amxd_trans_init(&trans);
+    assert_int_equal(ret_status, 0);
+    ret_status = amxd_trans_select_object(&trans, client);
+    assert_int_equal(ret_status, 0);
+    ret_status = amxd_trans_set_value(bool, &trans, "Release", true);
+    assert_int_equal(ret_status, 0);
+
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+
+    amxut_bus_handle_events();
+
+    status = amxd_object_get_value(cstring_t, client, "Status", NULL);
+    assert_string_equal(status, "Error_Misconfigured");
+
+    assert_false(amxd_object_get_bool(client, "Release", &ret_status));
+
+    amxd_trans_clean(&trans);
+    free(status);
+}
+
+void test_dhcpv6c_renew(UNUSED void** state) {
+    amxd_status_t ret_status = amxd_status_ok;
+    amxd_object_t* client = amxd_dm_findf(&dm, "DHCPv6Client.Client.wan.");
+    amxd_trans_t trans;
+    char* status = NULL;
+
+    ret_status = amxd_trans_init(&trans);
+    assert_int_equal(ret_status, 0);
+    ret_status = amxd_trans_select_object(&trans, client);
+    assert_int_equal(ret_status, 0);
+    ret_status = amxd_trans_set_value(bool, &trans, "Renew", true);
+    assert_int_equal(ret_status, 0);
+
+    assert_int_equal(amxd_trans_apply(&trans, &dm), amxd_status_ok);
+
+    amxut_bus_handle_events();
+
+    assert_false(amxd_object_get_bool(client, "Renew", &ret_status));
 
     amxd_trans_clean(&trans);
 }

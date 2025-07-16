@@ -201,19 +201,23 @@ int test_teardown(void** state) {
 }
 
 void test_method_client_action(UNUSED void** state) {
+    const char* prefix = GET_CHAR(dhcpv6c_get_config(), "global_vendor_prefix_");
     amxc_var_t args;
     amxc_var_t ret;
+    amxc_string_t status_param;
 
     amxc_var_init(&args);
     amxc_var_init(&ret);
+    amxc_string_init(&status_param, 0);
     amxc_var_set_type(&args, AMXC_VAR_ID_HTABLE);
     amxc_var_add_key(cstring_t, &args, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &args, "Action", DHCPV6_ACTION_STARTED);
+    amxc_string_setf(&status_param, "%sDHCPv6Status", prefix);
 
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Started");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Started");
     amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "Status", "Error_Misconfigured");
 
     amxc_var_clean(&ret);
@@ -223,7 +227,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Informed");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Informed");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -232,7 +236,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Bound");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Bound");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -241,7 +245,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Rebound");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Rebound");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -250,7 +254,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Renewed");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Renewed");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -259,7 +263,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Reconfigured");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Reconfigured");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -268,7 +272,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Unbound");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Unbound");
 
     amxc_var_clean(&ret);
     amxc_var_init(&ret);
@@ -277,7 +281,7 @@ void test_method_client_action(UNUSED void** state) {
     assert_int_equal(dm_client_action("dm_client_action", &args, &ret), 0);
     assert_int_equal(GET_INT32(&ret, NULL), 0);
     amxut_bus_handle_events();
-    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "DHCPv6Status", "Stopped");
+    amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", amxc_string_get(&status_param, 0), "Stopped");
     amxut_dm_param_equals(cstring_t, "DHCPv6Client.Client.1", "Status", "Error_Misconfigured");
 
     amxc_var_clean(&args);
@@ -294,6 +298,7 @@ void test_method_client_action(UNUSED void** state) {
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);
+    amxc_string_clean(&status_param);
 }
 
 void test_method_client_renew(UNUSED void** state) {

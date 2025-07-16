@@ -291,7 +291,6 @@
              */
             bool Renew {
                 userflags %CWMP;
-                on action write call client_renew;
                 on action read call return_false;
             }
 
@@ -302,7 +301,6 @@
              */
             bool Release {
                 userflags %CWMP;
-                on action write call client_release;
                 on action read call return_false;
             }
 
@@ -996,4 +994,12 @@
 
     on event "dm:instance-added" call dhcpv6c_instance_added
         filter 'path matches "DHCPv6Client\.Client\.$"';
+
+    on event "dm:object-changed" call dhcpv6c_release
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" &&
+                parameters.Release.to == true';
+
+    on event "dm:object-changed" call dhcpv6c_renew
+        filter 'path matches "DHCPv6Client\.Client\.[0-9]+\.$" &&
+                parameters.Renew.to == true';
 }

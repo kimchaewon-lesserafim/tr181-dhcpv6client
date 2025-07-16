@@ -299,3 +299,38 @@ exit:
     free(status);
     return;
 }
+
+
+void _dhcpv6c_release(UNUSED const char* const event_name,
+                      const amxc_var_t* const event_data,
+                      UNUSED void* const priv) {
+    amxd_object_t* client = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, client);
+
+    _Release(client, NULL, NULL, NULL);
+
+    amxd_trans_set_value(bool, &trans, "Release", false);
+    amxd_trans_apply(&trans, dhcpv6c_get_dm());
+
+    amxd_trans_clean(&trans);
+}
+
+void _dhcpv6c_renew(UNUSED const char* const event_name,
+                    const amxc_var_t* const event_data,
+                    UNUSED void* const priv) {
+    amxd_object_t* client = amxd_dm_signal_get_object(dhcpv6c_get_dm(), event_data);
+    amxd_trans_t trans;
+
+    amxd_trans_init(&trans);
+    amxd_trans_select_object(&trans, client);
+
+    _Renew(client, NULL, NULL, NULL);
+
+    amxd_trans_set_value(bool, &trans, "Renew", false);
+    amxd_trans_apply(&trans, dhcpv6c_get_dm());
+
+    amxd_trans_clean(&trans);
+}

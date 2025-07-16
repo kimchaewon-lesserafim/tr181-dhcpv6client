@@ -94,7 +94,7 @@
 
 #define DHCPV6_TEST "../common/dhcpv6client_test.odl"
 #define DUMMY_TEST_ODL "../common/dummy.odl"
-#define CONFIG_PATH "DHCPv6Client.Client.1.Config."
+#define CONFIG_PATH "DHCPv6Client.Client.1.X_TEST-COM_Config."
 
 #define UNKNOWN_TIME "0001-01-01T00:00:00Z"
 
@@ -161,7 +161,7 @@ void test_renew(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_TIMING);
 
-    config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
+    config = amxd_dm_findf(amxut_bus_dm(), CONFIG_PATH);
     assert_non_null(config);
 
     amxut_dm_param_equals(bool, CONFIG_PATH, "T1Renewed", false);
@@ -241,7 +241,7 @@ void test_rebound(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_REBOUND);
 
-    config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
+    config = amxd_dm_findf(amxut_bus_dm(), CONFIG_PATH);
     assert_non_null(config);
 
     amxut_timer_go_to_future_ms(10 * 1000);
@@ -281,7 +281,7 @@ void test_stop(UNUSED void** state) {
     amxc_var_add_key(cstring_t, &data, "Client", "DHCPv6Client.Client.1");
     amxc_var_add_key(uint32_t, &data, "Action", DHCPV6_ACTION_STOPPED);
 
-    config = amxd_dm_findf(amxut_bus_dm(), "DHCPv6Client.Client.1.Config.");
+    config = amxd_dm_findf(amxut_bus_dm(), CONFIG_PATH);
     assert_non_null(config);
 
     dm_client_action(NULL, &data, NULL);

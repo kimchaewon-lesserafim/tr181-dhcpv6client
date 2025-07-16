@@ -72,5 +72,7 @@ void test_change_sol_max_rt(void** state);
 void test_interface_event(void** state);
 void test_timer_event(void** state);
 void test_ipv6_going_down(void** state);
+void test_dhcpv6c_release(void** state);
+void test_dhcpv6c_renew(void** state);
 
 #endif // __TEST_EVENT_H__

@@ -74,7 +74,9 @@ int main(void) {
         cmocka_unit_test(test_change_sol_max_rt),
         cmocka_unit_test(test_interface_event),
         cmocka_unit_test(test_timer_event),
-        cmocka_unit_test(test_ipv6_going_down)
+        cmocka_unit_test(test_ipv6_going_down),
+        cmocka_unit_test(test_dhcpv6c_release),
+        cmocka_unit_test(test_dhcpv6c_renew)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
 }
