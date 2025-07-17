@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.6 - 2025-07-17(14:15:54 +0000)
+
+### Other
+
+- [tr181-dhcpv6client] CWMP Renew/Release parameters doesn't work properly
+
 ## Release v4.2.5 - 2025-07-17(09:57:01 +0000)
 
 ### Other
