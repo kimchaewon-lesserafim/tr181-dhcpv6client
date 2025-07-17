@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v4.2.5 - 2025-07-17(09:57:01 +0000)
+
+### Other
+
+- DHCPv6 option 17 is not received on extender side
+- - After some CHAP failing sessions establishements, the box does not recover WAN conectivity
+
 ## Release v4.2.4 - 2025-07-10(12:06:00 +0000)
 
 ### Fixes
