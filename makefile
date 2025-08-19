@@ -37,8 +37,14 @@ install: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(DEST)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(DEST)/etc/amx/tr181-device/extensions/01_device-dhcpv6client_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults/* $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.gw/* $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+endif
+ifeq ($(and $(CONFIG_ACCESSPOINT),$(if $(CONFIG_GATEWAY),,y)),y)
+	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.ap/* $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+endif
 	$(INSTALL) -d -m 0755 $(DEST)$(BINDIR)
 	ln -sfr $(DEST)$(BINDIR)/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
@@ -51,8 +57,14 @@ package: all
 	$(INSTALL) -D -p -m 0644 odl/dhcpv6c_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/dhcpv6c_definition.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_mapping.odl $(PKGDIR)/etc/amx/tr181-device/extensions/01_device-dhcpv6client_mapping.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
+ifeq ($(CONFIG_GATEWAY),y)
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
-	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults/* $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.gw/* $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+endif
+ifeq ($(and $(CONFIG_ACCESSPOINT),$(if $(CONFIG_GATEWAY),,y)),y)
+	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/$(COMPONENT)_defaults
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_defaults.ap/* $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/
+endif
 	$(INSTALL) -d -m 0755 $(PKGDIR)$(BINDIR)
 	rm -f $(PKGDIR)$(BINDIR)/$(COMPONENT)
 	ln -sfr $(PKGDIR)$(BINDIR)/amxrt $(PKGDIR)$(BINDIR)/$(COMPONENT)

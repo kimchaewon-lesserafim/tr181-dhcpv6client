@@ -79,9 +79,14 @@ artifacts:
   - source: "odl/$(COMPONENT)_caps.odl"
     destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl"
     permissions: "0644"
-  - source: "odl/$(COMPONENT)_defaults/*"
+  - source: "odl/$(COMPONENT)_defaults.gw/*"
     destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/"
     permissions: "0644"
+    only: CONFIG_GATEWAY
+  - source: "odl/$(COMPONENT)_defaults.ap/*"
+    destination: "/etc/amx/$(COMPONENT)/$(COMPONENT)_defaults/"
+    permissions: "0644"
+    only: CONFIG_ACCESSPOINT & !CONFIG_GATEWAY
 
   - source: "$(BINDIR)/amxrt"
     destination: "$(BINDIR)/$(COMPONENT)"
@@ -145,4 +150,4 @@ doc:
   parser: "amx"
   odl:
     - "odl/$(COMPONENT).odl"
-    
+
