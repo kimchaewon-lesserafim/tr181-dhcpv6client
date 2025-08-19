@@ -1,0 +1,4 @@
+// default value(s) for Device.IP.Interface reference
+%config {
+    %global ip_intf_lan = "Device.IP.Interface.2";
+}
