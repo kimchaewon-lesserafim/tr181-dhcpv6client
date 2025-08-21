@@ -35,6 +35,32 @@ configs:
     default: "tr181_app"
     type: string
     description: "Group will be used for the tr181-dhcpv6client plugin"
+  CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_SENTOPTION_17:
+    depends: CONFIG_SAH_AMX_TR181_DHCPV6CLIENT
+    default: ""
+    type: string
+    description: "Vendor-Identifying Vendor-Specific Information Option to sent in DHCP requests"
+  CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_USP_DISCOVERY_ENABLED:
+    depends: CONFIG_SAH_AMX_TR181_DHCPV6CLIENT
+    depends_on:
+      - CONFIG_PACKAGE_usp_discovery
+    default: y
+    type: bool
+    description: "Whether USP Controller discovery is enabled"
+  CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_TR069_DISCOVERY_ENABLED:
+    depends: CONFIG_SAH_AMX_TR181_DHCPV6CLIENT
+    depends_on:
+      - CONFIG_PACKAGE_tr069-discovery
+    default: y
+    type: bool
+    description: "Whether ACS discovery is enabled"
+  CONFIG_SAH_AMX_TR181_DHCPV6CLIENT_TR181_GATEWAYINFO_ENABLED:
+    depends: CONFIG_SAH_AMX_TR181_DHCPV6CLIENT
+    depends_on:
+      - CONFIG_PACKAGE_tr181-gatewayinfo
+    default: y
+    type: bool
+    description: "Whether tr181-gatewayinfo is enabled"
 
 makefiles:
   compile:
